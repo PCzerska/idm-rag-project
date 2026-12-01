@@ -56,7 +56,14 @@ def retrieve(
     vector = embed_query(query, settings)
     # metadata filtering po numerze sceny (SCENE_FILTER=off|pin|only), zob. rag/scenes.py
     points = search_with_scenes(
-        client, collection, vector, k, query, settings.scene_filter, build_filter(filters)
+        client,
+        collection,
+        vector,
+        k,
+        query,
+        settings.scene_filter,
+        build_filter(filters),
+        settings.retrieval,  # vector | hybrid (rag/hybrid.py)
     )
     # TODO(hybrid): zamiast `search` wywołaj `hybrid_search(...)`.
     # TODO(reranking): pobierz więcej kandydatów (np. 20) i wywołaj `rerank(query, hits, k)`.

@@ -15,6 +15,7 @@ from collections.abc import Iterable
 
 from qdrant_client import QdrantClient, models
 
+from rag.hybrid import hybrid_search
 from rag.query_parse import expand_scenes, extract_scenes
 from rag.store import search
 
@@ -65,6 +66,31 @@ def _in_scenes(scenes: Iterable[str]) -> models.FieldCondition:
     return models.FieldCondition(key=SCENE_FIELD, match=models.MatchAny(any=list(scenes)))
 
 
+def _rank(
+    client: QdrantClient,
+    collection: str,
+    vector: list[float],
+    k: int,
+    query: str,
+    base_filter: models.Filter | None,
+    retrieval: str,
+    include: Iterable[str] | None = None,
+    exclude: Iterable[str] | None = None,
+) -> list[models.ScoredPoint]:
+    """Ranking dense albo hybrydowy (RETRIEVAL) z opcjonalnym ograniczeniem do / wykluczeniem scen."""
+    include, exclude = list(include or []), list(exclude or [])
+    query_filter = base_filter
+    if include:
+        query_filter = _combine(query_filter, must=[_in_scenes(include)])
+    if exclude:
+        query_filter = _combine(query_filter, must_not=[_in_scenes(exclude)])
+    if (
+        retrieval == "hybrid" and base_filter is None
+    ):  # filtr użytkownika (--filter) ma tylko wersja dense
+        return hybrid_search(client, collection, vector, k, query, query_filter, include, exclude)
+    return search(client, collection, vector, k=k, query_filter=query_filter)
+
+
 def search_with_scenes(
     client: QdrantClient,
     collection: str,
@@ -73,29 +99,25 @@ def search_with_scenes(
     query: str,
     mode: str,
     base_filter: models.Filter | None = None,
+    retrieval: str = "vector",
 ) -> list[models.ScoredPoint]:
-    """Wyszukiwanie dense z opcjonalnym przypięciem scen wspomnianych w pytaniu."""
-    if mode == "off":
-        return search(client, collection, vector, k=k, query_filter=base_filter)
-    requested = extract_scenes(query)
+    """Wyszukiwanie (dense albo hybrydowe) z opcjonalnym przypięciem scen wspomnianych w pytaniu."""
+    requested = extract_scenes(query) if mode != "off" else []
     pinned_ids = expand_scenes(requested, known_scenes(client, collection)) if requested else []
     if not pinned_ids:
-        return search(client, collection, vector, k=k, query_filter=base_filter)
+        return _rank(client, collection, vector, k, query, base_filter, retrieval)
 
-    pinned = search(
-        client,
-        collection,
-        vector,
-        k=k,
-        query_filter=_combine(base_filter, must=[_in_scenes(pinned_ids)]),
-    )
+    pinned = _rank(client, collection, vector, k, query, base_filter, retrieval, include=pinned_ids)
     if mode == "only" or len(pinned) >= k:
         return pinned[:k]
-    rest = search(
+    rest = _rank(
         client,
         collection,
         vector,
-        k=k - len(pinned),
-        query_filter=_combine(base_filter, must_not=[_in_scenes(pinned_ids)]),
+        k - len(pinned),
+        query,
+        base_filter,
+        retrieval,
+        exclude=pinned_ids,
     )
     return pinned + rest
