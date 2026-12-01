@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 
 STRUCTURED_OUTPUT_MODES = ("auto", "native", "tool", "prompt")
 CHUNKING_STRATEGIES = ("fixed", "recursive")
+SCENE_FILTER_MODES = ("off", "pin", "only")
 
 
 def _env(name: str, default: str) -> str:
@@ -58,6 +59,8 @@ class Settings:
     chunk_size: int
     chunk_overlap: int
     structured_output: str
+    # Filtr po numerze sceny z pytania (rag/scenes.py): off | pin | only. Domyślnie wyłączony.
+    scene_filter: str = "off"
 
     def validate(self) -> None:
         """Sprawdza wartości, które łatwo wpisać błędnie, i rzuca czytelny błąd."""
@@ -65,6 +68,8 @@ class Settings:
             raise ValueError(
                 f"STRUCTURED_OUTPUT={self.structured_output!r}; dozwolone: {STRUCTURED_OUTPUT_MODES}"
             )
+        if self.scene_filter not in SCENE_FILTER_MODES:
+            raise ValueError(f"SCENE_FILTER={self.scene_filter!r}; dozwolone: {SCENE_FILTER_MODES}")
         if self.chunking not in CHUNKING_STRATEGIES:
             raise ValueError(f"CHUNKING={self.chunking!r}; dozwolone: {CHUNKING_STRATEGIES}")
         if self.chunk_overlap >= self.chunk_size:
@@ -109,6 +114,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         chunk_size=int(_env("CHUNK_SIZE", "800")),
         chunk_overlap=int(_env("CHUNK_OVERLAP", "120")),
         structured_output=_env("STRUCTURED_OUTPUT", "auto"),
+        scene_filter=_env("SCENE_FILTER", "off"),
     )
     settings.validate()
     return settings

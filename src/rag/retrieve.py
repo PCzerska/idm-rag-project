@@ -13,7 +13,8 @@ from qdrant_client import models
 
 from rag.config import Settings
 from rag.embeddings import embed_query
-from rag.store import get_client, search
+from rag.scenes import search_with_scenes
+from rag.store import get_client
 
 
 @dataclass
@@ -53,7 +54,10 @@ def retrieve(
 
     # TODO(query-rewriting): query = rewrite_query(query, settings)
     vector = embed_query(query, settings)
-    points = search(client, collection, vector, k=k, query_filter=build_filter(filters))
+    # metadata filtering po numerze sceny (SCENE_FILTER=off|pin|only), zob. rag/scenes.py
+    points = search_with_scenes(
+        client, collection, vector, k, query, settings.scene_filter, build_filter(filters)
+    )
     # TODO(hybrid): zamiast `search` wywołaj `hybrid_search(...)`.
     # TODO(reranking): pobierz więcej kandydatów (np. 20) i wywołaj `rerank(query, hits, k)`.
 
