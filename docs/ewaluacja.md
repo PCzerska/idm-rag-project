@@ -71,14 +71,15 @@ rozkład trudności, pole `split` i to, czy źródła istnieją w indeksie.
 
 Pole `zbior` (w `pytania.jsonl`: `split`) mówi, do czego służy pytanie:
 
-- `dev` – eksperymenty: na tych pytaniach oglądamy błędy i poprawiamy system. Obecnie
-  **wszystkie 120 pytań**.
-- `test` – tylko pomiar końcowy. Zbioru testowego jeszcze nie ma – wymagania niżej.
+- `dev` – eksperymenty: na tych pytaniach oglądamy błędy i poprawiamy system. **120 pytań**
+  (q001–q120).
+- `test` – tylko pomiar końcowy. **40 pytań** (q121–q160), dopisane i zamrożone 2026-12-01
+  (commit `70c6edf`) według zasad niżej.
 
-Wybór części: `make eval ARGS="--split dev"`. Bez `--split` liczone są wszystkie pytania –
-po dopisaniu zbioru testowego eksperymenty uruchamiaj z `--split dev`.
+Wybór części: `make eval ARGS="--split dev"`. Bez `--split` liczone są wszystkie 160 pytań,
+razem z testowymi – **eksperymenty uruchamiaj zawsze z `--split dev`**.
 
-### Zbiór testowy – jak go napisać
+### Zbiór testowy – zasady
 
 **Kto i kiedy**
 
@@ -97,7 +98,8 @@ po dopisaniu zbioru testowego eksperymenty uruchamiaj z `--split dev`.
 - **Nowe pytania, nie parafrazy pytań z dev** – inne sceny albo inne fakty z tych samych scen.
   Parafraza pytania z dev to wyciek: test mierzyłby to samo co dev.
 - Te same kategorie i poziomy trudności co w dev (opis kategorii:
-  [zloty_zbior.md](zloty_zbior.md#kategorie)), podobny rozkład – propozycja na ~40 pytań:
+  [zloty_zbior.md](zloty_zbior.md#kategorie)), podobny rozkład. Zbiór test ma dokładnie
+  rozkład z tabeli:
 
 | kategoria | dev | test | trudność |
 |---|---|---|---|

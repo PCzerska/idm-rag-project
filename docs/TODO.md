@@ -8,10 +8,11 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 
 - Źródło wiedzy: scenariusz (PDF) → 140 chunków (1 scena = 1 chunk, linia `Postacie:` w tekście
   i pole `postacie` w metadanych) → kolekcja `scenariusz_sceny` w Qdrancie.
-- Retrieval: dense (`qwen3-embedding:0.6b`), top-k = 5, bez filtrów.
+- Retrieval: dense (`qwen3-embedding:0.6b`), top-k = 5; opcjonalnie hybrid dense + BM25
+  (`RETRIEVAL=hybrid`) i filtr po numerze sceny (`SCENE_FILTER`).
 - `ask` (odpowiedź z cytowaniami) i `agent` (narzędzie `search_docs`) działają na tej kolekcji.
-- Złoty zbiór: 120 pytań (`eval/pytania_ministranci.jsonl`, wszystkie `dev`); pomiar
-  referencyjny E1 (`qwen3.5:4b`) w `eval/baseline/` – [omówienie](zloty_zbior.md#wyniki-e1).
+- Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` + 40 `test` (zamrożony);
+  pomiary referencyjne E1, E2, E1mlx, E3 w `eval/baseline/` – [omówienie](zloty_zbior.md).
 
 ## Generowanie odpowiedzi
 
@@ -24,12 +25,13 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 - [ ] **Złoty zbiór** (`eval/*.jsonl`, `source_ids` w formacie `scenariusz#sN`) –
       [opis](zloty_zbior.md):
   - [x] format (`pytania_ministranci.jsonl` → `convert_questions.py` → `pytania.jsonl`),
-        120 pytań, 8 kategorii, 4 poziomy trudności;
+        160 pytań (120 dev + 40 test), 8 kategorii, 4 poziomy trudności;
   - [x] typy pytań: fakt z jednej sceny, kilka źródeł, ciągłość przedmiotu, agregacja
         (oznaczone osobno – mierzą ograniczenie top-k), parafrazy potoczne, odmowy;
-  - [x] podział: pole `zbior`/`split`, wszystkie 120 pytań = `dev`;
-  - [ ] **zbiór `test`** – napisać przed strojeniem pod błędy z dev (zasady:
-        [ewaluacja.md](ewaluacja.md#zbiór-testowy--jak-go-napisać));
+  - [x] podział: pole `zbior`/`split`, 120 pytań `dev` (q001–q120);
+  - [x] **zbiór `test`** – 40 pytań (q121–q160), zamrożony 2026-12-01 (zasady:
+        [ewaluacja.md](ewaluacja.md#zbiór-testowy--zasady)); uruchamiany tylko w pomiarze
+        końcowym (`make eval ARGS="--generate --split test"`);
   - [x] **źródło: tylko scenariusz** – inne dokumenty produkcji nie są używane
         ([decyzja](notatki_dane.md#decyzja-rola-dokumentów-2026-11-15)); 19 pytań o sceny z listy
         rozbieżności tabela ↔ scenariusz (np. `40A`, `84B`, `103A`, `117*`) zostaje;

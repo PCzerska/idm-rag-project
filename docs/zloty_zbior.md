@@ -5,7 +5,8 @@ pomiar i ocenić odpowiedzi: [ewaluacja.md](ewaluacja.md).
 
 ## Zbiór pytań
 
-**120 pytań** o scenariusz filmu, z oczekiwaną odpowiedzią i scenami, w których ona jest.
+**160 pytań** o scenariusz filmu, z oczekiwaną odpowiedzią i scenami, w których ona jest:
+120 `dev` (q001–q120, eksperymenty) i 40 `test` (q121–q160, tylko pomiar końcowy).
 
 | plik | rola |
 |---|---|
@@ -75,7 +76,12 @@ Wszystkie są oparte wyłącznie na scenariuszu, a scenariusz jest jedynym źró
 i złotego zbioru, więc rozbieżność z tabelą ich nie dotyczy
 ([decyzja 2026-11-15](notatki_dane.md#decyzja-rola-dokumentów-2026-11-15)).
 
-**Zbiór testowy** – jeszcze nie istnieje ([zasady](ewaluacja.md#zbiór-testowy--jak-go-napisać)).
+Tabela wyżej opisuje zbiór `dev`. **Zbiór testowy**: 40 pytań (q121–q160), dopisany
+2026-12-01 i zamrożony ([zasady](ewaluacja.md#zbiór-testowy--zasady)) – te same kategorie
+w proporcjach dev: `kilka_zrodel` 10, `fakt_jedna_scena` 7, `ciaglosc_przedmiotu` 7,
+`agregacja_liczenie` 7, `potoczne_parafrazy` 3, `brak_w_dokumentach` 3, `falszywa_przeslanka` 2,
+`spoza_zakresu` 1; trudność: `latwe` 10, `srednie` 19, `trudne` 5, `brak` 6. Jego wyników nie
+oglądamy przed pomiarem końcowym.
 
 ## Wyniki E1
 
