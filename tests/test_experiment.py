@@ -59,6 +59,17 @@ def test_experiment_records_models_chunking_and_label(settings, monkeypatch):
     label = ev.experiment_label(full, "eval/pytania.jsonl")
     assert label == "pytania_dev_sceny_prepared_emb-0.6b_qwen3.5-4b"
     assert "| chunking (z kolekcji) | `prepared` |" in ev.experiment_markdown(full)
+    assert "| retrieval (RETRIEVAL) | `vector` |" in ev.experiment_markdown(full)
+
+
+def test_experiment_label_marks_non_default_retrieval(settings, monkeypatch):
+    monkeypatch.setattr(ev, "git_commit", lambda: "abc1234")
+    index = {"points": 140, "chunking": {"prepared": 140}, "embed_model": {"emb:0.6b": 140}}
+    cfg = replace(settings, retrieval="hybrid", scene_filter="pin")
+    exp = ev.describe_experiment(cfg, index, "eval/pytania.jsonl", split="dev")
+    assert exp["retrieval"] == "hybrid" and exp["scene_filter"] == "pin"
+    label = ev.experiment_label(exp, "eval/pytania.jsonl")
+    assert label == "pytania_dev_sceny_prepared_emb-0.6b_hybrid_scen-pin"
 
 
 def test_rows_keep_retrieval_ranking_and_sheet_shows_context(monkeypatch, tmp_path):

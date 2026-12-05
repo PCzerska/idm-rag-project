@@ -567,6 +567,8 @@ def describe_experiment(
         "embed_query_instruction": settings.embed_query_instruction,
         "index_embed_model": "+".join(sorted(index.get("embed_model", {}))) or "?",
         "top_k": settings.top_k,
+        "retrieval": settings.retrieval,
+        "scene_filter": settings.scene_filter,
         "llm_model": settings.llm_model if generate else None,
         "llm_temperature": settings.llm_temperature if generate else None,
         "llm_reasoning_effort": settings.llm_reasoning_effort if generate else None,
@@ -586,7 +588,11 @@ def structured_modes(rows: list[dict[str, Any]]) -> dict[str, int] | None:
 
 
 def experiment_label(experiment: dict[str, Any], golden: str) -> str:
-    """Nazwa pliku wyniku: `<zbiór>[_<split>]_<kolekcja>_<chunking>_<embedding>[_<LLM>]`."""
+    """Nazwa pliku: `<zbiór>[_<split>]_<kolekcja>_<chunking>_<embedding>[_<tryb>][_<LLM>]`.
+
+    Tryb retrievalu (`hybrid`, filtr scen `pin`/`only`) dopisujemy tylko, gdy nie jest domyślny –
+    nazwy pomiarów referencyjnych (`vector`, `off`) się nie zmieniają.
+    """
 
     def slug(value: Any) -> str:
         return re.sub(r"[^\w.-]+", "-", str(value)).strip("-")
@@ -595,6 +601,10 @@ def experiment_label(experiment: dict[str, Any], golden: str) -> str:
     if experiment["split"] != "wszystkie":
         parts.append(experiment["split"])
     parts += [experiment["collection"], experiment["chunking"], experiment["embed_model"]]
+    if experiment.get("retrieval", "vector") != "vector":
+        parts.append(experiment["retrieval"])
+    if experiment.get("scene_filter", "off") != "off":
+        parts.append(f"scen-{experiment['scene_filter']}")
     if experiment.get("llm_model"):
         parts.append(experiment["llm_model"])
     return "_".join(slug(p) for p in parts)
@@ -612,6 +622,8 @@ def experiment_markdown(experiment: dict[str, Any]) -> str:
         "embed_query_instruction": "query instruction",
         "index_embed_model": "embeddingi w kolekcji",
         "top_k": "top-k (kontekst)",
+        "retrieval": "retrieval (RETRIEVAL)",
+        "scene_filter": "filtr scen (SCENE_FILTER)",
         "llm_model": "LLM",
         "llm_temperature": "temperature",
         "llm_reasoning_effort": "reasoning effort",
