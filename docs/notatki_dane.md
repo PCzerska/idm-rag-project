@@ -59,13 +59,14 @@ Przyjęte:
 Na później:
 
 5. **Hybrid search (dense + BM25).** Pytania o scenariusz zawierają dokładne tokeny (numery scen
-   `40A`, `117*`, imiona, rekwizyty), z którymi embeddingi radzą sobie słabo. Szkielet: TODO(hybrid)
-   w `src/rag/retrieve.py` i `src/rag/store.py`. Uwaga na tokenizację `117*`/`117**` (BM25
-   prawdopodobnie odetnie gwiazdki).
+   `40A`, `117*`, imiona, rekwizyty), z którymi embeddingi radzą sobie słabo. Zrobione:
+   `RETRIEVAL=hybrid`, wektor sparse `bm25` w Qdrancie (opis: `przeplyw_danych.md`). Tokenizacja
+   numerów: „scena 117*” → token `scn117` (gwiazdki pomijane – cała sekwencja), numery stron
+   z nagłówka chunka wycięte, żeby strona 63 nie trafiała w pytania o scenę 63.
 6. **Metadata filtering i indeksy payloadu.** Dodać indeksy dla `scena`, `obiekt` (i `postacie`) –
-   teraz są tylko dla `source` i `chunking`. Rozważyć regułę: pytanie z „scena N” → filtr
-   `scena = N` (uwaga: może za mocno zawęzić pytania o sąsiednie sceny). Szkielet:
-   TODO(metadata-filtering) w `src/rag/retrieve.py`.
+   teraz są tylko dla `source` i `chunking`. Reguła „scena N” → filtr `scena = N` zrobiona jako
+   `SCENE_FILTER`: `only` (tylko wskazane sceny – ryzyko za mocnego zawężenia) i `pin` (wskazane
+   sceny na początek, reszta z wyszukiwania). Indeksy payloadu – do zrobienia.
 
 ## Normalizacja tekstu
 

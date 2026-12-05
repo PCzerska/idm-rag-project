@@ -21,7 +21,7 @@ data/processed/chunks.jsonl  (+ raport.txt)
    │  make ingest DATA=data/processed/chunks.jsonl  ──► src/rag/ingest.py
    │    6. prepared.load_prepared   rekord JSONL → Chunk (source_ids, etykiety)
    │    7. embeddings.embed_documents
-   │    8. store.upsert_chunks      wektor „dense” + payload
+   │    8. store.upsert_chunks      wektory „dense” i „bm25” (sparse) + payload
    ▼
 Qdrant, kolekcja scenariusz_sceny (COLLECTION w .env albo --collection)
 ```
@@ -189,9 +189,27 @@ id, więc recall@k liczy się per scena niezależnie od chunkingu.
 ## Etapy 7–8: embedding i zapis
 
 - `embeddings.embed_documents` – wektory z modelu `EMBED_MODEL` (`.env`), w paczkach po 32.
-- `store.upsert_chunks` – punkt z wektorem nazwanym `dense` i payloadem: metadane chunka,
-  `text` i `embed_model`. `retrieve` porównuje `embed_model` z bieżącym ustawieniem i rzuca
+- `store.upsert_chunks` – punkt z wektorem nazwanym `dense`, wektorem sparse `bm25` i payloadem:
+  metadane chunka, `text` i `embed_model`. `retrieve` porównuje `embed_model` z bieżącym ustawieniem i rzuca
   błąd, gdy kolekcję zbudowano innym modelem.
+
+Wektor `bm25` (`src/rag/sparse.py`) to BM25 zapisany w Qdrancie, potrzebny do `RETRIEVAL=hybrid`:
+- tokenizacja: odwołania do stron (`s. 54-55`) wycinane; wzmianki o scenach („Scena 54”, „sceny
+  43–45”, „scena 117*”) → osobne tokeny `scn54`, `scn43`…`scn45`, `scn117` (gwiazdki pomijane);
+  reszta: małe litery, bez polskich znaków, stop-słowa (też „scena/scenie…”), rdzeń = pierwsze
+  5 liter słowa, pozostałe numery w całości (`13A` → `13a`);
+- indeks słowa = CRC32 tokenu, wartość = nasycone tf z normalizacją długości chunka
+  (`k1=1.5`, `b=0.75`, średnia długość z chunków jednego ingestu);
+- `idf` liczy Qdrant z całej kolekcji (`Modifier.IDF`), pytanie ma wagę 1 na słowo, więc wynik
+  zapytania sparse to dokładnie BM25.
+
+Dlaczego osobne tokeny scen: nagłówek każdego chunka zawiera numery stron, a strona 63 i scena 63
+to dla BM25 ten sam token „63”. Przed zmianą 98 ze 116 numerów scen występowało też w chunkach
+innych scen; po zmianie zostały 4 – prawdziwe odsyłacze w tekście („razem ze sceną 36”).
+
+Kolekcja zbudowana przed dodaniem `bm25` (albo przed zmianą tokenizacji) wymaga przebudowy:
+`make ingest DATA=… ARGS=--recreate`. Bez `bm25` ingest i zapytania hybrydowe kończą się błędem
+z tym poleceniem.
 
 Pełny payload jednego punktu:
 
@@ -206,6 +224,29 @@ Pełny payload jednego punktu:
   "chunking": "prepared", "chunk_index": "scenariusz-117*"
 }
 ```
+
+## Wyszukiwanie: `RETRIEVAL` i `SCENE_FILTER`
+
+`retrieve.retrieve` liczy embedding pytania i woła `scenes.search_with_scenes`. Dwa niezależne
+ustawienia w `.env` (domyślnie `vector` + `off` – zachowanie startera):
+
+| ustawienie | wartość | działanie |
+|---|---|---|
+| `RETRIEVAL` | `vector` | samo wyszukiwanie dense (`store.search`) |
+| | `hybrid` | `hybrid.hybrid_search`: jedno zapytanie do Qdranta – `prefetch` dense i `prefetch` bm25 (po `max(20, 4·k)` kandydatów, z tym samym filtrem), fuzja RRF (`k=60`); `Hit.score` to score RRF (ok. 0,016–0,033), nie cosinus |
+| `SCENE_FILTER` | `off` | bez filtra scen |
+| | `pin` | chunki scen wspomnianych w pytaniu na początek wyników, resztę `k` dopełnia zwykłe wyszukiwanie po pozostałych scenach |
+| | `only` | tylko chunki scen wspomnianych w pytaniu |
+
+Numery scen z pytania wyciąga `query_parse.extract_scenes` („scena 63”, „sceny 43, 44 i 45”,
+„scenach 43–46” – zakres do 20 scen, „13A”, „117*”, „scena nr 12”; „scenariusz” to nie scena).
+`query_parse.expand_scenes` zamienia je na sceny z indeksu: `117` obejmuje `117*` i `117**`
+(jedna sekwencja), ale `13` nie obejmuje `13A` (osobna scena). Pytanie bez numeru albo z numerem
+spoza indeksu – filtr scen nie działa (jak `off`). Filtr scen i `--filter` łączą się ze sobą
+i działają w obu trybach `RETRIEVAL`.
+
+Oba ustawienia zapisuje ewaluacja w bloku `experiment` (`docs/ewaluacja.md`), a niedomyślne
+wartości trafiają do nazwy pliku wyniku (`…_hybrid_scen-pin`).
 
 ## Testy
 

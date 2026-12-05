@@ -61,9 +61,14 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 
 ## Retrieval – eksperymenty (każdy jako osobna kolekcja / flaga, porównanie z wynikiem bazowym)
 
-- [ ] Hybrid search dense + BM25 – pytania o numery scen, imiona, rekwizyty (dense słabo trafia
-      w `40A`); uwaga na tokenizację `117*` / `117**`.
-- [ ] Metadata filtering + indeksy payloadu dla `scena`, `obiekt`, `postacie`.
+- [x] Hybrid search dense + BM25 (`RETRIEVAL=hybrid`) – wektor sparse `bm25` w Qdrancie, fuzja
+      RRF; numery scen jako osobne tokeny (`scn117` obejmuje `117*`/`117**`), numery stron
+      wycięte z nagłówka. Opis: [przeplyw_danych.md](przeplyw_danych.md).
+- [x] Filtr po numerze sceny z pytania (`SCENE_FILTER=off|pin|only`).
+- [ ] Ponowny ingest `scenariusz_sceny` z `--recreate` (kolekcja bez wektora `bm25`).
+- [ ] Pomiar na dev: `vector`/`hybrid` × `off`/`pin`/`only`, porównanie z E1
+      (`scripts/summ.py`); najlepszy wariant → `eval/baseline/` z omówieniem w `zloty_zbior.md`.
+- [ ] Indeksy payloadu dla `scena`, `obiekt`, `postacie` (filtrowanie działa bez nich, wolniej).
 - [ ] Filtr `postacie = X` w narzędziu agenta – pytania „we wszystkich scenach”, których top-k
       nie obsłuży.
 - [ ] Sekwencje wielu scen (np. 117 / 117* / 117**): większe k albo dołączanie sąsiednich scen.
