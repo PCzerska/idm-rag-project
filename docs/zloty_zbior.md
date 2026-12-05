@@ -261,3 +261,82 @@ Regułę zawężono: formy „nie jest podany / określony…”, „nie znajduj
 decyzje w obu pomiarach bez zmian). Uwaga: q119 (fałszywa przesłanka) to odmowa **z korektą**
 („nie ma informacji, że płaci… W scenie 75A Filip grozi…”), czyli zachowanie oczekiwane, a eval
 liczy je jako `false_refusal` – rozstrzyga ocena ręczna.
+
+## Wyniki E3: hybrid + filtr scen (`RETRIEVAL=hybrid`, `SCENE_FILTER=pin`)
+
+Pomiar 2026-12-05 na commicie `c1ce87d` (czysty), dev, 120 pytań, `structured_output=prompt`
+(120/120), 0 `gen_error`. Dwa przebiegi:
+
+- `eval/baseline/E1mlx.*` – **E1 odtworzony na `qwen3.5:4b-mlx`** (`vector` / `off`). Modele
+  bez tagu `-mlx`, na których powstały E1 i E2, nie są już pobrane, a `-mlx` to inna kwantyzacja
+  (nvfp4, runner MLX), więc generację porównujemy z tym przebiegiem, nie z E1.
+- `eval/baseline/E3.*` – jedyna zmiana względem E1mlx: retrieval `hybrid` (dense + BM25, RRF)
+  i filtr scen `pin` (opis: [przeplyw_danych.md](przeplyw_danych.md)).
+
+Wybór wariantu: pomiar samego retrievalu wszystkich kombinacji (dev, R@5 / MRR):
+`vector/off` 0.569 / 0.683, `vector/pin` = `vector/only` 0.607 / 0.726, `hybrid/off`
+0.675 / 0.789, `hybrid/pin` = `hybrid/only` 0.703 / 0.828. `pin` i `only` dają ten sam ranking
+złotych scen, ale `only` zostawia w kontekście tylko wymienione sceny (mniej kontekstu), więc
+do generacji wybrano `pin`.
+
+### E1 vs E1mlx vs E3
+
+| metryka | E1 (`4b`) | E1mlx (`4b-mlx`) | E3 (`4b-mlx`, hybrid/pin) |
+|---|---|---|---|
+| recall@5 | 0.575 | 0.569 | **0.703** |
+| MRR | 0.683 | 0.683 | **0.822** |
+| refusal_ok | 0.82 | 0.79 | **0.85** |
+| false_refusal ↓ | 0.21 | 0.24 | **0.16** |
+| correct_refusal | **1.00** | **1.00** | 0.93 |
+| citation_hit | 0.69 | 0.68 | **0.80** |
+| cited_recall | 0.47 | 0.46 | **0.53** |
+| inline_cited | 0.78 | 0.81 | **0.89** |
+| count_ok | **0.15** | 0.10 | **0.15** |
+| list_f1 | **0.50** | 0.49 | 0.45 |
+| latency_s ↓ | 11.7 | **8.4** | 8.7 |
+
+Różnica E1 → E1mlx w recall to q083 (pytanie poprawione po E1), nie zmiana retrievalu.
+
+| kategoria | false_refusal E1mlx → E3 | citation_hit E1mlx → E3 | recall@5 E1mlx → E3 |
+|---|---|---|---|
+| `agregacja_liczenie` | 0.35 → **0.15** | 0.65 → **0.85** | 0.30 → 0.46 |
+| `fakt_jedna_scena` | 0.10 → **0.05** | 0.70 → **0.85** | 0.80 → 0.95 |
+| `ciaglosc_przedmiotu` | **0.05** → 0.10 | 0.85 → 0.85 | 0.41 → 0.57 |
+| `kilka_zrodel` | 0.30 → **0.23** | 0.63 → **0.73** | 0.57 → 0.68 |
+| `potoczne_parafrazy` | 0.10 → **0.00** | 0.80 → **1.00** | 0.90 → 0.95 |
+| `falszywa_przeslanka` | 1.00 → **0.80** | 0.00 → **0.20** | 0.70 → 0.87 |
+| `brak_w_dokumentach` | correct_refusal **1.00** → 0.90 | – | – |
+| `spoza_zakresu` | correct_refusal 1.00 → 1.00 | – | – |
+
+### Wnioski
+
+**1. Zmiana modelu na `-mlx` jest niewielka.** Retrieval identyczny; generacja nieco częściej
+odmawia (false_refusal 0.21 → 0.24) i gorzej liczy (count_ok 0.15 → 0.10), za to jest
+~30% szybsza. Dalsze eksperymenty odnosimy do E1mlx.
+
+**2. Lepszy retrieval przekłada się na odpowiedzi.** Fałszywe odmowy: 10 pytań naprawionych
+(q001, q025, q041, q052, q057, q059, q072, q074, q091, q116), 2 nowe (q053, q080) – w obu recall
+się nie zmienił (0 i 0.33), więc to zmienność modelu przy innym kontekście, nie retrieval.
+Największy zysk w agregacji i parafrazach; na 12 pytaniach z numerem sceny `pin` daje
+recall@5 = MRR = 1.0.
+
+**3. Ryzyko `pin`: zmyślanie przy pytaniu o nieistniejący szczegół.** q109 („Jakiego koloru
+ornat wybiera Gucci w scenie 1?”, `brak_w_dokumentach`): przypięta scena 1 jest tematycznie
+trafna, ale nie podaje koloru, a model odpowiedział „ornat w odpowiednim kolorze dla daty
+27 listopada [1]” zamiast odmówić. Jedna odpowiedź na 10 pytań tej kategorii, ale to typowy
+skutek przypinania: kontekst „pasuje” do pytania, choć nie zawiera odpowiedzi.
+
+**4. Listy: precyzja niższa przy tym samym recall.** `list_p` spadło w q031 (1.0 → 0.5), q085
+(1.0 → 0.33), q089 (1.0 → 0.5) – recall@5 bez zmian, model wymienia dodatkowe sceny z szerszego
+kontekstu. `list_*` to heurystyka, potwierdzić oceną ręczną.
+
+**5. Fałszywe przesłanki nadal najsłabsze** (refusal_ok 0.0 → 0.2): model rzadko prostuje
+błędne założenie pytania – to problem promptu, nie retrievalu.
+
+### Do zrobienia na podstawie E3
+
+- Ocena ręczna `eval/baseline/E3_ocena.csv`, w pierwszej kolejności q109, q053, q080, q031,
+  q085, q089.
+- Obrona przed zmyślaniem przy `pin` (q109): np. instrukcja w prompcie, że przypięta scena
+  nie musi zawierać odpowiedzi.
+- E3 jako nowy punkt odniesienia dla kolejnych eksperymentów z retrievalem.

@@ -65,9 +65,13 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
       RRF; numery scen jako osobne tokeny (`scn117` obejmuje `117*`/`117**`), numery stron
       wycięte z nagłówka. Opis: [przeplyw_danych.md](przeplyw_danych.md).
 - [x] Filtr po numerze sceny z pytania (`SCENE_FILTER=off|pin|only`).
-- [ ] Ponowny ingest `scenariusz_sceny` z `--recreate` (kolekcja bez wektora `bm25`).
-- [ ] Pomiar na dev: `vector`/`hybrid` × `off`/`pin`/`only`, porównanie z E1
-      (`scripts/summ.py`); najlepszy wariant → `eval/baseline/` z omówieniem w `zloty_zbior.md`.
+- [x] Ponowny ingest `scenariusz_sceny` z `--recreate` (kolekcja z wektorem `bm25`).
+- [x] Pomiar na dev: `vector`/`hybrid` × `off`/`pin`/`only`, porównanie z E1
+      (`scripts/summ.py`); najlepszy wariant (`hybrid`/`pin`) z generacją → `eval/baseline/E3.*`,
+      E1 odtworzony na `4b-mlx` → `eval/baseline/E1mlx.*`
+      ([omówienie](zloty_zbior.md#wyniki-e3-hybrid--filtr-scen-retrievalhybrid-scene_filterpin)).
+- [ ] **Ocena ręczna E3** (`eval/baseline/E3_ocena.csv`) – najpierw q109, q053, q080, q031, q085, q089.
+- [ ] Zmyślanie przy `SCENE_FILTER=pin` dla pytań bez odpowiedzi (q109) – instrukcja w prompcie.
 - [ ] Indeksy payloadu dla `scena`, `obiekt`, `postacie` (filtrowanie działa bez nich, wolniej).
 - [ ] Filtr `postacie = X` w narzędziu agenta – pytania „we wszystkich scenach”, których top-k
       nie obsłuży.
