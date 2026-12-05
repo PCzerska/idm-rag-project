@@ -65,7 +65,6 @@ def retrieve(
         build_filter(filters),
         settings.retrieval,  # vector | hybrid (rag/hybrid.py)
     )
-    # TODO(hybrid): zamiast `search` wywołaj `hybrid_search(...)`.
     # TODO(reranking): pobierz więcej kandydatów (np. 20) i wywołaj `rerank(query, hits, k)`.
 
     hits = []
@@ -114,28 +113,8 @@ def build_filter(filters: dict[str, Any] | None) -> models.Filter | None:
     )
 
 
-def hybrid_search(query: str, settings: Settings, k: int) -> list[Hit]:
-    """TODO(hybrid): hybrid search = dense (embeddingi) + sparse (BM25), fuzja RRF.
-
-    Dlaczego: embeddingi gubią dokładne dopasowania (numery paragrafów, nazwy własne, skróty),
-    a BM25 (bag of words) radzi sobie z nimi świetnie. Połączenie zwykle poprawia recall.
-
-    Co zrobić:
-    1. `uv add fastembed` (dopisuje zależność do pyproject.toml).
-    2. W `store.ensure_collection` dodaj `sparse_vectors_config={"bm25":
-       models.SparseVectorParams(modifier=models.Modifier.IDF)}`.
-    3. W ingeście licz wektory sparse: `from fastembed import SparseTextEmbedding;
-       SparseTextEmbedding("Qdrant/bm25")` i zapisuj je obok dense:
-       `vector={"dense": [...], "bm25": models.SparseVector(indices=..., values=...)}`.
-       Uwaga: model "Qdrant/bm25" domyślnie używa stemmera angielskiego – sprawdź parametr
-       `language` i porównaj wyniki dla polskiego tekstu.
-    4. Tutaj użyj Query API z fuzją:
-       `client.query_points(collection, prefetch=[models.Prefetch(query=dense, using="dense",
-       limit=20), models.Prefetch(query=sparse, using="bm25", limit=20)],
-       query=models.FusionQuery(fusion=models.Fusion.RRF), limit=k)`.
-    Jak sprawdzić: `make eval` przed i po – szczególnie pytania z numerami/nazwami.
-    """
-    raise NotImplementedError("TODO(hybrid): zobacz docstring hybrid_search()")
+# Hybrid search (dense + BM25, fuzja RRF) jest zrobiony: `RETRIEVAL=hybrid`, kod w `hybrid.py`,
+# wektory sparse BM25 w `sparse.py`, zapis i zapytanie w `store.py`.
 
 
 def rerank(query: str, hits: list[Hit], k: int) -> list[Hit]:

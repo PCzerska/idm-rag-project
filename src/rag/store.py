@@ -13,8 +13,11 @@ import atexit
 from qdrant_client import QdrantClient, models
 
 from rag.chunking import Chunk
+from rag.sparse import document_vectors
 
-DENSE = "dense"  # nazwa wektora; TODO(hybrid): obok dodać wektor sparse "bm25"
+DENSE = "dense"  # embeddingi
+SPARSE = "bm25"  # wektory sparse BM25 (sparse.py), idf liczy Qdrant
+RRF_K = 60
 
 
 _clients: dict[str, QdrantClient] = {}
@@ -40,8 +43,23 @@ def close_clients() -> None:
     _clients.clear()
 
 
+_NO_SPARSE = (
+    "Kolekcja {name!r} nie ma wektora sparse 'bm25' (powstała przed hybrid search). "
+    "Zbuduj ją od nowa: make ingest ARGS=--recreate"
+)
+
+
+def has_sparse(client: QdrantClient, collection: str) -> bool:
+    """Czy kolekcja ma wektor sparse `bm25` (potrzebny do RETRIEVAL=hybrid)."""
+    sparse = client.get_collection(collection).config.params.sparse_vectors or {}
+    return SPARSE in sparse
+
+
 def ensure_collection(client: QdrantClient, name: str, dim: int, recreate: bool = False) -> None:
-    """Tworzy kolekcję (odległość cosinusowa). Przy niezgodnym wymiarze rzuca czytelny błąd."""
+    """Tworzy kolekcję: wektor `dense` (cosinus) i sparse `bm25` z idf liczonym przez Qdranta.
+
+    Przy niezgodnym wymiarze albo braku wektora `bm25` (stara kolekcja) rzuca czytelny błąd.
+    """
     if recreate and client.collection_exists(name):
         client.delete_collection(name)
     if client.collection_exists(name):
@@ -52,12 +70,13 @@ def ensure_collection(client: QdrantClient, name: str, dim: int, recreate: bool 
                 f"Kolekcja {name!r} ma wektory o wymiarze {size}, a model embeddingów zwraca {dim}. "
                 "Zmieniono EMBED_MODEL? Uruchom ingest z --recreate."
             )
+        if not has_sparse(client, name):
+            raise RuntimeError(_NO_SPARSE.format(name=name))
         return
     client.create_collection(
         collection_name=name,
         vectors_config={DENSE: models.VectorParams(size=dim, distance=models.Distance.COSINE)},
-        # TODO(hybrid): sparse_vectors_config={"bm25": models.SparseVectorParams(
-        #     modifier=models.Modifier.IDF)}
+        sparse_vectors_config={SPARSE: models.SparseVectorParams(modifier=models.Modifier.IDF)},
     )
     # Indeksy payloadu przyspieszają filtrowanie po metadanych (metadata filtering).
     # Tryb lokalny ich nie obsługuje (filtruje bez indeksu), więc tam je pomijamy.
@@ -74,14 +93,15 @@ def upsert_chunks(
     vectors: list[list[float]],
     embed_model: str,
 ) -> None:
-    """Zapisuje chunki z wektorami; tekst i metadane lądują w payloadzie."""
+    """Zapisuje chunki z wektorami dense i sparse BM25; tekst i metadane lądują w payloadzie."""
+    sparse = document_vectors([chunk.text for chunk in chunks])
     points = [
         models.PointStruct(
             id=chunk.id,
-            vector={DENSE: vector},
+            vector={DENSE: vector, SPARSE: bm25},
             payload={"text": chunk.text, "embed_model": embed_model, **chunk.metadata},
         )
-        for chunk, vector in zip(chunks, vectors, strict=True)
+        for chunk, vector, bm25 in zip(chunks, vectors, sparse, strict=True)
     ]
     for i in range(0, len(points), 256):
         client.upsert(collection_name=collection, points=points[i : i + 256])
@@ -137,6 +157,36 @@ def search(
         using=DENSE,
         limit=k,
         query_filter=query_filter,
+        with_payload=True,
+    )
+    return response.points
+
+
+def hybrid_query(
+    client: QdrantClient,
+    collection: str,
+    vector: list[float],
+    sparse: models.SparseVector,
+    k: int,
+    candidates: int,
+    query_filter: models.Filter | None = None,
+) -> list[models.ScoredPoint]:
+    """Hybrid search w Qdrancie: `candidates` z dense i z bm25, fuzja RRF, top-k.
+
+    Filtr trafia do obu `prefetch`, więc ograniczenia (sceny, `--filter`) działają w obu rankingach.
+    """
+    if not client.collection_exists(collection):
+        raise RuntimeError(f"Kolekcja {collection!r} nie istnieje. Uruchom najpierw: make ingest")
+    if not has_sparse(client, collection):
+        raise RuntimeError(_NO_SPARSE.format(name=collection))
+    response = client.query_points(
+        collection_name=collection,
+        prefetch=[
+            models.Prefetch(query=vector, using=DENSE, limit=candidates, filter=query_filter),
+            models.Prefetch(query=sparse, using=SPARSE, limit=candidates, filter=query_filter),
+        ],
+        query=models.RrfQuery(rrf=models.Rrf(k=RRF_K)),
+        limit=k,
         with_payload=True,
     )
     return response.points

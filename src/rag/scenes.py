@@ -84,10 +84,8 @@ def _rank(
         query_filter = _combine(query_filter, must=[_in_scenes(include)])
     if exclude:
         query_filter = _combine(query_filter, must_not=[_in_scenes(exclude)])
-    if (
-        retrieval == "hybrid" and base_filter is None
-    ):  # filtr użytkownika (--filter) ma tylko wersja dense
-        return hybrid_search(client, collection, vector, k, query, query_filter, include, exclude)
+    if retrieval == "hybrid":
+        return hybrid_search(client, collection, vector, k, query, query_filter)
     return search(client, collection, vector, k=k, query_filter=query_filter)
 
 

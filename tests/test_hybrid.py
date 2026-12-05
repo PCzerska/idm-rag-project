@@ -1,16 +1,17 @@
-"""Testy hybrydy BM25 + dense (hybrid.py) – bez sieci i bez Ollamy (Qdrant w pamięci)."""
+"""Testy hybrydy BM25 + dense (sparse.py, hybrid.py, store.py) – Qdrant w pamięci, bez sieci."""
 
 import uuid
 from dataclasses import replace
 
 import pytest
+from qdrant_client import models
 
 from rag import retrieve as retrieve_module
 from rag.chunking import Chunk
 from rag.config import load_settings
-from rag.hybrid import BM25, tokenize
 from rag.retrieve import retrieve
-from rag.store import ensure_collection, get_client, upsert_chunks
+from rag.sparse import document_vectors, query_vector, term_index, tokenize
+from rag.store import DENSE, SPARSE, ensure_collection, get_client, upsert_chunks
 
 
 def test_tokenize_folds_diacritics_and_stems_polish_inflection():
@@ -20,17 +21,48 @@ def test_tokenize_folds_diacritics_and_stems_polish_inflection():
         "dziej",
         "nocy",
     ]  # stoplista: ile, scen, się, w
-    assert tokenize("scena 117* i 13A") == ["117", "13a"]
+    assert tokenize("scena 117* i 13A") == ["scn117", "scn13a"]
 
 
-def test_bm25_prefers_rarer_matching_word():
-    docs = [
-        tokenize(t)
-        for t in ["Lwów jest daleko", "Filip idzie do domu", "Filip i Gucci idą do szkoły"]
-    ]
-    scores = BM25(docs).scores(tokenize("Ile kilometrów do Lwów"))
-    assert scores.index(max(scores)) == 0
-    assert scores[1] == scores[2] == 0.0
+def test_tokenize_separates_scene_numbers_from_page_numbers():
+    header = "Scena 54 | WN. DOM GUCCIEGO | scenariusz, s. 63-64\nFilip ma 15 lat."
+    tokens = tokenize(header)
+    assert tokens[0] == "scn54" and "15" in tokens
+    assert not {"54", "63", "64"} & set(tokens)  # ani numer sceny, ani strony jako zwykła liczba
+    assert tokenize("Co się dzieje w scenach 43–45?") == ["scn43", "scn44", "scn45", "dziej"]
+
+
+def test_term_index_is_stable_across_processes():
+    assert term_index("lwow") == 755923589  # CRC32, nie hash() losowany per proces
+
+
+def test_document_vector_saturates_tf_and_penalizes_long_chunks():
+    short, repeated, long = document_vectors(["Lwów", "Lwów Lwów Lwów", "Lwów " + "Filip " * 9])
+    assert short.indices == [term_index("lwow")]
+    assert repeated.values[0] > short.values[0]  # więcej wystąpień = więcej punktów…
+    assert repeated.values[0] < 3 * short.values[0]  # …ale z nasyceniem
+    lwow = long.indices.index(term_index("lwow"))
+    assert long.values[lwow] < short.values[0]  # długi chunk: to samo słowo waży mniej
+
+
+def test_query_vector_has_unit_weights_and_none_for_stopwords():
+    q = query_vector("Lwów Lwów kominiarka")
+    assert sorted(q.indices) == sorted({term_index("lwow"), term_index("komin")})
+    assert q.values == [1.0, 1.0]
+    assert query_vector("Gdzie jest?") is None
+
+
+def test_qdrant_bm25_prefers_rarer_matching_word():
+    """idf liczy Qdrant (Modifier.IDF): rzadkie „Lwów” waży więcej niż częsty „Filip”."""
+    client = get_client(":memory:")
+    name = f"test_{uuid.uuid4().hex[:8]}"
+    ensure_collection(client, name, dim=2)
+    texts = ["Filip i Lwów", "Filip idzie do domu", "Filip i Gucci idą do szkoły"]
+    chunks = [Chunk(t, {"source": "x", "chunk_index": i}) for i, t in enumerate(texts)]
+    upsert_chunks(client, name, chunks, [[1.0, 0.0]] * 3, "test-model")
+    points = client.query_points(name, query=query_vector("Filip Lwów"), using=SPARSE).points
+    assert points[0].payload["text"] == "Filip i Lwów"
+    assert points[0].score > 2 * points[1].score
 
 
 # wektory tak dobrane, że dla zapytania [1, 0, 0, 0] dense daje kolejność: 1, 2, 3, 4, 63, 10 (scena 10 – najdalej)
@@ -101,6 +133,24 @@ def test_hybrid_works_together_with_scene_pin(settings):
     cfg = replace(settings, retrieval="hybrid", scene_filter="pin")
     hits = scenes_of(retrieve("W scenie 63 Lwów", cfg))
     assert hits[0] == "63" and "10" in hits and len(hits) == 3
+
+
+def test_hybrid_respects_user_filter(settings):
+    hits = retrieve("Lwów", replace(settings, retrieval="hybrid"), filters={"scena": "2"})
+    assert scenes_of(hits) == ["2"]
+
+
+def test_hybrid_on_collection_without_bm25_asks_for_recreate(settings):
+    client = get_client(settings.qdrant_url)
+    old = f"old_{uuid.uuid4().hex[:8]}"
+    client.create_collection(
+        old, vectors_config={DENSE: models.VectorParams(size=4, distance=models.Distance.COSINE)}
+    )
+    cfg = replace(settings, retrieval="hybrid", collection=old)
+    with pytest.raises(RuntimeError, match="--recreate"):
+        retrieve("Lwów", cfg)
+    with pytest.raises(RuntimeError, match="--recreate"):
+        ensure_collection(client, old, dim=4)
 
 
 def test_invalid_retrieval_mode_is_rejected():

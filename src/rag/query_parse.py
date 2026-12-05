@@ -14,7 +14,7 @@ from collections.abc import Iterable
 _NUM = r"\d{1,3}[A-Za-z]?\*{0,2}"
 _SEP = r"\s*(?:,|;|i|oraz|lub|albo|-|–|—|do)\s*"
 _SCENE_WORD = r"\bscen(?:a|y|ie|ę|ą|ach|om|ami)?\b"
-_LIST = re.compile(
+SCENE_MENTION = re.compile(
     rf"{_SCENE_WORD}\s*(?:nr\.?\s*)?(?P<list>{_NUM}(?:{_SEP}{_NUM})*)", re.IGNORECASE
 )
 _SPLIT = re.compile(rf"({_SEP})", re.IGNORECASE)
@@ -25,7 +25,7 @@ MAX_RANGE = 20  # dłuższych zakresów („sceny 1-100”) nie rozwijamy
 def extract_scenes(query: str) -> list[str]:
     """Numery scen wspomniane w pytaniu (wielkie litery, bez duplikatów, w kolejności)."""
     found: list[str] = []
-    for match in _LIST.finditer(query):
+    for match in SCENE_MENTION.finditer(query):
         parts = _SPLIT.split(match.group("list"))
         nums = parts[0::2]
         seps = [s.strip().lower() for s in parts[1::2]]
