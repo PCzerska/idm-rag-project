@@ -94,6 +94,7 @@ class Answer(BaseModel):
 _REFUSAL = re.compile(
     r"\b(?:"
     r"nie ma (?:tu |w nim |w nich )?(?:tej |takiej |żadnej |konkretnej )?informacj"
+    r"|nie ma (?:tu |w nim |w nich )?podan\w*"  # „nie ma podanej liczby…” (E5, q111)
     r"|brak (?:tej |takiej |żadnej )?informacj"
     r"|nie zawiera\w* (?:\w+ ){0,3}informacj"
     r"|nie wiem\b"
@@ -103,7 +104,7 @@ _REFUSAL = re.compile(
     re.IGNORECASE,
 )
 # Formy, które występują też w zwykłym opisie („suma nie jest określona”, „Filip nie podaje
-# ręki”) – odmowa tylko wtedy, gdy zdanie mówi o kontekście / dokumentach.
+# ręki”, „Matka nie mówi nic”) – odmowa tylko wtedy, gdy zdanie mówi o kontekście / dokumentach.
 _NOT_GIVEN = re.compile(
     r"\b(?:"
     r"nie (?:jest|są|został\w*|zostało) (?:\w+ ){0,2}"
@@ -111,6 +112,7 @@ _NOT_GIVEN = re.compile(
     r"|nie znajduj\w* się"
     r"|nie wspomina\w*"
     r"|nie podaj\w*"
+    r"|nie (?:precyzuj|określa|wymienia|mówi)\w*"  # „tekst nie precyzuje koloru” (E5, q109)
     r")",
     re.IGNORECASE,
 )
@@ -129,8 +131,10 @@ def first_sentence(text: str) -> str:
 def is_refusal(text: str) -> bool:
     """Czy odpowiedź jest odmową – formuła typu „w kontekście nie ma informacji…” w 1. zdaniu.
 
-    Formy „nie jest podany / określony…”, „nie znajduje się”, „nie wspomina”, „nie podaje” liczą się
-    tylko obok słowa o źródle (kontekst, dokument, tekst, fragment, scenariusz).
+    Formy „nie jest podany / określony…”, „nie znajduje się”, „nie wspomina”, „nie podaje”,
+    „nie precyzuje / określa / wymienia / mówi” liczą się tylko obok słowa o źródle (kontekst,
+    dokument, tekst, fragment, scenariusz). Słowo „scena” nim nie jest: „W scenie 50 Filip nie
+    podaje ręki” to opis.
 
     Potrzebne, bo małe modele dopisują znaczniki [1][2][3] także do odmów, więc sam brak
     cytatów nie wystarcza do rozpoznania odmowy. Heurystyka – do sprawdzenia w ocenie ręcznej.

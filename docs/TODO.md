@@ -13,7 +13,7 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   (`RERANK=cross`). Najlepszy wariant: hybrid + `pin` + rerank (R@5 0.787, MRR 0.911 na dev).
 - `ask` (odpowiedź z cytowaniami) i `agent` (narzędzie `search_docs`) działają na tej kolekcji.
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` + 40 `test` (zamrożony);
-  pomiary referencyjne E1, E2, E1mlx, E3, E4 w `eval/baseline/` – [omówienie](zloty_zbior.md).
+  pomiary referencyjne E1, E2, E1mlx, E3, E4, E5 w `eval/baseline/` – [omówienie](zloty_zbior.md).
 
 ## Generowanie odpowiedzi
 
@@ -28,8 +28,12 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 - [x] Prompt: każda zasada `strict` osobno (`PROMPT=detail|premise|partial`) – fałszywe odmowy
       to zasada `detail`; `premise` jedyna bez straty (refusal_ok 0.85 → 0.86, q109 naprawione)
       ([omówienie](zloty_zbior.md#każda-zasada-strict-osobno)).
-- [ ] `PROMPT=premise` + reranking (E5) – czy zysk się utrzymuje; ocena ręczna sprostowań
-      w `falszywa_przeslanka` (q118, q120: sprostowanie w zdaniu z formułą odmowy).
+- [x] `PROMPT=premise` + reranking (E5) – zysk się utrzymuje: refusal_ok 0.883 → 0.917,
+      list_f1 0.65 → 0.72 ([omówienie](zloty_zbior.md#wyniki-e5-hybrid--pin--reranking--promptpremise-z-generacją)).
+- [ ] Ocena ręczna E5, zwłaszcza sprostowań w `falszywa_przeslanka` (q118, q120: sprostowanie
+      w zdaniu z formułą odmowy).
+- [x] `is_refusal` rozpoznaje „nie ma podanej liczby…”, „tekst nie precyzuje…” (q109, q111
+      w E5) + testy; `rag rescore` E1–E5 – zmieniło się tylko E5 (correct_refusal 0.867 → 1.0).
 - [ ] Łagodniejsza zasada o szczegółach (tylko liczby i kolory); few-shot dla błędnej przesłanki.
 
 ## Ewaluacja

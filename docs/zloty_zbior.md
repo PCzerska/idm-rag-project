@@ -529,3 +529,48 @@ Zmiany `refusal_ok` względem `base` (pytania):
 
 **Decyzja:** domyślnie nadal `base`. Kandydat do dalszych pomiarów: `premise` (np. z rerankingiem
 jako E5 i na teście na końcu); `detail` i `partial` zostają w kodzie tylko do porównań.
+
+## Wyniki E5: hybrid + `pin` + reranking + `PROMPT=premise`, z generacją
+
+Pomiar 2026-12-06, konfiguracja E4 (hybrid, `SCENE_FILTER=pin`, `RERANK=cross`
+z `bge-reranker-v2-m3-int8`, generacja na `qwen3.5:4b-mlx`) + `PROMPT=premise`, dev (120 pytań).
+Plik: `eval/baseline/E5.json` (przeliczony `rag rescore` po rozszerzeniu `is_refusal` – patrz
+niżej). Retrieval identyczny jak w E4 (recall@5 0.787, MRR 0.911),
+więc różnica E4 → E5 to sam prompt. 0 `gen_error`.
+
+| metryka | E3 | `premise` (E3) | E4 | **E5** |
+|---|---|---|---|---|
+| refusal_ok | 0.85 | 0.858 | 0.883 | **0.917** |
+| false_refusal ↓ | 0.162 | 0.162 | 0.114 | **0.095** |
+| correct_refusal | 0.933 | **1.00** | 0.867 | **1.00** |
+| citation_hit | 0.80 | 0.80 | 0.819 | **0.848** |
+| cited_recall | 0.53 | 0.545 | 0.59 | **0.618** |
+| inline_cited | 0.886 | 0.933 | 0.914 | **0.971** |
+| list_f1 | 0.451 | 0.525 | 0.654 | **0.722** |
+| count_ok | **0.15** | 0.10 | 0.10 | 0.10 |
+| latency_s | 8.7 | 10.2 | 27.5 | 29.6 |
+
+Zmiany `refusal_ok` względem E4: lepiej q025, q056, q075 (agregacja 0.85 → 0.95, parafrazy
+0.9 → 1.0), q109 i q111 (poprawne odmowy zamiast zmyślonych szczegółów), gorzej q094 (odmowa przy pytaniu o kilka scen na dachu).
+
+**Wnioski.**
+
+1. **Zysk `premise` utrzymuje się z rerankingiem i się sumuje**: E5 jest najlepsze we wszystkich
+   metrykach odpowiedzi poza `count_ok`. Bilans względem E4 to +4 pytania netto (3 z nich
+   w odmowach) – kierunek zgodny z pomiarem bez rerankingu.
+2. **`is_refusal` rozszerzone po tym pomiarze.** Z promptem `premise` model odmawia bez słowa
+   „informacja”: q109 „…ale tekst nie precyzuje konkretnego koloru [2]”, q111 „W scenie 117 nie
+   ma podanej liczby statystów [1]”. Pierwotnie liczone jako odpowiedzi (`correct_refusal` 0.867,
+   `refusal_ok` 0.90). Dodano „nie ma podan…” (formuła jednoznaczna) i „nie precyzuje / określa /
+   wymienia / mówi” (tylko obok słowa o źródle, „scena” nim nie jest) – opis w
+   [ewaluacja.md](ewaluacja.md#odmowa). `rag rescore` E1–E5: zmieniły się wyłącznie q109 i q111
+   w E5 (w E1–E4 te formy nie występują w pierwszym zdaniu). q109 to przypadek graniczny –
+   część odpowiedzi i odmowa szczegółu w jednym zdaniu; przy pytaniu o kolor ocena „odmowa” jest
+   poprawna.
+3. **`falszywa_przeslanka` nadal 0.2**: q118 i q120 prostują przesłankę w zdaniu zaczętym od
+   formuły odmowy, q117 i q119 to czyste odmowy. Rozstrzyga ocena ręczna.
+4. **Koszt**: ~30 s na pytanie (reranking na CPU), jak E4.
+
+**Decyzja:** E5 to najlepsza dotąd konfiguracja (kandydat do pomiaru końcowego na `test`).
+Domyślne wartości w `.env.example` zostają bez zmian (`RERANK=off`, `PROMPT=base`) ze względu
+na koszt rerankingu.

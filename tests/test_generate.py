@@ -82,6 +82,20 @@ def test_refusal_is_empty_citations():
         ),
         ("Filip nie podaje ręki Proboszczowi [2].", False),
         ("Kontekst nie wspomina o tym, kto zamyka kościół [1].", True),
+        # E5 (prompt `premise`): odmowy bez słowa „informacja”
+        (
+            "W scenie 117 nie ma podanej liczby statystów; jest tylko szpaler ministrantów [1].",
+            True,
+        ),
+        (
+            "Gucci wybiera ornaty w odpowiednim kolorze, ale tekst nie precyzuje koloru [2].",
+            True,
+        ),
+        ("Fragmenty nie wymieniają nazwiska Proboszcza [1].", True),
+        # te same czasowniki bez słowa o źródle = opis sceny
+        ("Ksiądz nie precyzuje, o którą godzinę chodzi [3].", False),
+        ("Matka nie mówi nic, tylko zapala papierosa [2].", False),
+        ("W scenie 50 Filip nie określa, ile pieniędzy wziął [1].", False),
     ],
 )
 def test_is_refusal(text, refusal):

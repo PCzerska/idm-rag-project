@@ -221,10 +221,11 @@ Odmowę ustala kod (`generate.is_refusal`), nie model: odpowiedź jest odmową, 
 **pierwsze zdanie** zawiera formułę odmowy albo gdy nie cytuje żadnego fragmentu:
 
 - formuły jednoznaczne – zawsze: „nie ma informacji”, „brak informacji”, „nie zawiera
-  informacji”, „nie wiem”, „nie mogę odpowiedzieć”, „nie da się ustalić”;
+  informacji”, „nie ma podanej…”, „nie wiem”, „nie mogę odpowiedzieć”, „nie da się ustalić”;
 - formy występujące też w opisie – tylko obok słowa o źródle (kontekst, dokument, tekst,
   fragment, scenariusz): „nie jest podany / określony / wymieniony…”, „nie znajduje się”,
-  „nie wspomina”, „nie podaje”. Dzięki temu „suma *nie jest określona* liczbowo” to odpowiedź,
+  „nie wspomina”, „nie podaje”, „nie precyzuje / określa / wymienia / mówi”. Słowo „scena” nie
+  jest słowem o źródle („W scenie 50 Filip nie podaje ręki” to opis). Dzięki temu „suma *nie jest określona* liczbowo” to odpowiedź,
   a „konkretny fragment *nie jest podany w kontekście*” – odmowa.
  Znaczniki `[n]` doklejone do
 odmowy nie liczą się jako cytaty (małe modele dopisują `[1][2][3]` także do odmów).
