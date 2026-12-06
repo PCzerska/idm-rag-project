@@ -3,6 +3,38 @@
 Opis zbioru pytań do oceny systemu RAG „Ministranci” i omówienie pomiarów. Jak uruchomić
 pomiar i ocenić odpowiedzi: [ewaluacja.md](ewaluacja.md).
 
+## Podsumowanie pomiarów
+
+Pomiary referencyjne (`eval/baseline/`), 120 pytań dev (E1, E2 – sprzed podziału na dev/test,
+te same 120 pytań), `E5_test` – 40 pytań test. Wszystkie z generacją, top-k = 5, embeddingi
+`qwen3-embedding:0.6b`. Metryki automatyczne – ocena ręczna jeszcze nie wypełniona.
+
+| pomiar | LLM | retrieval | filtr scen | rerank | prompt | R@5 | MRR | refusal_ok | false_refusal ↓ | correct_refusal | citation_hit | list_f1 | s/pytanie |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| E1 | `4b` | vector | off | off | base | 0.575 | 0.683 | 0.817 | 0.210 | 1.00 | 0.686 | 0.499 | 11.7 |
+| E2 | `9b` | vector | off | off | base | 0.575 | 0.683 | 0.800 | 0.219 | 0.93 | 0.762 | 0.389 | 50.1 |
+| E1mlx | `4b-mlx` | vector | off | off | base | 0.569 | 0.683 | 0.792 | 0.238 | 1.00 | 0.676 | 0.486 | 8.4 |
+| E3 | `4b-mlx` | hybrid | pin | off | base | 0.703 | 0.822 | 0.850 | 0.162 | 0.93 | 0.800 | 0.451 | 8.7 |
+| E4 | `4b-mlx` | hybrid | pin | cross | base | **0.787** | **0.911** | 0.883 | 0.114 | 0.87 | 0.819 | 0.654 | 27.5 |
+| **E5** | `4b-mlx` | hybrid | pin | cross | premise | **0.787** | **0.911** | **0.917** | **0.095** | **1.00** | **0.848** | **0.722** | 29.6 |
+| E5_test | `4b-mlx` | hybrid | pin | cross | premise | 0.807 | 0.882 | 0.825 | 0.194 | 1.00 | 0.778 | 0.562 | 24.3 |
+
+Kolejne kroki i ich efekt (dev):
+
+1. **E1 → E2** (większy model): lepsze cytowania, gorsze liczenie, 4× wolniej – błędy są
+   głównie w retrievalu, więc dalej `4b`.
+2. **E1mlx → E3** (hybrid BM25 + przypięcie sceny z pytania): R@5 +0.13, MRR +0.14.
+3. **E3 → E4** (reranking cross-encoderem): R@5 +0.08, MRR +0.09, list_f1 +0.20; koszt ~20 s
+   na pytanie (CPU).
+4. **E4 → E5** (prompt `premise`): mniej fałszywych odmów, brak zmyśleń w pytaniach bez
+   odpowiedzi.
+5. **Wyniki negatywne** (nie weszły do konfiguracji): prompt `strict` i zasada `detail`
+   (fałszywe odmowy), `partial`, query rewriting (`rewrite`, `hyde` – R@5 w dół).
+6. **E5 na teście**: retrieval na poziomie dev, generacja gorsza (false_refusal 0.19) –
+   omówienie w [Pomiar końcowy](#pomiar-końcowy-e5-na-zbiorze-test).
+
+Brakuje pomiaru odniesienia E1 na zbiorze test ([TODO](TODO.md)).
+
 ## Zbiór pytań
 
 **160 pytań** o scenariusz filmu, z oczekiwaną odpowiedzią i scenami, w których ona jest:
@@ -80,8 +112,8 @@ Tabela wyżej opisuje zbiór `dev`. **Zbiór testowy**: 40 pytań (q121–q160),
 2026-12-01 i zamrożony ([zasady](ewaluacja.md#zbiór-testowy--zasady)) – te same kategorie
 w proporcjach dev: `kilka_zrodel` 10, `fakt_jedna_scena` 7, `ciaglosc_przedmiotu` 7,
 `agregacja_liczenie` 7, `potoczne_parafrazy` 3, `brak_w_dokumentach` 3, `falszywa_przeslanka` 2,
-`spoza_zakresu` 1; trudność: `latwe` 10, `srednie` 19, `trudne` 5, `brak` 6. Jego wyników nie
-oglądamy przed pomiarem końcowym.
+`spoza_zakresu` 1; trudność: `latwe` 10, `srednie` 19, `trudne` 5, `brak` 6. Pomiar końcowy
+(E5) zrobiony 2026-12-06 – [wyniki](#pomiar-końcowy-e5-na-zbiorze-test).
 
 ## Wyniki E1
 
@@ -345,8 +377,8 @@ błędne założenie pytania – to problem promptu, nie retrievalu.
 
 - Ocena ręczna `eval/baseline/E3_ocena.csv`, w pierwszej kolejności q109, q053, q080, q031,
   q085, q089.
-- Obrona przed zmyślaniem przy `pin` (q109): np. instrukcja w prompcie, że przypięta scena
-  nie musi zawierać odpowiedzi.
+- ~~Obrona przed zmyślaniem przy `pin` (q109)~~ – zrobione w E5 (`PROMPT=premise`), patrz
+  [Wyniki E5](#wyniki-e5-hybrid--pin--reranking--promptpremise-z-generacją).
 - E3 jako nowy punkt odniesienia dla kolejnych eksperymentów z retrievalem.
 
 ## Reranking (sam retrieval)
@@ -444,9 +476,11 @@ ale do szybkich eksperymentów zostaje E3 (`RERANK=off`).
 
 - Ocena ręczna `eval/baseline/E4_ocena.csv`: q053 (możliwe zmyślenie przy recall 0), q109, q111,
   nowe odmowy q025, q039, q056, q075.
-- Prompt: przy pytaniu o szczegół (kolor, liczba) odmawiać, gdy kontekst go nie podaje – q109,
-  q111 (wspólne z zadaniem z E3).
-- Agregacja wymaga innego podejścia niż top-k (filtr / narzędzie agenta po metadanych).
+- ~~Prompt: przy pytaniu o szczegół (kolor, liczba) odmawiać, gdy kontekst go nie podaje – q109,
+  q111~~ – zasada `detail` dała fałszywe odmowy; q109 i q111 naprawił `premise` (E5).
+- Agregacja wymaga innego podejścia niż top-k: filtr metadanych i parametr `postac` agenta są
+  zrobione ([przeplyw_danych.md](przeplyw_danych.md#filtr-metadanych---filter)); pomiar agenta –
+  w [TODO](TODO.md).
 
 ## Prompt `strict` (`PROMPT=strict`) – wynik negatywny
 

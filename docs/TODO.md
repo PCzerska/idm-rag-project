@@ -9,9 +9,17 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 - Źródło wiedzy: scenariusz (PDF) → 140 chunków (1 scena = 1 chunk, linia `Postacie:` w tekście
   i pole `postacie` w metadanych) → kolekcja `scenariusz_sceny` w Qdrancie.
 - Retrieval: dense (`qwen3-embedding:0.6b`), top-k = 5; opcjonalnie hybrid dense + BM25
-  (`RETRIEVAL=hybrid`), filtr po numerze sceny (`SCENE_FILTER`) i reranking cross-encoderem
-  (`RERANK=cross`). Najlepszy wariant: hybrid + `pin` + rerank (R@5 0.787, MRR 0.911 na dev).
-- `ask` (odpowiedź z cytowaniami) i `agent` (narzędzie `search_docs`) działają na tej kolekcji.
+  (`RETRIEVAL=hybrid`), filtr po numerze sceny (`SCENE_FILTER`), reranking cross-encoderem
+  (`RERANK=cross`), query rewriting (`QUERY_REWRITE=rewrite|hyde` – wynik negatywny) i filtr
+  metadanych (`rag ask --filter`). Najlepszy retrieval: hybrid + `pin` + rerank (R@5 0.787,
+  MRR 0.911 na dev).
+- Generacja: `qwen3.5:4b-mlx`, warianty promptu `PROMPT=base|detail|premise|partial|strict`.
+  Najlepsza konfiguracja end-to-end: **E5** = hybrid + `pin` + rerank + `PROMPT=premise`
+  (dev: refusal_ok 0.917, false_refusal 0.095; **test: R@5 0.807, refusal_ok 0.825**) –
+  [podsumowanie](zloty_zbior.md#podsumowanie-pomiarów). Domyślne wartości w `.env.example`
+  zostają jak w starterze (reranking kosztuje ~20 s na pytanie na CPU).
+- `ask` (odpowiedź z cytowaniami, `--filter`) i `agent` (narzędzie `search_docs` z parametrem
+  `postac`) działają na tej kolekcji.
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` + 40 `test` (zamrożony);
   pomiary referencyjne E1, E2, E1mlx, E3, E4, E5 (+ `E5_test` na zbiorze test) w `eval/baseline/` – [omówienie](zloty_zbior.md).
 
@@ -32,6 +40,10 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
       list_f1 0.65 → 0.72 ([omówienie](zloty_zbior.md#wyniki-e5-hybrid--pin--reranking--promptpremise-z-generacją)).
 - [x] Pomiar końcowy E5 na `test` (`eval/baseline/E5_test.*`): R@5 0.807, refusal_ok 0.825,
       false_refusal 0.194 ([omówienie](zloty_zbior.md#pomiar-końcowy-e5-na-zbiorze-test)).
+- [ ] **Pomiar odniesienia E1 na zbiorze test** – zasady zbioru testowego
+      ([ewaluacja.md](ewaluacja.md#zbiór-testowy--zasady)) wymagają pomiaru końcowej konfiguracji
+      **i** E1 (konfiguracja startera na `4b-mlx`, jak E1mlx) na tym samym zbiorze:
+      `make eval ARGS="--generate --split test"` z domyślnym `.env` (vector, off, off, base).
 - [ ] Ocena ręczna E5 i `E5_test_ocena.csv`, zwłaszcza sprostowań w `falszywa_przeslanka` (q118, q120: sprostowanie
       w zdaniu z formułą odmowy).
 - [x] `is_refusal` rozpoznaje „nie ma podanej liczby…”, „tekst nie precyzuje…” (q109, q111

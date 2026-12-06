@@ -348,6 +348,19 @@ Bez PDF-a, sieci i Qdranta (`make test`):
 - [tests/test_prepared.py](../tests/test_prepared.py) – `source_ids`, payload i etykiety,
   stabilność id.
 
+Wyszukiwanie (Qdrant `:memory:`, atrapy embeddingów, LLM i cross-encodera):
+
+- [tests/test_query_parse.py](../tests/test_query_parse.py) – numery scen z pytania (zakresy,
+  `13A`, `117*`), rozwijanie sekwencji.
+- [tests/test_scenes.py](../tests/test_scenes.py) – `SCENE_FILTER=off|pin|only`.
+- [tests/test_hybrid.py](../tests/test_hybrid.py) – tokenizacja BM25, hybrid + RRF.
+- [tests/test_rerank.py](../tests/test_rerank.py) – kolejność po rerankingu, przypięte sceny,
+  kandydaci.
+- [tests/test_query_rewrite.py](../tests/test_query_rewrite.py) – `rewrite`/`hyde`, fallback na
+  oryginał, cache, filtr scen z oryginalnego pytania.
+- [tests/test_filters.py](../tests/test_filters.py) – składnia `--filter`, warunki Qdranta,
+  filtr w retrievalu i w narzędziu agenta.
+
 ## Ograniczenia
 
 - **Progi wcięć i warunki nagłówka są dopasowane do tego PDF-a** (stałe na początku
@@ -359,6 +372,8 @@ Bez PDF-a, sieci i Qdranta (`make test`):
 - **Imiona nie są scalane między wariantami**: `PROBOSZCZ` / `KSIĄDZ PROBOSZCZ`,
   `REKOLEKCJONISTA` / `KSIĄDZ REKOLEKCJONISTA`, `MATKA` / `MATKA FILIPA` to osobne wpisy –
   czy to te same osoby, wymaga decyzji (patrz notatki).
-- Metadane (`obiekt`, `pora`, `wn_pl`, `postacie`) nie są jeszcze używane w wyszukiwaniu –
-  nadają się do metadata filtering (TODO w `src/rag/retrieve.py`).
+- Metadane (`scena`, `obiekt`, `pora`, `wn_pl`, `postacie`, `strona`) są używane w filtrze scen
+  (`SCENE_FILTER`) i w filtrze metadanych (`rag ask --filter`, parametr `postac` agenta) –
+  [opis](#filtr-metadanych---filter); w rankingu (dense, BM25) liczy się tylko tekst chunka,
+  w którym są nagłówek sceny i linia `Postacie:`.
 - Przypisy autora `*(kwestia do rozstrzygnięcia…)` i `QUICK CUT:` zostają w tekście.

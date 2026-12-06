@@ -74,7 +74,8 @@ Pole `zbior` (w `pytania.jsonl`: `split`) mówi, do czego służy pytanie:
 - `dev` – eksperymenty: na tych pytaniach oglądamy błędy i poprawiamy system. **120 pytań**
   (q001–q120).
 - `test` – tylko pomiar końcowy. **40 pytań** (q121–q160), dopisane i zamrożone 2026-12-01
-  (commit `70c6edf`) według zasad niżej.
+  (commit `70c6edf`) według zasad niżej. Pomiar końcowy E5: 2026-12-06 (`eval/baseline/E5_test.*`);
+  pomiar odniesienia E1 na teście – jeszcze nie.
 
 Wybór części: `make eval ARGS="--split dev"`. Bez `--split` liczone są wszystkie 160 pytań,
 razem z testowymi – **eksperymenty uruchamiaj zawsze z `--split dev`**.
