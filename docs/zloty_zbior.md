@@ -447,3 +447,40 @@ ale do szybkich eksperymentów zostaje E3 (`RERANK=off`).
 - Prompt: przy pytaniu o szczegół (kolor, liczba) odmawiać, gdy kontekst go nie podaje – q109,
   q111 (wspólne z zadaniem z E3).
 - Agregacja wymaga innego podejścia niż top-k (filtr / narzędzie agenta po metadanych).
+
+## Prompt `strict` (`PROMPT=strict`) – wynik negatywny
+
+Pomiar 2026-12-06 (commit `31e01c6` + niezacommitowany wariant promptu), konfiguracja E3
+(hybrid / `pin`, bez rerankingu, `4b-mlx`), dev. Jedyna zmiana: `PROMPT=strict` – trzy zasady
+dopisane do promptu startera (`generate.STRICT_RULES`): odmowa, gdy kontekst nie podaje pytanego
+szczegółu; sprostowanie błędnej przesłanki zamiast odmowy; częściowa odpowiedź zamiast odmowy.
+Wynik tylko w `eval/results/` (nie jest punktem odniesienia).
+
+| metryka | E3 (`base`) | `strict` |
+|---|---|---|
+| refusal_ok | **0.85** | 0.78 |
+| false_refusal ↓ | **0.16** | 0.25 |
+| correct_refusal | 0.93 | **1.00** |
+| citation_hit | **0.80** | 0.75 |
+| inline_cited | **0.89** | 0.78 |
+| count_ok | **0.15** | 0.05 |
+| list_f1 | 0.45 | **0.52** |
+
+**Wnioski.**
+
+1. **Zasada o szczegółach działa, ale za mocno.** q109 (kolor ornatu) – teraz poprawna odmowa,
+   q111 – odmowa jak w E3; `correct_refusal` = 1.0. Kosztem 11 nowych fałszywych odmów (naprawione
+   2: q034, q080), w tym przy pełnym recall: q013 („Jakim samochodem jeździ ojciec Gucciego?”),
+   q045 (oferty pracy). Mały model nie odróżnia „szczegół jest w kontekście, ale opisany innymi
+   słowami” od „szczegółu nie ma” i przy słowie „jaki / ile” odmawia.
+2. **Sprostowanie przesłanki nie zadziałało** – `falszywa_przeslanka` bez zmian (q117–q120 nadal
+   „W dokumentach nie ma tej informacji.”). Zasada o szczegółach wręcz podsuwa gotową formułę
+   odmowy.
+3. **Częściowa odpowiedź działa w formie** (q056, q075: „W kontekście są dwie sceny… brakuje
+   informacji o innych”), stąd wyższe `list_f1`, ale liczba nadal jest zła (`count_ok` 0.05) –
+   problemem jest top-k, nie prompt.
+
+**Decyzja:** domyślnie zostaje `PROMPT=base`; `strict` zostaje w kodzie jako opcja do porównań.
+Bilans to −7 pp `refusal_ok` za +1 poprawną odmowę. Dalsze próby: osobno każda zasada (jedna
+zmiana na eksperyment), łagodniejsze sformułowanie zasady o szczegółach (np. tylko liczby
+i kolory, bez „nazwa, imię”), sprostowanie przesłanki z przykładem w prompcie (few-shot).

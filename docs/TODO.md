@@ -20,6 +20,13 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 - [ ] **Cytaty pod odpowiedzią** – `best_quote` (`src/rag/generate.py`) dokleja nagłówek sceny
       i linię `Postacie:` do pierwszego zdania („46 Filip kończy…”). Pomijać je przy wyborze
       cytatu + test. ([szczegóły](notatki_testy.md#błąd-cytaty-zaczynają-się-od-numeru-strony))
+- [ ] **Prompt `strict`** (`PROMPT=strict`, `generate.STRICT_RULES`) – dodatkowe zasady do promptu
+      startera: odmowa, gdy kontekst nie podaje pytanego szczegółu (q109, q111); sprostowanie
+      błędnej przesłanki zamiast odmowy; częściowa odpowiedź zamiast odmowy (q056, q075).
+      Domyślnie `base` (E1–E4). Pomiar na konfiguracji E3: wynik negatywny – q109 naprawione,
+      ale false_refusal 0.16 → 0.25 ([omówienie](zloty_zbior.md#prompt-strict-promptstrict--wynik-negatywny)).
+- [ ] Prompt: każda zasada `strict` osobno; łagodniejsza zasada o szczegółach; few-shot
+      dla błędnej przesłanki.
 
 ## Ewaluacja
 
@@ -83,7 +90,8 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
       E1 odtworzony na `4b-mlx` → `eval/baseline/E1mlx.*`
       ([omówienie](zloty_zbior.md#wyniki-e3-hybrid--filtr-scen-retrievalhybrid-scene_filterpin)).
 - [ ] **Ocena ręczna E3** (`eval/baseline/E3_ocena.csv`) – najpierw q109, q053, q080, q031, q085, q089.
-- [ ] Zmyślanie przy `SCENE_FILTER=pin` dla pytań bez odpowiedzi (q109) – instrukcja w prompcie.
+- [ ] Zmyślanie przy `SCENE_FILTER=pin` dla pytań bez odpowiedzi (q109, q111) – instrukcja
+      w prompcie: `PROMPT=strict` (sekcja „Generowanie odpowiedzi” wyżej).
 - [ ] Indeksy payloadu dla `scena`, `obiekt`, `postacie` (filtrowanie działa bez nich, wolniej).
 - [ ] Filtr `postacie = X` w narzędziu agenta – pytania „we wszystkich scenach”, których top-k
       nie obsłuży.

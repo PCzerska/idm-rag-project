@@ -164,3 +164,15 @@ def test_experiment_label_marks_rerank(settings, monkeypatch):
     assert exp["rerank"] == "cross" and exp["rerank_candidates"] == 20
     label = ev.experiment_label(exp, "eval/pytania.jsonl")
     assert label == "pytania_dev_sceny_prepared_emb-0.6b_hybrid_scen-pin_rerank-cross"
+
+
+def test_experiment_label_marks_strict_prompt(settings, monkeypatch):
+    monkeypatch.setattr(ev, "git_commit", lambda: "abc1234")
+    index = {"points": 140, "chunking": {"prepared": 140}, "embed_model": {"emb:0.6b": 140}}
+    cfg = replace(settings, prompt="strict")
+    exp = ev.describe_experiment(cfg, index, "eval/pytania.jsonl", split="dev", generate=True)
+    assert exp["prompt"] == "strict"
+    label = ev.experiment_label(exp, "eval/pytania.jsonl")
+    assert label == "pytania_dev_sceny_prepared_emb-0.6b_qwen3.5-4b_prompt-strict"
+    # bez generacji prompt nie ma znaczenia i nie trafia do opisu
+    assert ev.describe_experiment(cfg, index, "eval/pytania.jsonl")["prompt"] is None

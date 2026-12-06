@@ -30,6 +30,23 @@ Zasady:
   i zostaw pustą listę citations. Nie zgaduj.
 """
 
+# Wariant `PROMPT=strict` – dodatkowe zasady na błędy z pomiarów E3/E4 (docs/zloty_zbior.md):
+# - zmyślanie szczegółu, gdy kontekst jest o tej samej scenie, ale go nie podaje
+#   (q109: kolor ornatu, q111: liczba statystów),
+# - odmowa zamiast sprostowania przy pytaniu z błędnym założeniem (`falszywa_przeslanka`),
+# - odmowa, gdy kontekst daje część odpowiedzi (q056, q075: liczenie scen).
+# Formuła odmowy jest stała, żeby rozpoznał ją `is_refusal`.
+STRICT_RULES = """- Jeśli pytanie dotyczy konkretnego szczegółu (liczba, kolor, nazwa, imię, data, kwota),
+  a żaden fragment nie podaje go wprost, odpowiedz: „W dokumentach nie ma tej informacji.” – nawet
+  jeśli fragmenty opisują tę samą scenę lub temat. Nie wywnioskowuj szczegółu z ogólnego opisu.
+- Jeśli pytanie zakłada coś, czemu kontekst przeczy, zacznij od sprostowania tym, co jest
+  w kontekście (np. „To nie Filip, tylko Gucci [2].”), a nie od formuły odmowy.
+- Jeśli kontekst zawiera tylko część odpowiedzi, podaj tę część ze znacznikami źródeł i dopisz,
+  czego w podanych fragmentach brakuje.
+"""
+
+PROMPT_VARIANTS = {"base": SYSTEM_PROMPT, "strict": SYSTEM_PROMPT + STRICT_RULES}
+
 _MARKER = re.compile(r"\[(\d+)\]")
 
 
@@ -184,10 +201,11 @@ def format_context(hits: list[Hit]) -> str:
     return "\n\n".join(f"[{i}] ({hit.label()})\n{hit.text}" for i, hit in enumerate(hits, start=1))
 
 
-def build_messages(question: str, hits: list[Hit]) -> list[dict[str, str]]:
-    """Wiadomości dla chat completions: instrukcja systemowa + kontekst + pytanie."""
+def build_messages(question: str, hits: list[Hit], variant: str = "base") -> list[dict[str, str]]:
+    """Wiadomości dla chat completions: instrukcja systemowa (wariant `PROMPT`) + kontekst + pytanie."""
     user = f"Kontekst:\n{format_context(hits)}\n\nPytanie: {question}"
-    return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+    system = PROMPT_VARIANTS[variant]
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
 def answer_question(
@@ -198,7 +216,7 @@ def answer_question(
     hits = retrieve(question, settings, k=k, collection=collection)
     t1 = time.perf_counter()
     answer, mode = complete_structured(
-        llm_client(settings), settings, build_messages(question, hits), Answer
+        llm_client(settings), settings, build_messages(question, hits, settings.prompt), Answer
     )
     t2 = time.perf_counter()
     return RagResult(question, answer, hits, mode, round(t1 - t0, 2), round(t2 - t1, 2))

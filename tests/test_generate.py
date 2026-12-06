@@ -1,6 +1,14 @@
 import pytest
 
-from rag.generate import Answer, RagResult, best_quote, inline_markers, is_refusal
+from rag.generate import (
+    SYSTEM_PROMPT,
+    Answer,
+    RagResult,
+    best_quote,
+    build_messages,
+    inline_markers,
+    is_refusal,
+)
 from rag.retrieve import Hit
 
 
@@ -99,3 +107,17 @@ def test_best_quote_joins_broken_lines_and_skips_headings():
     assert best_quote(text, "fixed-size tnie tekst na kawałki [1]") == (
         "Chunking fixed-size tnie tekst na kawałki o stałej liczbie znaków."
     )
+
+
+def test_build_messages_base_prompt_is_starter_prompt():
+    msgs = build_messages("Pytanie?", [Hit(text="tekst", score=1.0, metadata={"source": "a"})])
+    assert msgs[0]["content"] == SYSTEM_PROMPT  # E1–E4 liczone na tym prompcie
+    assert "[1] (a)\ntekst" in msgs[1]["content"]
+
+
+def test_build_messages_strict_adds_rules_and_known_refusal():
+    msgs = build_messages("Pytanie?", [], variant="strict")
+    system = msgs[0]["content"]
+    assert system.startswith(SYSTEM_PROMPT) and "konkretnego szczegółu" in system
+    # formuła odmowy z promptu musi być rozpoznawana przez kod
+    assert is_refusal("W dokumentach nie ma tej informacji.")

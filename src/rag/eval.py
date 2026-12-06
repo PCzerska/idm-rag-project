@@ -576,6 +576,7 @@ def describe_experiment(
         "llm_temperature": settings.llm_temperature if generate else None,
         "llm_reasoning_effort": settings.llm_reasoning_effort if generate else None,
         "structured_output": settings.structured_output if generate else None,
+        "prompt": settings.prompt if generate else None,
         "git_commit": git_commit(),
     }
 
@@ -591,7 +592,7 @@ def structured_modes(rows: list[dict[str, Any]]) -> dict[str, int] | None:
 
 
 def experiment_label(experiment: dict[str, Any], golden: str) -> str:
-    """Nazwa pliku: `<zbiór>[_<split>]_<kolekcja>_<chunking>_<embedding>[_<tryb>][_<LLM>]`.
+    """Nazwa pliku: `<zbiór>[_<split>]_<kolekcja>_<chunking>_<embedding>[_<tryb>][_<LLM>][_prompt-…]`.
 
     Tryb retrievalu (`hybrid`, filtr scen `pin`/`only`, `rerank-cross`) dopisujemy tylko, gdy nie
     jest domyślny – nazwy pomiarów referencyjnych (`vector`, `off`) się nie zmieniają.
@@ -612,6 +613,8 @@ def experiment_label(experiment: dict[str, Any], golden: str) -> str:
         parts.append(f"rerank-{experiment['rerank']}")
     if experiment.get("llm_model"):
         parts.append(experiment["llm_model"])
+    if (experiment.get("prompt") or "base") != "base":
+        parts.append(f"prompt-{experiment['prompt']}")
     return "_".join(slug(p) for p in parts)
 
 
@@ -636,6 +639,7 @@ def experiment_markdown(experiment: dict[str, Any]) -> str:
         "llm_temperature": "temperature",
         "llm_reasoning_effort": "reasoning effort",
         "structured_output": "structured output",
+        "prompt": "prompt (PROMPT)",
         "structured_modes": "użyte tryby structured output",
         "git_commit": "commit",
     }

@@ -19,6 +19,7 @@ CHUNKING_STRATEGIES = ("fixed", "recursive")
 SCENE_FILTER_MODES = ("off", "pin", "only")
 RETRIEVAL_MODES = ("vector", "hybrid")
 RERANK_MODES = ("off", "cross")
+PROMPT_VARIANTS = ("base", "strict")
 
 
 def _env(name: str, default: str) -> str:
@@ -70,6 +71,9 @@ class Settings:
     rerank_model: str = "BAAI/bge-reranker-v2-m3-int8"
     # Ilu kandydatów z retrievalu dostaje reranker (wynik i tak przycinamy do top-k).
     rerank_candidates: int = 20
+    # Wariant promptu generacji (rag/generate.py): base (starter) | strict (zasady na zmyślanie
+    # szczegółów, sprostowanie błędnej przesłanki, częściowe odpowiedzi).
+    prompt: str = "base"
 
     def validate(self) -> None:
         """Sprawdza wartości, które łatwo wpisać błędnie, i rzuca czytelny błąd."""
@@ -83,6 +87,8 @@ class Settings:
             raise ValueError(f"RETRIEVAL={self.retrieval!r}; dozwolone: {RETRIEVAL_MODES}")
         if self.rerank not in RERANK_MODES:
             raise ValueError(f"RERANK={self.rerank!r}; dozwolone: {RERANK_MODES}")
+        if self.prompt not in PROMPT_VARIANTS:
+            raise ValueError(f"PROMPT={self.prompt!r}; dozwolone: {PROMPT_VARIANTS}")
         if self.rerank_candidates < 1:
             raise ValueError("RERANK_CANDIDATES musi być dodatnie (np. 20)")
         if self.chunking not in CHUNKING_STRATEGIES:
@@ -134,6 +140,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         rerank=_env("RERANK", "off"),
         rerank_model=_env("RERANK_MODEL", "BAAI/bge-reranker-v2-m3-int8"),
         rerank_candidates=int(_env("RERANK_CANDIDATES", "20")),
+        prompt=_env("PROMPT", "base"),
     )
     settings.validate()
     return settings

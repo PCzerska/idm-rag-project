@@ -181,6 +181,7 @@ Blok `experiment`:
 | `retrieval`, `scene_filter` | tryb wyszukiwania (`RETRIEVAL=vector\|hybrid`) i filtr scen (`SCENE_FILTER=off\|pin\|only`); w nazwie pliku tylko, gdy niedomyślne (np. `…_hybrid_scen-pin`) |
 | `rerank`, `rerank_model`, `rerank_candidates` | reranking (`RERANK=off\|cross`), model i liczba kandydatów (dwa ostatnie tylko przy `cross`); w nazwie pliku `…_rerank-cross` |
 | `llm_model`, `llm_temperature`, `llm_reasoning_effort`, `structured_output` | ustawienia generacji (puste bez `--generate`) |
+| `prompt` | wariant promptu generacji (`PROMPT=base\|strict`, puste bez `--generate`); w nazwie pliku `…_prompt-strict`, gdy nie `base` |
 | `golden`, `split` | złoty zbiór i jego część |
 | `git_commit` | commit kodu (`-dirty` = niezacommitowane zmiany – takiego pomiaru nie traktuj jako referencyjnego) |
 
