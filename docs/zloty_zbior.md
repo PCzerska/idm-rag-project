@@ -618,3 +618,40 @@ Nieudane pytania (7 z 40):
 
 Zbioru `test` nie używamy do dalszych zmian (tylko raportowanie). Do potwierdzenia ocena ręczna
 `E5_test_ocena.csv`.
+
+## Query rewriting (`QUERY_REWRITE`) – wynik negatywny
+
+Pomiar 2026-12-06, sam retrieval na dev, konfiguracja E3 (hybrid / `pin`, bez rerankingu);
+LLM do przepisywania `qwen3.5:4b-mlx`. Pomiar eksploracyjny (kod niezacommitowany –
+`e256056-dirty`), wyniki w `eval/results/…_qr-rewrite.json` i `…_qr-hyde.json`. Opis wariantów:
+[przeplyw_danych.md](przeplyw_danych.md#query-rewriting-query_rewrite).
+
+| metryka | E3 (`off`) | `rewrite` | `hyde` |
+|---|---|---|---|
+| recall@1 | **0.466** | 0.412 | 0.394 |
+| recall@3 | **0.623** | 0.588 | 0.578 |
+| recall@5 | **0.703** | 0.680 | 0.693 |
+| MRR | **0.822** | 0.779 | 0.749 |
+| pytania lepiej / gorzej (R@5) | – | 9 / 17 | 9 / 14 |
+
+R@5 per kategoria: `rewrite` pomaga w `potoczne_parafrazy` (0.95 → 1.0, q025: „wywala” →
+„wyrzuca”) i `kilka_zrodel` (0.68 → 0.70), `hyde` w `fakt_jedna_scena` (0.95 → 1.0) –
+reszta kategorii spada, najmocniej agregacja (0.47 → 0.37 / 0.42) i fałszywa przesłanka.
+
+**Dlaczego gorzej.**
+
+1. **`rewrite` gubi słowa, które trafiały BM25**: q072 „Ile scen rozgrywa się w bazie
+   ministrantów (nagłówek ze słowem BAZA…)” → „bazę ministrantów ile scen” (R@5 0.6 → 0.0),
+   q056 „…w sklepie (supermarket, market, sklep spożywczy)” → „sceny supermarketu dialogi”
+   (1.0 → 0.25), q016 „pies, którego Filip przyprowadza” → „Filip przynosi psa do domu imię”
+   (1.0 → 0.0). Pytania ze złotego zbioru są już dość precyzyjne – przepisanie częściej usuwa
+   informację, niż ją dodaje.
+2. **`hyde` zmyśla postacie i miejsca**: „KAMERMAN WOLFGANG”, „KAROLNA i TOMASZ”, „SKLEP
+   DOBOWY” – małe 4b nie zna filmu, więc hipotetyczna scena jest w innym świecie niż scenariusz.
+   Pomaga tam, gdzie pytanie jest bardzo krótkie, a styl sceny ważniejszy (q014, q033, q083),
+   szkodzi przy pytaniach o konkretne nazwy (q120 1.0 → 0.0, q051 1.0 → 0.5).
+3. **Koszt**: +1 wywołanie LLM na pytanie (~2 s `rewrite`, ~5 s `hyde`).
+
+**Decyzja:** `QUERY_REWRITE=off` (domyślnie). Kod zostaje do porównań. Do sprawdzenia: rewrite
+tylko dla pytań potocznych (np. dopisanie zapytania do pytania zamiast zastąpienia) albo z
+rerankingiem (reranker i tak ocenia oryginalne pytanie, więc gorsze kandydaty mogą mniej szkodzić).

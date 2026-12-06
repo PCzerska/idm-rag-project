@@ -19,6 +19,7 @@ CHUNKING_STRATEGIES = ("fixed", "recursive")
 SCENE_FILTER_MODES = ("off", "pin", "only")
 RETRIEVAL_MODES = ("vector", "hybrid")
 RERANK_MODES = ("off", "cross")
+QUERY_REWRITE_MODES = ("off", "rewrite", "hyde")
 PROMPT_VARIANTS = ("base", "detail", "premise", "partial", "strict")  # = generate.PROMPT_VARIANTS
 
 
@@ -74,6 +75,8 @@ class Settings:
     # Wariant promptu generacji (rag/generate.py): base (starter) | detail | premise | partial
     # (jedna dodatkowa zasada) | strict (wszystkie trzy).
     prompt: str = "base"
+    # Przepisanie pytania przez LLM przed retrievalem (rag/query_rewrite.py): off | rewrite | hyde.
+    query_rewrite: str = "off"
 
     def validate(self) -> None:
         """Sprawdza wartości, które łatwo wpisać błędnie, i rzuca czytelny błąd."""
@@ -89,6 +92,10 @@ class Settings:
             raise ValueError(f"RERANK={self.rerank!r}; dozwolone: {RERANK_MODES}")
         if self.prompt not in PROMPT_VARIANTS:
             raise ValueError(f"PROMPT={self.prompt!r}; dozwolone: {PROMPT_VARIANTS}")
+        if self.query_rewrite not in QUERY_REWRITE_MODES:
+            raise ValueError(
+                f"QUERY_REWRITE={self.query_rewrite!r}; dozwolone: {QUERY_REWRITE_MODES}"
+            )
         if self.rerank_candidates < 1:
             raise ValueError("RERANK_CANDIDATES musi być dodatnie (np. 20)")
         if self.chunking not in CHUNKING_STRATEGIES:
@@ -141,6 +148,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         rerank_model=_env("RERANK_MODEL", "BAAI/bge-reranker-v2-m3-int8"),
         rerank_candidates=int(_env("RERANK_CANDIDATES", "20")),
         prompt=_env("PROMPT", "base"),
+        query_rewrite=_env("QUERY_REWRITE", "off"),
     )
     settings.validate()
     return settings

@@ -152,6 +152,7 @@ Rozkład kategorii w test (tabela wyżej) to zalecenie – testy go nie wymuszaj
 ```bash
 make eval                                 # sam retrieval: recall@1/3/5, MRR (~1 min)
 RERANK=cross make eval ARGS="--split dev" # z rerankingiem: ~22 min (cross-encoder na CPU)
+QUERY_REWRITE=rewrite make eval ARGS="--split dev"  # query rewriting: +1 wywołanie LLM na pytanie
 make eval ARGS=--generate                 # + odpowiedzi modelu (~10 s/pytanie przy 4b)
 LLM_MODEL=qwen3.5:9b make eval ARGS=--generate     # inny model bez zmiany .env
 make eval ARGS="--generate --sample 12"   # szybka próba (nie pełny pomiar)
@@ -179,6 +180,7 @@ Blok `experiment`:
 | `collection`, `chunking`, `chunks`, `index_embed_model` | **odczytane z payloadu kolekcji** (`store.describe_collection`) |
 | `embed_model`, `embed_query_instruction`, `top_k` | ustawienia zapytania |
 | `retrieval`, `scene_filter` | tryb wyszukiwania (`RETRIEVAL=vector\|hybrid`) i filtr scen (`SCENE_FILTER=off\|pin\|only`); w nazwie pliku tylko, gdy niedomyślne (np. `…_hybrid_scen-pin`) |
+| `query_rewrite`, `query_rewrite_model` | query rewriting (`QUERY_REWRITE=off\|rewrite\|hyde`) i LLM, który przepisywał (tylko przy `rewrite`/`hyde`, także bez `--generate`); w nazwie pliku `…_qr-rewrite`; tekst od LLM w polu `search_query` każdego wiersza |
 | `rerank`, `rerank_model`, `rerank_candidates` | reranking (`RERANK=off\|cross`), model i liczba kandydatów (dwa ostatnie tylko przy `cross`); w nazwie pliku `…_rerank-cross` |
 | `llm_model`, `llm_temperature`, `llm_reasoning_effort`, `structured_output` | ustawienia generacji (puste bez `--generate`) |
 | `prompt` | wariant promptu generacji (`PROMPT=base\|detail\|premise\|partial\|strict`, puste bez `--generate`); w nazwie pliku np. `…_prompt-premise`, gdy nie `base` |
@@ -319,6 +321,7 @@ uv run python scripts/summ.py eval/baseline/E1.json eval/results/<pomiar>.json
 
 Tryb (`scene_filter/retrieval`, np. `pin/hybr`) skrypt czyta z bloku `experiment`; starsze wyniki
 bez tych pól pokazuje jako `off/vect`, a pomiary z rerankingiem mają dopisek `+rr`
-(`pin/hybr+rr`). Eksperymenty retrievalu (`RETRIEVAL`, `SCENE_FILTER`, `RERANK`) nie zmieniają
+(`pin/hybr+rr`), z query rewriting – `+rewr` / `+hyde`. Eksperymenty retrievalu (`RETRIEVAL`,
+`SCENE_FILTER`, `RERANK`, `QUERY_REWRITE`) nie zmieniają
 kolekcji, więc mierzymy je na tej samej `scenariusz_sceny` – po ponownym ingeście
 z wektorem `bm25` (`make ingest DATA=data/processed/chunks.jsonl ARGS=--recreate`).

@@ -106,6 +106,11 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 - [ ] Filtr `postacie = X` w narzędziu agenta – pytania „we wszystkich scenach”, których top-k
       nie obsłuży.
 - [ ] Sekwencje wielu scen (np. 117 / 117* / 117**): większe k albo dołączanie sąsiednich scen.
+- [x] Query rewriting (`QUERY_REWRITE=rewrite|hyde`, `query_rewrite.py`) – wynik negatywny na E3:
+      R@5 0.703 → 0.680 / 0.693, MRR 0.822 → 0.779 / 0.749
+      ([omówienie](zloty_zbior.md#query-rewriting-query_rewrite--wynik-negatywny)).
+- [ ] Query rewriting jako dodatek do pytania (pytanie + słowa od LLM) zamiast zastąpienia;
+      multi-query (kilka zapytań + RRF).
 - [ ] Mniejsze chunki (~150 słów z nagłówkiem sceny).
 - [ ] Instrukcja zapytania dla embeddera – jest (`EMBED_QUERY_INSTRUCTION`, domyślnie włączona);
       brak pomiaru z/bez instrukcji.

@@ -28,7 +28,8 @@ cli.py ──► ingest.py ──► normalize.py ──► chunking.py ──�
    ├─► generate.py ──► retrieve.py ──► embeddings.py, store.py
    │        │              ├─► scenes.py (SCENE_FILTER) ──► query_parse.py, hybrid.py (RETRIEVAL)
    │        │              │                                  └─► sparse.py (BM25), store.py
-   │        │              └─► rerank.py (RERANK, cross-encoder przez fastembed)
+   │        │              ├─► rerank.py (RERANK, cross-encoder przez fastembed)
+   │        │              └─► query_rewrite.py (QUERY_REWRITE: rewrite / HyDE) ──► llm.py
    │        └────────► structured.py ──► llm.py (OpenAI SDK, base_url z .env)
    ├─► agent.py ────► retrieve.py (narzędzie search_docs), llm.py
    ├─► eval.py ─────► retrieve.py, generate.py, store.describe_collection (opis eksperymentu)
@@ -61,7 +62,9 @@ Kluczowe kontrakty:
   BM25 w jednym zapytaniu do Qdranta, fuzja RRF; `Hit.score` to wtedy score RRF, nie cosinus)
   i `SCENE_FILTER=off|pin|only` (numer sceny z pytania → filtr po polu `scena`), opcjonalnie
   `RERANK=off|cross` (cross-encoder na `RERANK_CANDIDATES` kandydatach, przypięte sceny zostają
-  na początku; `Hit.score` to wtedy wynik cross-encodera). Domyślnie `vector` + `off` + `off`.
+  na początku; `Hit.score` to wtedy wynik cross-encodera) i `QUERY_REWRITE=off|rewrite|hyde`
+  (LLM przepisuje pytanie do embeddingu/BM25; filtr scen, reranking i generacja dostają
+  oryginał). Domyślnie `vector` + `off` + `off` + `off`.
   Wszystkie trafiają do bloku `experiment` wyniku ewaluacji.
 - **Cytowania**: model zwraca numery fragmentów kontekstu (`Answer.citations`), mapowanie na źródła
   robi kod (`RagResult.cited_hits`). Nie każ modelowi przepisywać nazw plików.

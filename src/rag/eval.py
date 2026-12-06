@@ -58,6 +58,7 @@ from typing import Any
 
 from rag.config import Settings
 from rag.generate import answer_question, is_refusal
+from rag.query_rewrite import rewrite_query
 from rag.retrieve import Hit, retrieve
 from rag.structured import StructuredOutputError
 
@@ -259,6 +260,9 @@ def evaluate(
             "split": item.split,
         }
         hits: list[Hit] = retrieve(item.question, settings, k=max_k, collection=collection)
+        # tekst od LLM (z cache) do przejrzenia przy analizie; getattr – atrapy ustawień w testach
+        if getattr(settings, "query_rewrite", "off") != "off":
+            row["search_query"] = rewrite_query(item.question, settings)
         if generate:
             answerable = bool(item.source_ids)
             try:
@@ -572,6 +576,9 @@ def describe_experiment(
         "rerank": settings.rerank,
         "rerank_model": settings.rerank_model if settings.rerank != "off" else None,
         "rerank_candidates": settings.rerank_candidates if settings.rerank != "off" else None,
+        "query_rewrite": settings.query_rewrite,
+        # przepisywanie robi LLM także w pomiarze bez generacji – zapisujemy, który
+        "query_rewrite_model": settings.llm_model if settings.query_rewrite != "off" else None,
         "llm_model": settings.llm_model if generate else None,
         "llm_temperature": settings.llm_temperature if generate else None,
         "llm_reasoning_effort": settings.llm_reasoning_effort if generate else None,
@@ -594,7 +601,7 @@ def structured_modes(rows: list[dict[str, Any]]) -> dict[str, int] | None:
 def experiment_label(experiment: dict[str, Any], golden: str) -> str:
     """Nazwa pliku: `<zbiór>[_<split>]_<kolekcja>_<chunking>_<embedding>[_<tryb>][_<LLM>][_prompt-…]`.
 
-    Tryb retrievalu (`hybrid`, filtr scen `pin`/`only`, `rerank-cross`) dopisujemy tylko, gdy nie
+    Tryb retrievalu (`hybrid`, filtr scen `pin`/`only`, `rerank-cross`, `qr-rewrite`) dopisujemy tylko, gdy nie
     jest domyślny – nazwy pomiarów referencyjnych (`vector`, `off`) się nie zmieniają.
     """
 
@@ -611,6 +618,8 @@ def experiment_label(experiment: dict[str, Any], golden: str) -> str:
         parts.append(f"scen-{experiment['scene_filter']}")
     if experiment.get("rerank", "off") != "off":
         parts.append(f"rerank-{experiment['rerank']}")
+    if (experiment.get("query_rewrite") or "off") != "off":
+        parts.append(f"qr-{experiment['query_rewrite']}")
     if experiment.get("llm_model"):
         parts.append(experiment["llm_model"])
     if (experiment.get("prompt") or "base") != "base":
@@ -635,6 +644,8 @@ def experiment_markdown(experiment: dict[str, Any]) -> str:
         "rerank": "reranking (RERANK)",
         "rerank_model": "model rerankingu",
         "rerank_candidates": "kandydaci do rerankingu",
+        "query_rewrite": "query rewriting (QUERY_REWRITE)",
+        "query_rewrite_model": "LLM do query rewriting",
         "llm_model": "LLM",
         "llm_temperature": "temperature",
         "llm_reasoning_effort": "reasoning effort",

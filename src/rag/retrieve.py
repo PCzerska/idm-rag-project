@@ -1,6 +1,7 @@
 """Retrieval: zapytanie → embedding → top-k chunków z Qdranta.
 
-Kroki: embedding pytania → wyszukiwanie w Qdrancie (dense albo hybrid, `RETRIEVAL`; filtr scen,
+Kroki: opcjonalnie przepisanie pytania przez LLM (`QUERY_REWRITE`, `query_rewrite.py`) →
+embedding pytania → wyszukiwanie w Qdrancie (dense albo hybrid, `RETRIEVAL`; filtr scen,
 `SCENE_FILTER`) → opcjonalnie reranking cross-encoderem (`RERANK`, `rerank.py`).
 
 Tu są też miejsca do rozbudowy (TODO) – kolejne techniki poprawy retrievalu omawiane na kursie.
@@ -15,7 +16,8 @@ from typing import Any
 from qdrant_client import models
 
 from rag.config import Settings
-from rag.embeddings import embed_query
+from rag.embeddings import embed_documents, embed_query
+from rag.query_rewrite import search_query
 from rag.rerank import rerank
 from rag.scenes import pinned_scene_ids, search_with_scenes
 from rag.store import get_client
@@ -59,8 +61,13 @@ def retrieve(
     collection = collection or settings.collection
     client = get_client(settings.qdrant_url)
 
-    # TODO(query-rewriting): query = rewrite_query(query, settings)
-    vector = embed_query(query, settings)
+    # Query rewriting (QUERY_REWRITE=off|rewrite|hyde, rag/query_rewrite.py): tekst do embeddingu
+    # i BM25 może pochodzić od LLM; filtr scen, reranking i generacja dostają oryginalne pytanie.
+    sq = search_query(query, settings)
+    if sq.is_passage:  # HyDE: hipotetyczny fragment scenariusza = embedding jak dla dokumentu
+        vector = embed_documents([sq.dense], settings)[0]
+    else:
+        vector = embed_query(sq.dense, settings)
     # Reranking: pobieramy więcej kandydatów, cross-encoder wybierze z nich top-k (rag/rerank.py)
     n = max(k, settings.rerank_candidates) if settings.rerank != "off" else k
     # metadata filtering po numerze sceny (SCENE_FILTER=off|pin|only), zob. rag/scenes.py
@@ -73,6 +80,7 @@ def retrieve(
         settings.scene_filter,
         build_filter(filters),
         settings.retrieval,  # vector | hybrid (rag/hybrid.py)
+        sq.sparse,  # tekst do BM25
     )
 
     hits = []
@@ -132,17 +140,6 @@ def build_filter(filters: dict[str, Any] | None) -> models.Filter | None:
 # w `retrieve()` (więcej kandydatów → cross-encoder → top-k).
 
 
-def rewrite_query(query: str, settings: Settings) -> str:
-    """TODO(query-rewriting): przepisz pytanie użytkownika na lepsze zapytanie do retrievalu.
-
-    Dlaczego: pytania bywają potoczne, wieloczęściowe lub zależne od kontekstu rozmowy
-    („a jak to wygląda na studiach II stopnia?”). Embedding takiego pytania słabo trafia.
-
-    Co zrobić (wybierz wariant):
-    - rewrite: poproś LLM (`llm.llm_client`, temperature=0) o jedno zwięzłe zapytanie
-      w języku dokumentów, bez grzeczności i dygresji;
-    - multi-query: wygeneruj 3 warianty, zrób retrieval dla każdego i połącz wyniki (RRF);
-    - HyDE: wygeneruj hipotetyczną odpowiedź i zrób embedding JEJ zamiast pytania.
-    Jak sprawdzić: `make eval`; zwróć uwagę na pytania wymagające połączenia kilku źródeł.
-    """
-    raise NotImplementedError("TODO(query-rewriting): zobacz docstring rewrite_query()")
+# Query rewriting (`QUERY_REWRITE=rewrite|hyde`) jest zrobiony: `rewrite_query` i `search_query`
+# w `query_rewrite.py`, wywołanie na początku `retrieve()`. Wariant multi-query (kilka zapytań +
+# fuzja RRF) nie jest zrobiony.

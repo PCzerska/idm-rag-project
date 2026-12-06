@@ -77,7 +77,10 @@ def _rank(
     include: Iterable[str] | None = None,
     exclude: Iterable[str] | None = None,
 ) -> list[models.ScoredPoint]:
-    """Ranking dense albo hybrydowy (RETRIEVAL) z opcjonalnym ograniczeniem do / wykluczeniem scen."""
+    """Ranking dense albo hybrydowy (RETRIEVAL) z opcjonalnym ograniczeniem do / wykluczeniem scen.
+
+    `query` to tu tekst do BM25 (przy `QUERY_REWRITE` może być przepisanym pytaniem).
+    """
     include, exclude = list(include or []), list(exclude or [])
     query_filter = base_filter
     if include:
@@ -104,9 +107,15 @@ def search_with_scenes(
     mode: str,
     base_filter: models.Filter | None = None,
     retrieval: str = "vector",
+    sparse_query: str | None = None,
 ) -> list[models.ScoredPoint]:
-    """Wyszukiwanie (dense albo hybrydowe) z opcjonalnym przypięciem scen wspomnianych w pytaniu."""
+    """Wyszukiwanie (dense albo hybrydowe) z opcjonalnym przypięciem scen wspomnianych w pytaniu.
+
+    Numery scen bierzemy z oryginalnego pytania (`query`), BM25 liczymy z `sparse_query`
+    (domyślnie to samo pytanie; inne przy `QUERY_REWRITE`, rag/query_rewrite.py).
+    """
     pinned_ids = pinned_scene_ids(client, collection, query, mode)
+    query = sparse_query or query
     if not pinned_ids:
         return _rank(client, collection, vector, k, query, base_filter, retrieval)
 

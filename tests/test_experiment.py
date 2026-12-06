@@ -176,3 +176,16 @@ def test_experiment_label_marks_strict_prompt(settings, monkeypatch):
     assert label == "pytania_dev_sceny_prepared_emb-0.6b_qwen3.5-4b_prompt-strict"
     # bez generacji prompt nie ma znaczenia i nie trafia do opisu
     assert ev.describe_experiment(cfg, index, "eval/pytania.jsonl")["prompt"] is None
+
+
+def test_experiment_label_marks_query_rewrite(settings, monkeypatch):
+    monkeypatch.setattr(ev, "git_commit", lambda: "abc1234")
+    index = {"points": 140, "chunking": {"prepared": 140}, "embed_model": {"emb:0.6b": 140}}
+    cfg = replace(settings, retrieval="hybrid", rerank="cross", query_rewrite="hyde")
+    exp = ev.describe_experiment(cfg, index, "eval/pytania.jsonl", split="dev")
+    # LLM przepisuje pytanie także bez generacji – model zapisany osobno
+    assert exp["query_rewrite"] == "hyde" and exp["query_rewrite_model"] == cfg.llm_model
+    label = ev.experiment_label(exp, "eval/pytania.jsonl")
+    assert label == "pytania_dev_sceny_prepared_emb-0.6b_hybrid_rerank-cross_qr-hyde"
+    plain = ev.describe_experiment(settings, index, "eval/pytania.jsonl")
+    assert plain["query_rewrite"] == "off" and plain["query_rewrite_model"] is None

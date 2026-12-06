@@ -225,7 +225,7 @@ Pełny payload jednego punktu:
 }
 ```
 
-## Wyszukiwanie: `RETRIEVAL`, `SCENE_FILTER` i `RERANK`
+## Wyszukiwanie: `RETRIEVAL`, `SCENE_FILTER`, `RERANK` i `QUERY_REWRITE`
 
 `retrieve.retrieve` liczy embedding pytania i woła `scenes.search_with_scenes`. Dwa niezależne
 ustawienia w `.env` (domyślnie `vector` + `off` – zachowanie startera):
@@ -276,8 +276,34 @@ cross-encoder jest dokładniejszy, ale wolny – stąd tylko kilkunastu kandydat
   [zloty_zbior.md](zloty_zbior.md#reranking-sam-retrieval). CoreML (GPU Maca) nie pomaga –
   onnxruntime dzieli model na 171 fragmentów i sama kompilacja trwa ponad 10 min.
 
-Wszystkie trzy ustawienia zapisuje ewaluacja w bloku `experiment` (`docs/ewaluacja.md`),
-a niedomyślne wartości trafiają do nazwy pliku wyniku (`…_hybrid_scen-pin_rerank-cross`).
+### Query rewriting (`QUERY_REWRITE`)
+
+Krok PRZED wyszukiwaniem (`query_rewrite.py`), domyślnie wyłączony. LLM (ten sam co do generacji,
+`LLM_MODEL`, `temperature=0`, bez thinkingu) przepisuje pytanie – jedno dodatkowe wywołanie na
+pytanie (~2 s na `4b-mlx`, HyDE ~5 s, bo tekst jest dłuższy).
+
+| `QUERY_REWRITE` | embedding (dense) liczony z | BM25 liczony z |
+|---|---|---|
+| `off` | pytania (z instrukcją zapytania) | pytania |
+| `rewrite` | zapytania od LLM: 3–12 słów kluczowych, potoczne słowa zamienione na zwykłe | zapytania od LLM |
+| `hyde` | hipotetycznego fragmentu scenariusza od LLM, **jak dokumentu** (bez instrukcji zapytania) | oryginalnego pytania |
+
+- Oryginalne pytanie zostaje do filtra scen (numer sceny z pytania – LLM mógłby go zgubić),
+  rerankingu (trafność względem tego, o co pytał użytkownik) i generacji odpowiedzi.
+- HyDE (Hypothetical Document Embeddings): embedding zmyślonej odpowiedzi leży bliżej prawdziwych
+  scen niż embedding pytania – zmyślone szczegóły (imiona, liczby) nie szkodzą, bo liczy się styl
+  i słownictwo. Dlatego BM25 dostaje pytanie, a nie zmyślony fragment.
+- Przykład w prompcie `rewrite` jest spoza złotego zbioru. Pierwsza wersja promptu z opisem
+  formatu scenariusza („nagłówki scen, imiona WIELKIMI LITERAMI”) dawała zapytania typu
+  „SCENA 1; SKLEP SPOŻYWCZY; OPIS AKCJI; DIALOGI” – model kopiował opis formatu.
+- Błąd LLM albo pusta odpowiedź → wyszukiwanie oryginalnym pytaniem (z ostrzeżeniem w logu).
+- Wynik jest cache'owany w procesie (`lru_cache`): ewaluacja robi retrieval dwa razy na pytanie
+  (pomiar + generacja), a LLM pytamy raz. W wierszu wyniku ewaluacji pole `search_query`
+  zawiera tekst od LLM.
+- Wariant multi-query (kilka zapytań + fuzja RRF) ze szkieletu startera nie jest zrobiony.
+
+Wszystkie cztery ustawienia zapisuje ewaluacja w bloku `experiment` (`docs/ewaluacja.md`),
+a niedomyślne wartości trafiają do nazwy pliku wyniku (`…_hybrid_scen-pin_rerank-cross_qr-rewrite`).
 
 ## Testy
 
