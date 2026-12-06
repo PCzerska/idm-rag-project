@@ -188,7 +188,9 @@ punkt 5) 0 `gen_error`; wcześniej 1/120 (q088). Średnio 11.7 s na pytanie, ca�
   z tekstem odpowiedzi).
 - ~~E2 `qwen3.5:9b`~~ – zrobione, patrz [Wyniki E2](#wyniki-e2-qwen359b).
 - Retrieval: filtr / agent dla agregacji i ciągłości (punkt 1), hybrid BM25 dla 20 pytań bez
-  trafienia w top-5 – patrz [TODO](TODO.md).
+  trafienia w top-5 – patrz [TODO](TODO.md). ~~Hybrid BM25 i filtr scen~~ – zrobione, patrz
+  [Wyniki E3](#wyniki-e3-hybrid--filtr-scen-retrievalhybrid-scene_filterpin); reranking –
+  [Reranking](#reranking-sam-retrieval).
 
 ## Wyniki E2: `qwen3.5:9b`
 
@@ -377,3 +379,71 @@ złotych scen jest kilka (ciągłość, agregacja): z 20 kandydatów cross-encod
 5 niż fuzja RRF. Jina jest prawie 2× szybsza, ale wyraźnie słabsza na MRR. Koszt: ~11 s na
 pytanie na CPU, więc `RERANK` zostaje domyślnie `off` – do pomiarów końcowych i porównań,
 nie do szybkich eksperymentów. Następny krok: pomiar z generacją (E4) i porównanie z E3.
+
+## Wyniki E4: hybrid + `pin` + reranking, z generacją
+
+Pomiar 2026-12-06 na commicie `5a5cfa3` (czysty): `eval/baseline/E4.json`, `E4.md`,
+`E4_ocena.csv`. Jedyna zmiana względem E3: `RERANK=cross` (`bge-reranker-v2-m3-int8`,
+20 kandydatów). Dev, 120 pytań, `qwen3.5:4b-mlx`, `structured_output=prompt` (120/120),
+0 `gen_error`.
+
+| metryka | E3 | E4 (+ rerank) |
+|---|---|---|
+| recall@5 | 0.703 | **0.787** |
+| MRR | 0.822 | **0.911** |
+| refusal_ok | 0.85 | **0.88** |
+| false_refusal ↓ | 0.16 | **0.11** |
+| correct_refusal | **0.93** | 0.87 |
+| citation_hit | 0.80 | **0.82** |
+| cited_recall | 0.53 | **0.59** |
+| inline_cited | 0.89 | **0.91** |
+| count_ok | **0.15** | 0.10 |
+| list_p / list_r | 0.60 / 0.40 | **0.76 / 0.61** |
+| list_f1 | 0.45 | **0.65** |
+| latency_s ↓ | **8.7** | 27.5* |
+
+\* Reranking na CPU (~11 s na pytanie bez obciążenia) plus obciążony laptop: w trakcie pomiaru
+działał obcy proces zajmujący ~1 rdzeń. Czas nie wpływa na pozostałe metryki.
+
+| kategoria | false_refusal E3 → E4 | citation_hit E3 → E4 | list_f1 E3 → E4 | recall@5 E3 → E4 |
+|---|---|---|---|---|
+| `kilka_zrodel` | 0.23 → **0.13** | 0.73 → **0.80** | 0.46 → **0.67** | 0.68 → 0.74 |
+| `ciaglosc_przedmiotu` | 0.10 → **0.00** | 0.85 → **0.90** | 0.44 → **0.65** | 0.57 → 0.72 |
+| `fakt_jedna_scena` | 0.05 → **0.00** | 0.85 → **0.90** | – | 0.95 → 1.00 |
+| `agregacja_liczenie` | 0.15 → 0.15 | 0.85 → 0.85 | – | 0.47 → 0.61 |
+| `potoczne_parafrazy` | **0.00** → 0.10 | **1.00** → 0.80 | – | 0.95 → 1.00 |
+| `falszywa_przeslanka` | 0.80 → 0.80 | 0.20 → 0.20 | – | 0.87 → 0.80 |
+| `brak_w_dokumentach` | correct_refusal **0.90** → 0.80 | – | – | – |
+| `spoza_zakresu` | correct_refusal 1.00 → 1.00 | – | – | – |
+
+### Wnioski
+
+**1. Reranking najbardziej pomaga listom.** `list_f1` 0.45 → 0.65, `list_r` 0.40 → 0.61:
+w pytaniach o kilka scen (ciągłość, kilka źródeł) do top-5 trafia więcej złotych scen i model
+je wymienia. Spadek `list_p` z E3 (q031, q085, q089) wrócił do 1.0.
+
+**2. Mniej fałszywych odmów, ale nie wszystkie zmiany to zasługa retrievalu.** Naprawione:
+q014, q034, q037, q053, q060, q073, q080, q094, q096; nowe: q025, q039, q056, q075. W trzech
+nowych (q025, q056, q075) recall się poprawił lub był pełny – model odmawia mimo trafnego
+kontekstu (q056, q075: „kontekst zawiera tylko fragmenty, nie wszystkie sceny” – liczenie
+po całym scenariuszu nadal przekracza top-5). q053 przestało być odmową, ale recall@5 = 0:
+odpowiedź o stule w scenie 13A jest najpewniej zmyślona – do oceny ręcznej.
+
+**3. Więcej zmyślania w pytaniach bez odpowiedzi.** `correct_refusal` 0.93 → 0.87: oprócz
+q109 (ornat, jak w E3) doszło q111 („Ilu statystów ma być w procesji w scenie 117?”) – model
+opisuje procesję zamiast powiedzieć, że liczby nie ma. Lepszy kontekst jest bardziej „pasujący”
+do pytania, więc mały model chętniej odpowiada. Oba pytania wymieniają numer sceny (`pin`).
+
+**4. Liczenie się nie poprawia** (`count_ok` 0.15 → 0.10): agregacja ma recall@5 0.61, ale
+odpowiedź wymaga wszystkich scen (mediana 8), a top-5 ich nie pomieści.
+
+**5. Koszt.** Reranking dodaje ~11 s na pytanie na CPU. E4 to najlepsza konfiguracja jakościowo,
+ale do szybkich eksperymentów zostaje E3 (`RERANK=off`).
+
+### Do zrobienia na podstawie E4
+
+- Ocena ręczna `eval/baseline/E4_ocena.csv`: q053 (możliwe zmyślenie przy recall 0), q109, q111,
+  nowe odmowy q025, q039, q056, q075.
+- Prompt: przy pytaniu o szczegół (kolor, liczba) odmawiać, gdy kontekst go nie podaje – q109,
+  q111 (wspólne z zadaniem z E3).
+- Agregacja wymaga innego podejścia niż top-k (filtr / narzędzie agenta po metadanych).

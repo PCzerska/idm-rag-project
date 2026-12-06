@@ -9,10 +9,11 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 - Źródło wiedzy: scenariusz (PDF) → 140 chunków (1 scena = 1 chunk, linia `Postacie:` w tekście
   i pole `postacie` w metadanych) → kolekcja `scenariusz_sceny` w Qdrancie.
 - Retrieval: dense (`qwen3-embedding:0.6b`), top-k = 5; opcjonalnie hybrid dense + BM25
-  (`RETRIEVAL=hybrid`) i filtr po numerze sceny (`SCENE_FILTER`).
+  (`RETRIEVAL=hybrid`), filtr po numerze sceny (`SCENE_FILTER`) i reranking cross-encoderem
+  (`RERANK=cross`). Najlepszy wariant: hybrid + `pin` + rerank (R@5 0.787, MRR 0.911 na dev).
 - `ask` (odpowiedź z cytowaniami) i `agent` (narzędzie `search_docs`) działają na tej kolekcji.
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` + 40 `test` (zamrożony);
-  pomiary referencyjne E1, E2, E1mlx, E3 w `eval/baseline/` – [omówienie](zloty_zbior.md).
+  pomiary referencyjne E1, E2, E1mlx, E3, E4 w `eval/baseline/` – [omówienie](zloty_zbior.md).
 
 ## Generowanie odpowiedzi
 
@@ -72,7 +73,10 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
       zostają na początku. Opis: [przeplyw_danych.md](przeplyw_danych.md). Hybrid/pin + rerank:
       R@5 0.703 → 0.787, MRR 0.828 → 0.911 ([wyniki](zloty_zbior.md#reranking-sam-retrieval));
       koszt ~11 s na pytanie na CPU.
-- [ ] Pomiar z generacją: hybrid/pin + rerank na `4b-mlx` (E4), porównanie z E3.
+- [x] Pomiar z generacją: hybrid/pin + rerank na `4b-mlx` (E4, `eval/baseline/E4.*`) –
+      [omówienie](zloty_zbior.md#wyniki-e4-hybrid--pin--reranking-z-generacją): list_f1
+      0.45 → 0.65, false_refusal 0.16 → 0.11, ale correct_refusal 0.93 → 0.87 (q109, q111).
+- [ ] **Ocena ręczna E4** (`eval/baseline/E4_ocena.csv`) – q053, q109, q111, q025, q039, q056, q075.
 - [x] Ponowny ingest `scenariusz_sceny` z `--recreate` (kolekcja z wektorem `bm25`).
 - [x] Pomiar na dev: `vector`/`hybrid` × `off`/`pin`/`only`, porównanie z E1
       (`scripts/summ.py`); najlepszy wariant (`hybrid`/`pin`) z generacją → `eval/baseline/E3.*`,

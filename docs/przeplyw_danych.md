@@ -273,8 +273,8 @@ cross-encoder jest dokładniejszy, ale wolny – stąd tylko kilkunastu kandydat
   pełny `bge-reranker-v2-m3` ~17 s, `jina-reranker-v2-base-multilingual` ~9 s (pojedyncza
   porcja; w pełnym pomiarze średnio mniej, bo kandydaci bywają krótsi). Pomiar dev (120 pytań):
   22 min z `bge-…-int8`, 13 min z `jina-…` – zamiast ~1 min bez rerankingu. Wyniki:
-  [zloty_zbior.md](zloty_zbior.md#reranking-sam-retrieval). CoreML (GPU Maca) nie pomaga – onnxruntime
-  dzieli model na 171 fragmentów i sama kompilacja trwa ponad 10 min.
+  [zloty_zbior.md](zloty_zbior.md#reranking-sam-retrieval). CoreML (GPU Maca) nie pomaga –
+  onnxruntime dzieli model na 171 fragmentów i sama kompilacja trwa ponad 10 min.
 
 Wszystkie trzy ustawienia zapisuje ewaluacja w bloku `experiment` (`docs/ewaluacja.md`),
 a niedomyślne wartości trafiają do nazwy pliku wyniku (`…_hybrid_scen-pin_rerank-cross`).

@@ -67,6 +67,9 @@ Na później:
    teraz są tylko dla `source` i `chunking`. Reguła „scena N” → filtr `scena = N` zrobiona jako
    `SCENE_FILTER`: `only` (tylko wskazane sceny – ryzyko za mocnego zawężenia) i `pin` (wskazane
    sceny na początek, reszta z wyszukiwania). Indeksy payloadu – do zrobienia.
+7. **Reranking.** Zrobione: `RERANK=cross` – cross-encoder `bge-reranker-v2-m3-int8` wybiera
+   top-k z 20 kandydatów hybrid/pin; przypięte sceny zostają na początku. Najwięcej zyskują
+   pytania o kilka scen (ciągłość, agregacja). Opis: `przeplyw_danych.md`.
 
 ## Normalizacja tekstu
 

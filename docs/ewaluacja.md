@@ -151,6 +151,7 @@ Rozkład kategorii w test (tabela wyżej) to zalecenie – testy go nie wymuszaj
 
 ```bash
 make eval                                 # sam retrieval: recall@1/3/5, MRR (~1 min)
+RERANK=cross make eval ARGS="--split dev" # z rerankingiem: ~22 min (cross-encoder na CPU)
 make eval ARGS=--generate                 # + odpowiedzi modelu (~10 s/pytanie przy 4b)
 LLM_MODEL=qwen3.5:9b make eval ARGS=--generate     # inny model bez zmiany .env
 make eval ARGS="--generate --sample 12"   # szybka próba (nie pełny pomiar)
@@ -315,6 +316,7 @@ uv run python scripts/summ.py eval/baseline/E1.json eval/results/<pomiar>.json
 ```
 
 Tryb (`scene_filter/retrieval`, np. `pin/hybr`) skrypt czyta z bloku `experiment`; starsze wyniki
-bez tych pól pokazuje jako `off/vect`; pomiary z rerankingiem mają dopisek `+rr` (`pin/hybr+rr`). Eksperymenty retrievalu (E2: `RETRIEVAL`, `SCENE_FILTER`)
-nie zmieniają kolekcji, więc mierzymy je na tej samej `scenariusz_sceny` – po ponownym ingeście
+bez tych pól pokazuje jako `off/vect`, a pomiary z rerankingiem mają dopisek `+rr`
+(`pin/hybr+rr`). Eksperymenty retrievalu (`RETRIEVAL`, `SCENE_FILTER`, `RERANK`) nie zmieniają
+kolekcji, więc mierzymy je na tej samej `scenariusz_sceny` – po ponownym ingeście
 z wektorem `bm25` (`make ingest DATA=data/processed/chunks.jsonl ARGS=--recreate`).
