@@ -13,7 +13,7 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   (`RERANK=cross`). Najlepszy wariant: hybrid + `pin` + rerank (R@5 0.787, MRR 0.911 na dev).
 - `ask` (odpowiedź z cytowaniami) i `agent` (narzędzie `search_docs`) działają na tej kolekcji.
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` + 40 `test` (zamrożony);
-  pomiary referencyjne E1, E2, E1mlx, E3, E4, E5 w `eval/baseline/` – [omówienie](zloty_zbior.md).
+  pomiary referencyjne E1, E2, E1mlx, E3, E4, E5 (+ `E5_test` na zbiorze test) w `eval/baseline/` – [omówienie](zloty_zbior.md).
 
 ## Generowanie odpowiedzi
 
@@ -30,7 +30,9 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
       ([omówienie](zloty_zbior.md#każda-zasada-strict-osobno)).
 - [x] `PROMPT=premise` + reranking (E5) – zysk się utrzymuje: refusal_ok 0.883 → 0.917,
       list_f1 0.65 → 0.72 ([omówienie](zloty_zbior.md#wyniki-e5-hybrid--pin--reranking--promptpremise-z-generacją)).
-- [ ] Ocena ręczna E5, zwłaszcza sprostowań w `falszywa_przeslanka` (q118, q120: sprostowanie
+- [x] Pomiar końcowy E5 na `test` (`eval/baseline/E5_test.*`): R@5 0.807, refusal_ok 0.825,
+      false_refusal 0.194 ([omówienie](zloty_zbior.md#pomiar-końcowy-e5-na-zbiorze-test)).
+- [ ] Ocena ręczna E5 i `E5_test_ocena.csv`, zwłaszcza sprostowań w `falszywa_przeslanka` (q118, q120: sprostowanie
       w zdaniu z formułą odmowy).
 - [x] `is_refusal` rozpoznaje „nie ma podanej liczby…”, „tekst nie precyzuje…” (q109, q111
       w E5) + testy; `rag rescore` E1–E5 – zmieniło się tylko E5 (correct_refusal 0.867 → 1.0).

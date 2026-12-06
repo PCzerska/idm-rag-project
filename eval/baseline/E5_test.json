@@ -1,0 +1,3420 @@
+{
+  "experiment": {
+    "golden": "eval/pytania.jsonl",
+    "split": "test",
+    "collection": "scenariusz_sceny",
+    "chunking": "prepared",
+    "chunks": 140,
+    "embed_model": "qwen3-embedding:0.6b",
+    "embed_query_instruction": "Given a question, retrieve passages from the documents that answer it",
+    "index_embed_model": "qwen3-embedding:0.6b",
+    "top_k": 5,
+    "retrieval": "hybrid",
+    "scene_filter": "pin",
+    "rerank": "cross",
+    "rerank_model": "BAAI/bge-reranker-v2-m3-int8",
+    "rerank_candidates": 20,
+    "llm_model": "qwen3.5:4b-mlx",
+    "llm_temperature": 0.0,
+    "llm_reasoning_effort": "none",
+    "structured_output": "prompt",
+    "prompt": "premise",
+    "git_commit": "f793659",
+    "structured_modes": {
+      "prompt": 40
+    }
+  },
+  "config": {
+    "llm_base_url": "http://localhost:11434/v1",
+    "llm_api_key": "***",
+    "llm_model": "qwen3.5:4b-mlx",
+    "llm_reasoning_effort": "none",
+    "llm_temperature": 0.0,
+    "embed_base_url": "http://localhost:11434/v1",
+    "embed_api_key": "***",
+    "embed_model": "qwen3-embedding:0.6b",
+    "embed_query_instruction": "Given a question, retrieve passages from the documents that answer it",
+    "data_dir": "data/processed",
+    "qdrant_url": "http://localhost:6333",
+    "collection": "scenariusz_sceny",
+    "top_k": 5,
+    "chunking": "recursive",
+    "chunk_size": 800,
+    "chunk_overlap": 120,
+    "structured_output": "prompt",
+    "scene_filter": "pin",
+    "retrieval": "hybrid",
+    "rerank": "cross",
+    "rerank_model": "BAAI/bge-reranker-v2-m3-int8",
+    "rerank_candidates": 20,
+    "prompt": "premise"
+  },
+  "rows": [
+    {
+      "id": "q121",
+      "question": "Na jaką datę w kalendarzu liturgicznym mają przygotować się drużyny w konkursie na samym początku filmu?",
+      "expected": "27 listopada.",
+      "expected_sources": [
+        "scenariusz#s1"
+      ],
+      "tags": [
+        "fakt_jedna_scena",
+        "latwe",
+        "fakt"
+      ],
+      "category": "fakt_jedna_scena",
+      "difficulty": "latwe",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "27 listopada [1].",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s1"
+      ],
+      "latency_s": 31.240000000000002,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 9705,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s1"
+          ],
+          "score": -2.2678
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s2"
+          ],
+          "score": -7.3688
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s10"
+          ],
+          "score": -7.5237
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s57"
+          ],
+          "score": -8.1696
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s27"
+          ],
+          "score": -8.2684
+        }
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q122",
+      "question": "Co odmawia w myślach Mały Kurczak, gdy trener narzeka na jego tempo na basenie?",
+      "expected": "Różaniec; mówi, że wtedy nie myśli o zmęczeniu.",
+      "expected_sources": [
+        "scenariusz#s25"
+      ],
+      "tags": [
+        "fakt_jedna_scena",
+        "latwe",
+        "fakt"
+      ],
+      "category": "fakt_jedna_scena",
+      "difficulty": "latwe",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "Mały Kurczak myśli, że 'różaniec odmawiam' [1].",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s25"
+      ],
+      "latency_s": 35.870000000000005,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 4686,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s25"
+          ],
+          "score": 5.7436
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s25A"
+          ],
+          "score": -0.245
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s85"
+          ],
+          "score": -2.1434
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s17"
+          ],
+          "score": -2.298
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s27"
+          ],
+          "score": -2.6301
+        }
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q123",
+      "question": "Co się dzieje z Filipem podczas czytania w kościele, kiedy w pewnym momencie zerknie na Dominikę?",
+      "expected": "Zacina się i robi błąd, ale od razu się poprawia; Dominika uśmiecha się do niego.",
+      "expected_sources": [
+        "scenariusz#s49"
+      ],
+      "tags": [
+        "fakt_jedna_scena",
+        "latwe",
+        "fakt"
+      ],
+      "category": "fakt_jedna_scena",
+      "difficulty": "latwe",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "Podczas czytania Filip spotyka się wzrokiem z Dominiką i natychmiast się zacina, robi błąd, ale widzi, że Dominika uśmiechnęła się do niego [1].",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s49"
+      ],
+      "latency_s": 32.64,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 3410,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s49"
+          ],
+          "score": 5.2757
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s104"
+          ],
+          "score": 5.1903
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s80"
+          ],
+          "score": 3.1315
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s114"
+          ],
+          "score": 2.766
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s52"
+          ],
+          "score": 0.936
+        }
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q124",
+      "question": "Ile złotych Filip włożył do każdej koperty z pieniędzmi, które pokazuje ministrantom w szatni?",
+      "expected": "Po 500 złotych (po pięćset złotych w każdej kopercie).",
+      "expected_sources": [
+        "scenariusz#s59"
+      ],
+      "tags": [
+        "fakt_jedna_scena",
+        "latwe",
+        "fakt"
+      ],
+      "category": "fakt_jedna_scena",
+      "difficulty": "latwe",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "Filip włożył do każdej koperty po pięćset złotych [1].",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s59"
+      ],
+      "latency_s": 18.64,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 5808,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s59"
+          ],
+          "score": 5.179
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s60"
+          ],
+          "score": -1.8201
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s33"
+          ],
+          "score": -1.9557
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s21A"
+          ],
+          "score": -2.0728
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s58"
+          ],
+          "score": -2.2626
+        }
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q125",
+      "question": "Jaki fragment Pisma Świętego recytuje Filip, gdy wsiada do samochodu księdza rekolekcjonisty?",
+      "expected": "Fragment o Saulu w drodze do Damaszku: olśniła go światłość z nieba i usłyszał głos pytający, czemu go prześladuje.",
+      "expected_sources": [
+        "scenariusz#s75A"
+      ],
+      "tags": [
+        "fakt_jedna_scena",
+        "latwe",
+        "fakt"
+      ],
+      "category": "fakt_jedna_scena",
+      "difficulty": "latwe",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "W kontekście nie ma informacji o tym, jaki fragment Pisma Świętego recytuje Filip, gdy wsiada do samochodu księdza rekolekcjonisty [2].",
+      "citations": [
+        2
+      ],
+      "cited_sources": [
+        "scenariusz#s75"
+      ],
+      "latency_s": 18.419999999999998,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": true,
+      "refusal_ok": false,
+      "false_refusal": true,
+      "correct_refusal": null,
+      "citation_hit": false,
+      "cited_recall": 0.0,
+      "ctx_chars": 3932,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s75A"
+          ],
+          "score": -0.8076
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s75"
+          ],
+          "score": -0.8163
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s78A"
+          ],
+          "score": -0.8794
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s73"
+          ],
+          "score": -1.3954
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s67"
+          ],
+          "score": -1.6925
+        }
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q126",
+      "question": "Jakie banknoty wystają z portfela, który Gucci upuszcza na ladę w portierni basenu?",
+      "expected": "Pięćdziesięciozłotowe (kilka banknotów po 50 zł).",
+      "expected_sources": [
+        "scenariusz#s91"
+      ],
+      "tags": [
+        "fakt_jedna_scena",
+        "latwe",
+        "fakt"
+      ],
+      "category": "fakt_jedna_scena",
+      "difficulty": "latwe",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "Wystają róg kilku banknotów pięćdziesięciozłotowych [1].",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s91"
+      ],
+      "latency_s": 15.89,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 4384,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s91"
+          ],
+          "score": 7.2004
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s33"
+          ],
+          "score": -2.8696
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s58"
+          ],
+          "score": -2.8884
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s25"
+          ],
+          "score": -3.4239
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s85"
+          ],
+          "score": -3.8986
+        }
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q127",
+      "question": "Co mówi Proboszcz do Filipa w zakrystii, gdy ten miesiąc po pobiciu próbuje znów założyć komżę?",
+      "expected": "Że Filip nie może dłużej tu przychodzić, bo nie pasuje; Filip ściąga komżę i wychodzi.",
+      "expected_sources": [
+        "scenariusz#s121"
+      ],
+      "tags": [
+        "fakt_jedna_scena",
+        "latwe",
+        "fakt"
+      ],
+      "category": "fakt_jedna_scena",
+      "difficulty": "latwe",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "Proboszcz mówi do Filipa: „Filip... nie możesz dłużej tu przychodzić. Po prostu... Nie pasujesz tu.” [1]",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s121"
+      ],
+      "latency_s": 14.81,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 3800,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s121"
+          ],
+          "score": 4.2561
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s57"
+          ],
+          "score": 1.3854
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s21"
+          ],
+          "score": 1.3351
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s79"
+          ],
+          "score": 0.0386
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s106"
+          ],
+          "score": -0.398
+        }
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q128",
+      "question": "W czym uwalił się Mały Kurczak, jak próbował wcinać ciacho w tym swoim worze na głowie?",
+      "expected": "W czekoladzie: dziura na twarz jest mała, więc cała kominiarka jest w czekoladzie.",
+      "expected_sources": [
+        "scenariusz#s65"
+      ],
+      "tags": [
+        "potoczne_parafrazy",
+        "latwe",
+        "fakt"
+      ],
+      "category": "potoczne_parafrazy",
+      "difficulty": "latwe",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "W kontekście nie ma informacji o tym, w czym uwalił się Mały Kurczak podczas próby wcinkania ciasta w worze na głowie. [4] opisuje użycie czapek z dziurami przez Kurczaka i Małego Kurczaka do ukrywania twarzy, ale nie wspomina o wrzu lub wcinkaniu ciasta w nich.",
+      "citations": [
+        4
+      ],
+      "cited_sources": [
+        "scenariusz#s42"
+      ],
+      "latency_s": 18.27,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": true,
+      "refusal_ok": false,
+      "false_refusal": true,
+      "correct_refusal": null,
+      "citation_hit": false,
+      "cited_recall": 0.0,
+      "ctx_chars": 4763,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s65"
+          ],
+          "score": 0.339
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s90"
+          ],
+          "score": -2.6915
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s72"
+          ],
+          "score": -3.014
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s42"
+          ],
+          "score": -3.0992
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s25"
+          ],
+          "score": -3.536
+        }
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q129",
+      "question": "Kto dziergał czapy, z których chłopaki zrobili sobie maski, i kiedy je dostają w prezencie?",
+      "expected": "Babcia Kurczaka robi je na drutach i daje na prezent w każde święta.",
+      "expected_sources": [
+        "scenariusz#s42"
+      ],
+      "tags": [
+        "potoczne_parafrazy",
+        "latwe",
+        "fakt"
+      ],
+      "category": "potoczne_parafrazy",
+      "difficulty": "latwe",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "Babcia robiła czapy na drutach i dawała je w każde święta na prezent [1].",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s42"
+      ],
+      "latency_s": 19.7,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 6801,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s42"
+          ],
+          "score": -5.0229
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s13A"
+          ],
+          "score": -6.6681
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s47"
+          ],
+          "score": -6.941
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s27"
+          ],
+          "score": -7.4629
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s59"
+          ],
+          "score": -8.1535
+        }
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q130",
+      "question": "Ile kilosów stąd do Lwowa według księdza, który prowadzi rekolekcje?",
+      "expected": "120 kilometrów (dwie godziny drogi samochodem, trzy godziny czołgiem).",
+      "expected_sources": [
+        "scenariusz#s18"
+      ],
+      "tags": [
+        "potoczne_parafrazy",
+        "latwe",
+        "fakt"
+      ],
+      "category": "potoczne_parafrazy",
+      "difficulty": "latwe",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "120 kilometrów stąd [3].",
+      "citations": [
+        3
+      ],
+      "cited_sources": [
+        "scenariusz#s75A"
+      ],
+      "latency_s": 15.600000000000001,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": false,
+      "cited_recall": 0.0,
+      "ctx_chars": 6246,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s18"
+          ],
+          "score": 0.6185
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s20"
+          ],
+          "score": -5.3321
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s75A"
+          ],
+          "score": -5.5226
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s21A"
+          ],
+          "score": -5.5394
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s73"
+          ],
+          "score": -5.5434
+        }
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q131",
+      "question": "Dlaczego Mały Kurczak ma kłopoty podczas przesłuchania ministrantów przez księdza rekolekcjonistę?",
+      "expected": "Bo Wikary powiedział, że widział go przy szafce z sejfem. Wikary pojawił się w zakrystii i zauważył go z oddali, gdy Mały Kurczak w czasie mszy sprawdzał klucze Proboszcza przy sejfie.",
+      "expected_sources": [
+        "scenariusz#s29",
+        "scenariusz#s72"
+      ],
+      "tags": [
+        "kilka_zrodel",
+        "srednie",
+        "wyjasnienie"
+      ],
+      "category": "kilka_zrodel",
+      "difficulty": "srednie",
+      "kind": "wyjasnienie",
+      "split": "test",
+      "answer": "Mały Kurczak ma kłopoty, ponieważ przyznał się do tego, że wstąpił na prezbiterium i został widziany przez wikaria podczas pobierania pieniędzy z sejfu, co przeczy jego wcześniejszej twierdzy o tym, że nikt go nie widział [1].",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s72"
+      ],
+      "latency_s": 21.630000000000003,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "ctx_chars": 4933,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s72"
+          ],
+          "score": 1.0856
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s17"
+          ],
+          "score": 0.0226
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s67"
+          ],
+          "score": -0.2103
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s21A"
+          ],
+          "score": -0.8142
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s98"
+          ],
+          "score": -1.1042
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 0.5,
+      "recall@5": 0.5,
+      "mrr": 1.0
+    },
+    {
+      "id": "q132",
+      "question": "Jak ostatecznie wyjaśnia się rzekomy niedobór gotówki w parafii, o którym Proboszcz mówił przy ministrantach?",
+      "expected": "Najpierw Proboszcz mówi, że w kasie parafii ostatnio brakuje pieniędzy, a później przeprasza za nieporozumienie: kuria umorzyła parafii opłaty za zeszły miesiąc, bo uznała ją za biedną.",
+      "expected_sources": [
+        "scenariusz#s71",
+        "scenariusz#s79"
+      ],
+      "tags": [
+        "kilka_zrodel",
+        "srednie",
+        "wyjasnienie"
+      ],
+      "category": "kilka_zrodel",
+      "difficulty": "srednie",
+      "kind": "wyjasnienie",
+      "split": "test",
+      "answer": "Rzeka się, że pieniędzy nie brakuje; Kuria umorzyła opłaty za zeszły miesiąc, bo dotarło do nich, że jesteśmy biedną parafią [2].",
+      "citations": [
+        2
+      ],
+      "cited_sources": [
+        "scenariusz#s79"
+      ],
+      "latency_s": 25.61,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "ctx_chars": 5065,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s71"
+          ],
+          "score": 2.715
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s79"
+          ],
+          "score": 2.2895
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s21A"
+          ],
+          "score": -1.1815
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s2"
+          ],
+          "score": -2.0899
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s21"
+          ],
+          "score": -2.6348
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q133",
+      "question": "Skąd Gucci ma kamerkę do nagrywania spowiedzi i w jaki sposób ministranci ukrywają ją w kościele?",
+      "expected": "Kamerkę Gucci ma z zapasów swojego ojca (ten montuje takie w magazynie i w maszynach); w kościele chowają ją w konfesjonale, w miejscu po wyjętym z deski sęku.",
+      "expected_sources": [
+        "scenariusz#s35",
+        "scenariusz#s36"
+      ],
+      "tags": [
+        "kilka_zrodel",
+        "srednie",
+        "fakt"
+      ],
+      "category": "kilka_zrodel",
+      "difficulty": "srednie",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "Gucci ma kamerkę od swojego starych, którzy montują i w maszynach [3]. W kościele ukrywają ją, wkładając sęk z deski konfesjonału w miejsce, gdzie nie widać jej zupełnie [1].",
+      "citations": [
+        1,
+        3
+      ],
+      "cited_sources": [
+        "scenariusz#s35",
+        "scenariusz#s36"
+      ],
+      "latency_s": 19.729999999999997,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 5791,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s36"
+          ],
+          "score": 3.1438
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s38"
+          ],
+          "score": 2.3901
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s35"
+          ],
+          "score": 1.9852
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s105"
+          ],
+          "score": 1.718
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s95"
+          ],
+          "score": -0.2185
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q134",
+      "question": "Którzy parafianie dostają koperty z pieniędzmi w pierwszej akcji ministrantów?",
+      "expected": "Parafianka 1 (od Kurczaka), Głowacki (od Gucciego), Staruszka (od Małego Kurczaka) i Ojciec Błażejka (koperta za wycieraczką samochodu).",
+      "expected_sources": [
+        "scenariusz#s43",
+        "scenariusz#s44",
+        "scenariusz#s45",
+        "scenariusz#s46"
+      ],
+      "tags": [
+        "kilka_zrodel",
+        "trudne",
+        "lista"
+      ],
+      "category": "kilka_zrodel",
+      "difficulty": "trudne",
+      "kind": "lista",
+      "split": "test",
+      "answer": "W pierwszej akcji ministrantów, polegającej na zbieraniu ofiar pod kościołem, nie ma informacji o tym, którzy konkretnie parafianie dostają koperty z pieniędzmi. W scenariuszu opisuje się jedynie, że Filip i Gucci zbierają do koszyka darowizny od osób stojących naprzeciwko nich oraz od ministrantów [1].",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s19"
+      ],
+      "latency_s": 18.67,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": true,
+      "refusal_ok": false,
+      "false_refusal": true,
+      "correct_refusal": null,
+      "citation_hit": false,
+      "cited_recall": 0.0,
+      "ctx_chars": 5722,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s19"
+          ],
+          "score": -2.8101
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s42"
+          ],
+          "score": -3.3989
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s71"
+          ],
+          "score": -3.4165
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s60"
+          ],
+          "score": -3.6696
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s79"
+          ],
+          "score": -4.0672
+        }
+      ],
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "id": "q135",
+      "question": "Po co Filip daje Dominice kopertę z pieniędzmi i na co ona je przeznacza?",
+      "expected": "Dominika miała buty bez białej podeszwy, przez co wuefistka wyrzuciła ją z sali; Filip daje jej kopertę ze słowami, że kupi te buty, a później Dominika potwierdza, że je kupiła.",
+      "expected_sources": [
+        "scenariusz#s52",
+        "scenariusz#s66",
+        "scenariusz#s77"
+      ],
+      "tags": [
+        "kilka_zrodel",
+        "srednie",
+        "wyjasnienie"
+      ],
+      "category": "kilka_zrodel",
+      "difficulty": "srednie",
+      "kind": "wyjasnienie",
+      "split": "test",
+      "answer": "Filip daje Dominice kopertę z pieniędzmi, które pochodziły od parafii [1], a ona przeznacza je na zakup butów [4].",
+      "citations": [
+        1,
+        4
+      ],
+      "cited_sources": [
+        "scenariusz#s66",
+        "scenariusz#s77"
+      ],
+      "latency_s": 16.130000000000003,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.667,
+      "ctx_chars": 5240,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s66"
+          ],
+          "score": 1.7751
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s61"
+          ],
+          "score": -1.0268
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s59"
+          ],
+          "score": -1.9398
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s77"
+          ],
+          "score": -2.0997
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s82"
+          ],
+          "score": -2.151
+        }
+      ],
+      "recall@1": 0.3333333333333333,
+      "recall@3": 0.3333333333333333,
+      "recall@5": 0.6666666666666666,
+      "mrr": 1.0
+    },
+    {
+      "id": "q136",
+      "question": "Dlaczego Filip zabiera od Staruszka psa i co z nim robi?",
+      "expected": "Bo Staruszek na spowiedzi przyznał, że czasem bije psa; Filip przyprowadza psa, pimpka, do swojego mieszkania, żeby u nich pobył, zanim jego pan zmądrzeje.",
+      "expected_sources": [
+        "scenariusz#s98",
+        "scenariusz#s99"
+      ],
+      "tags": [
+        "kilka_zrodel",
+        "srednie",
+        "wyjasnienie"
+      ],
+      "category": "kilka_zrodel",
+      "difficulty": "srednie",
+      "kind": "wyjasnienie",
+      "split": "test",
+      "answer": "W kontekście nie ma informacji o tym, dlaczego Filip zabiera psa od Staruszka ani co z nim robi. Opisuje się jedynie sytuację, w której Filip podchodzi do okna Staruszka i przywiązuje Pimpka do barierki [1], oraz momenty, gdy psem jest Pimpek (pies Staruszka) [3], [5].",
+      "citations": [
+        1,
+        3,
+        5
+      ],
+      "cited_sources": [
+        "scenariusz#s109B",
+        "scenariusz#s110",
+        "scenariusz#s99"
+      ],
+      "latency_s": 16.6,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": true,
+      "refusal_ok": false,
+      "false_refusal": true,
+      "correct_refusal": null,
+      "citation_hit": false,
+      "cited_recall": 0.0,
+      "ctx_chars": 3102,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s110"
+          ],
+          "score": 2.1867
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s98"
+          ],
+          "score": 1.5116
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s109B"
+          ],
+          "score": 1.4233
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s100"
+          ],
+          "score": 1.2945
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s99"
+          ],
+          "score": 0.9166
+        }
+      ],
+      "recall@1": 0.0,
+      "recall@3": 0.5,
+      "recall@5": 1.0,
+      "mrr": 0.5
+    },
+    {
+      "id": "q137",
+      "question": "Jak ministranci odpłacają Hejterce i co potem robią z nagraniem tej akcji?",
+      "expected": "Filip kopie piłkę do kosza o ścianę tak, że rykoszetem trafia ona Hejterkę w głowę i ją przewraca (Gucci to nagrywa); potem Gucci wrzuca nagranie do sieci z komentarzem, że skoro ona śmieje się z innych, to oni pośmieją się z niej.",
+      "expected_sources": [
+        "scenariusz#s96",
+        "scenariusz#s97"
+      ],
+      "tags": [
+        "kilka_zrodel",
+        "srednie",
+        "fakt"
+      ],
+      "category": "kilka_zrodel",
+      "difficulty": "srednie",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "Ministranci odpłacają Hejterce, kopiąc ją piłką w twarz, co powoduje jej upadku [5]. Następnie Gucci wrzuca nagranie tej akcji do internetu, gdzie szybko zbiera lajki i staje się tematem ławki [1].",
+      "citations": [
+        1,
+        5
+      ],
+      "cited_sources": [
+        "scenariusz#s96",
+        "scenariusz#s97"
+      ],
+      "latency_s": 17.86,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 5487,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s97"
+          ],
+          "score": 0.2575
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s95"
+          ],
+          "score": -0.0021
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s42"
+          ],
+          "score": -0.9197
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s38"
+          ],
+          "score": -2.9427
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s96"
+          ],
+          "score": -3.0939
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 0.5,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q138",
+      "question": "Za co ministranci chcą dać nauczkę kierowcy z zakładu mlecznego i jak to inscenizują?",
+      "expected": "Za jazdę po alkoholu: w spowiedzi przyznaje, że zdarza mu się wypić i prowadzić. Na parkingu inscenizują potrącenie (jeden z braci Kurczaków uderza deskorolką w zderzak jego auta i rzuca się na ulicę), a Gucci dzwoni na 112 zgłaszając wypadek.",
+      "expected_sources": [
+        "scenariusz#s88",
+        "scenariusz#s89"
+      ],
+      "tags": [
+        "kilka_zrodel",
+        "trudne",
+        "wyjasnienie"
+      ],
+      "category": "kilka_zrodel",
+      "difficulty": "trudne",
+      "kind": "wyjasnienie",
+      "split": "test",
+      "answer": "Ministranci chcą dać kierowcy z zakładu mlecznego nauczkę poprzez zrobienie mu to, co on robi – czyli wypijanie i prowadzenie samochodu, aby zobaczył, że grzeszy [1].",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s88"
+      ],
+      "latency_s": 16.34,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "ctx_chars": 5045,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s88"
+          ],
+          "score": 0.8163
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s86"
+          ],
+          "score": -3.5861
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s95"
+          ],
+          "score": -4.3485
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s92"
+          ],
+          "score": -4.6221
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s67"
+          ],
+          "score": -5.0767
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 0.5,
+      "recall@5": 0.5,
+      "mrr": 1.0
+    },
+    {
+      "id": "q139",
+      "question": "Dlaczego ministranci podrzucają Portierce z basenu drobne towary do torby w markecie?",
+      "expected": "Bo Portierka zwinęła Gucciemu pieniądze (zostawione w kurtce na basenie), a wcześniej na spowiedzi przyznała, że czasem bierze coś z kurtek; ministranci chcą, żeby dostała nauczkę, że kradzież to zło.",
+      "expected_sources": [
+        "scenariusz#s90",
+        "scenariusz#s92",
+        "scenariusz#s93"
+      ],
+      "tags": [
+        "kilka_zrodel",
+        "trudne",
+        "wyjasnienie"
+      ],
+      "category": "kilka_zrodel",
+      "difficulty": "trudne",
+      "kind": "wyjasnienie",
+      "split": "test",
+      "answer": "W kontekście nie ma informacji o tym, dlaczego ministranci podrzucają Portierce towary w markecie; jedynie opisuje się, że tak czynią [2].",
+      "citations": [
+        2
+      ],
+      "cited_sources": [
+        "scenariusz#s93"
+      ],
+      "latency_s": 14.04,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": true,
+      "refusal_ok": false,
+      "false_refusal": true,
+      "correct_refusal": null,
+      "citation_hit": false,
+      "cited_recall": 0.0,
+      "ctx_chars": 3471,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s94"
+          ],
+          "score": 3.2719
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s93"
+          ],
+          "score": 2.1869
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s91"
+          ],
+          "score": -3.673
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s17"
+          ],
+          "score": -3.9033
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s90"
+          ],
+          "score": -4.0016
+        }
+      ],
+      "recall@1": 0.0,
+      "recall@3": 0.3333333333333333,
+      "recall@5": 0.6666666666666666,
+      "mrr": 0.5
+    },
+    {
+      "id": "q140",
+      "question": "Dlaczego Proboszcz nie ma dla kurii całej kwoty, której chce od niego ksiądz rekolekcjonista, i jaką stawkę ten ostatni podaje?",
+      "expected": "Pieniądze poszły na ogrzewanie kościoła (podrożał gaz); rekolekcjonista mówi, że płatne jest 12 groszy od głowy, taka sama stawka dla wszystkich parafii.",
+      "expected_sources": [
+        "scenariusz#s20",
+        "scenariusz#s21A"
+      ],
+      "tags": [
+        "kilka_zrodel",
+        "srednie",
+        "wyjasnienie"
+      ],
+      "category": "kilka_zrodel",
+      "difficulty": "srednie",
+      "kind": "wyjasnienie",
+      "split": "test",
+      "answer": "Ksiądz Rekolekcjonista podaje stawkę 12 groszy od głowy, co jest płatne dla wszystkich parafii [1]. Proboszcz nie ma całej kwoty, ponieważ w kasie parafii brakuje pieniędzy, a zbieralnia była przeznaczona na pomoc najuboższym, a nie na pokrycie kosztów ogrzewania kościoła [1], [3].",
+      "citations": [
+        1,
+        3
+      ],
+      "cited_sources": [
+        "scenariusz#s21A",
+        "scenariusz#s79"
+      ],
+      "latency_s": 17.869999999999997,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "ctx_chars": 4780,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s21A"
+          ],
+          "score": 0.6767
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s71"
+          ],
+          "score": -0.6225
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s79"
+          ],
+          "score": -1.2516
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s20"
+          ],
+          "score": -1.3901
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s73"
+          ],
+          "score": -1.5709
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 0.5,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q141",
+      "question": "Co dzieje się z kamerką po tym, jak Wikary przyłapuje Filipa przy konfesjonale?",
+      "expected": "Filip zaciska dłoń i nie oddaje jej Wikaremu (odpycha go i ucieka z kościoła); później na dachu rzuca kamerkę Gucciemu, który podnosi ją z ziemi.",
+      "expected_sources": [
+        "scenariusz#s105",
+        "scenariusz#s108"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "srednie",
+        "fakt"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "srednie",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "Wikary przyłapał Filipa, gdy ten chował naładowaną kamerkę w dziurze po sęku w konfesjonale. Filip zamierał i chował urządzenie w dłoni, a Wikary zmusił go do wydania kamery, co doprowadziło do konfrontacji, w wyniku której Filip uciekł z kościoła [1].",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s105"
+      ],
+      "latency_s": 17.21,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "ctx_chars": 4286,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s105"
+          ],
+          "score": 4.1399
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s38"
+          ],
+          "score": 0.6884
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s122"
+          ],
+          "score": -0.8578
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s103"
+          ],
+          "score": -0.8846
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s36"
+          ],
+          "score": -0.8867
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 0.5,
+      "recall@5": 0.5,
+      "mrr": 1.0
+    },
+    {
+      "id": "q142",
+      "question": "Gdzie Filip zostawia pimpka po tym, jak pies pobył u niego w mieszkaniu, i co potem dzieje się z psem?",
+      "expected": "Filip przywiązuje go do barierki pod oknem Staruszka, tak żeby pies był widoczny z okna; w scenie 112 Staruszek znów krzyczy na psa i szarpie smycz.",
+      "expected_sources": [
+        "scenariusz#s110",
+        "scenariusz#s112"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "srednie",
+        "fakt"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "srednie",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "Filip zostawia Pimpka na balkonie, gdzie jest widoczny z okna Staruszka [4]. Po tym jak pies pobył u Filipa w mieszkaniu, Staruszek zauważa go przez okno i woła 'Pimpuś? To ty?', a Filip odchodzi [4].",
+      "citations": [
+        4
+      ],
+      "cited_sources": [
+        "scenariusz#s110"
+      ],
+      "latency_s": 15.4,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "ctx_chars": 3102,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s99"
+          ],
+          "score": 0.1838
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s109B"
+          ],
+          "score": 0.1533
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s98"
+          ],
+          "score": -0.5355
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s110"
+          ],
+          "score": -0.6264
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s100"
+          ],
+          "score": -0.6356
+        }
+      ],
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.5,
+      "mrr": 0.25
+    },
+    {
+      "id": "q143",
+      "question": "W których scenach pojawia się wątek sejfu z pieniędzmi parafii?",
+      "expected": "Sceny 27, 29, 72 i 111.",
+      "expected_sources": [
+        "scenariusz#s27",
+        "scenariusz#s29",
+        "scenariusz#s72",
+        "scenariusz#s111"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "srednie",
+        "lista"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "srednie",
+      "kind": "lista",
+      "split": "test",
+      "answer": "Wątek sejfu z pieniędzmi parafii pojawia się w scenach 11, 27 i 66 [1][2][4].",
+      "citations": [
+        1,
+        2,
+        4
+      ],
+      "cited_sources": [
+        "scenariusz#s111",
+        "scenariusz#s27",
+        "scenariusz#s66"
+      ],
+      "latency_s": 15.75,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "list_p": 0.333,
+      "list_r": 0.25,
+      "list_f1": 0.286,
+      "ctx_chars": 5346,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s111"
+          ],
+          "score": -0.3163
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s27"
+          ],
+          "score": -2.3869
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s71"
+          ],
+          "score": -2.4051
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s66"
+          ],
+          "score": -2.7799
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s19"
+          ],
+          "score": -3.1139
+        }
+      ],
+      "recall@1": 0.25,
+      "recall@3": 0.5,
+      "recall@5": 0.5,
+      "mrr": 1.0
+    },
+    {
+      "id": "q144",
+      "question": "W których scenach na kopertach z pieniędzmi widnieje napis lub podpis?",
+      "expected": "Sceny 46, 61, 62 i 64.",
+      "expected_sources": [
+        "scenariusz#s46",
+        "scenariusz#s61",
+        "scenariusz#s62",
+        "scenariusz#s64"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "lista"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "lista",
+      "split": "test",
+      "answer": "W scenach 46, 61 i 62 na kopertach z pieniędzmi widnieje napis \"Bóg za dobre wynagradza\" [3], [1]. W scenie 64 na kopercie jest podpis \"Bogu podziękuj\" [2].",
+      "citations": [
+        1,
+        2,
+        3
+      ],
+      "cited_sources": [
+        "scenariusz#s46",
+        "scenariusz#s61",
+        "scenariusz#s64"
+      ],
+      "latency_s": 14.91,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.75,
+      "list_p": 1.0,
+      "list_r": 1.0,
+      "list_f1": 1.0,
+      "ctx_chars": 2003,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s61"
+          ],
+          "score": -1.7904
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s64"
+          ],
+          "score": -2.0829
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s46"
+          ],
+          "score": -2.386
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s62"
+          ],
+          "score": -4.194
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s44"
+          ],
+          "score": -4.5946
+        }
+      ],
+      "recall@1": 0.25,
+      "recall@3": 0.75,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q145",
+      "question": "Jak koperta z pieniędzmi trafia do rodziny Błażejka za pierwszym razem, a jak za drugim i co się wtedy dzieje?",
+      "expected": "Za pierwszym razem koperta z napisem ląduje za wycieraczką ich bardzo starego samochodu; za drugim razem, na placu zabaw, Filip daje kopertę jednemu z młodszych braci Błażejka, ale zauważa go Ojciec Błażejka i zaczyna go gonić, a Filip znika między blokami.",
+      "expected_sources": [
+        "scenariusz#s46",
+        "scenariusz#s61"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "srednie",
+        "fakt"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "srednie",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "Za pierwszy raz Filip podchodzi do ogrodzenia placu zabaw i daje kopertę podpisaną 'Bóg za dobre wynagradza' jednemu z młodszych braci Błażejka [1]. Za drugi raz, gdy rodzina Błażejka wysiada ze starego samochodu w garażu, Ojciec Błażejka zauważa kopertę z tym samym napisem pod wycieraczką swojego auta i rozgląda się zaskoczony [2].",
+      "citations": [
+        1,
+        2
+      ],
+      "cited_sources": [
+        "scenariusz#s46",
+        "scenariusz#s61"
+      ],
+      "latency_s": 55.87,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 4836,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s61"
+          ],
+          "score": 0.7492
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s46"
+          ],
+          "score": -0.1136
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s19"
+          ],
+          "score": -3.3476
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s13A"
+          ],
+          "score": -3.4517
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s13"
+          ],
+          "score": -3.4799
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q146",
+      "question": "Co dzieje się z Parafianką 1 za pierwszym i za drugim razem, gdy podchodzi do niej Kurczak w kominiarce?",
+      "expected": "Za pierwszym razem ucieka, potyka się i upada, a Kurczak wciska jej kopertę do kieszeni; za drugim razem Kurczak podchodzi od tyłu, ona go zauważa i mdleje ze strachu, a po ocuceniu dostaje kopertę.",
+      "expected_sources": [
+        "scenariusz#s43",
+        "scenariusz#s62"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "srednie",
+        "fakt"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "srednie",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "Pierwszy raz Kurczak podchodzi do Parafianki 1 od tyłu, ona go zauważa i mdleje ze strachu; Kurczak ją ocucić, a ona mu wręcza kopertę z napisem „Bóg za dobre wynagradza” [1]. Drugi raz podchodzi do niej w parku na osiedlu, ona jest wystraszona i chce uciec, ale Kurczak ją goni, potyka się i upada; Kurczak wciska jej kopertę z napisem „To od parafii. Dla potrzebujących. Na czynsz” do kieszeni [2].",
+      "citations": [
+        1,
+        2
+      ],
+      "cited_sources": [
+        "scenariusz#s43",
+        "scenariusz#s62"
+      ],
+      "latency_s": 80.24,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 3618,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s62"
+          ],
+          "score": 4.0106
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s43"
+          ],
+          "score": 3.982
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s87"
+          ],
+          "score": -1.2469
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s64"
+          ],
+          "score": -1.9577
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s42"
+          ],
+          "score": -2.0003
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q147",
+      "question": "Ile pieniędzy było w kopercie Głowackiego i na co ten je potem wydaje?",
+      "expected": "W kopercie było kilkaset złotych; w sklepie spożywczym Głowacki wkłada do koszyka kilka butelek wódki i mówi Filipowi, że zrobi z pieniędzmi co zechce.",
+      "expected_sources": [
+        "scenariusz#s44",
+        "scenariusz#s111"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "srednie",
+        "fakt"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "srednie",
+      "kind": "fakt",
+      "split": "test",
+      "answer": "W kopercie Głowackiego było kilkaset złotych [1]. Wydał je na najtańszą pasztetową [1] oraz nakładał do koszyka kilka butelek wódki [2].",
+      "citations": [
+        1,
+        2
+      ],
+      "cited_sources": [
+        "scenariusz#s111",
+        "scenariusz#s44"
+      ],
+      "latency_s": 50.75,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 3263,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s44"
+          ],
+          "score": 0.6648
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s111"
+          ],
+          "score": -2.091
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s59"
+          ],
+          "score": -3.8222
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s63"
+          ],
+          "score": -4.0231
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s45"
+          ],
+          "score": -5.8065
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q148",
+      "question": "W ilu scenach Filip mówi, że bóg stoi po stronie jego i kolegów?",
+      "expected": "3 sceny: 42, 58 i 102.",
+      "expected_sources": [
+        "scenariusz#s42",
+        "scenariusz#s58",
+        "scenariusz#s102"
+      ],
+      "tags": [
+        "agregacja_liczenie",
+        "srednie",
+        "liczba"
+      ],
+      "category": "agregacja_liczenie",
+      "difficulty": "srednie",
+      "kind": "liczba",
+      "split": "test",
+      "answer": "Filip mówi, że Bóg jest po ich stronie w dwóch scenach: w scenie 58 (gdzie mówi Gucciemu 'Bóg jest po naszej stronie' [1]) oraz w scenie 47 (gdzie stwierdza 'Po pierwsze Bóg... bycie dobrym' [3]).",
+      "citations": [
+        1,
+        3
+      ],
+      "cited_sources": [
+        "scenariusz#s47",
+        "scenariusz#s58"
+      ],
+      "latency_s": 32.8,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.333,
+      "count_ok": false,
+      "ctx_chars": 5632,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s58"
+          ],
+          "score": 1.3478
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s84"
+          ],
+          "score": -0.4067
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s47"
+          ],
+          "score": -1.3406
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s87"
+          ],
+          "score": -1.5575
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s82"
+          ],
+          "score": -1.6971
+        }
+      ],
+      "recall@1": 0.3333333333333333,
+      "recall@3": 0.3333333333333333,
+      "recall@5": 0.3333333333333333,
+      "mrr": 1.0
+    },
+    {
+      "id": "q149",
+      "question": "W ilu scenach pojawia się zanieś?",
+      "expected": "3 sceny: 13A, 59 i 60.",
+      "expected_sources": [
+        "scenariusz#s13A",
+        "scenariusz#s59",
+        "scenariusz#s60"
+      ],
+      "tags": [
+        "agregacja_liczenie",
+        "srednie",
+        "liczba"
+      ],
+      "category": "agregacja_liczenie",
+      "difficulty": "srednie",
+      "kind": "liczba",
+      "split": "test",
+      "answer": "Zanieś pojawia się w trzech scenach: 59, 60 i 13A [1][2][3].",
+      "citations": [
+        1,
+        2,
+        3
+      ],
+      "cited_sources": [
+        "scenariusz#s13A",
+        "scenariusz#s59",
+        "scenariusz#s60"
+      ],
+      "latency_s": 49.739999999999995,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "count_ok": true,
+      "ctx_chars": 5198,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s59"
+          ],
+          "score": -1.7112
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s60"
+          ],
+          "score": -2.0107
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s13A"
+          ],
+          "score": -2.4068
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s62A"
+          ],
+          "score": -5.3491
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s117**"
+          ],
+          "score": -5.9289
+        }
+      ],
+      "recall@1": 0.3333333333333333,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q150",
+      "question": "W ilu scenach pojawia się radiowóz policji?",
+      "expected": "2 sceny: 89 i 102.",
+      "expected_sources": [
+        "scenariusz#s89",
+        "scenariusz#s102"
+      ],
+      "tags": [
+        "agregacja_liczenie",
+        "srednie",
+        "liczba"
+      ],
+      "category": "agregacja_liczenie",
+      "difficulty": "srednie",
+      "kind": "liczba",
+      "split": "test",
+      "answer": "W podanym kontekście nie ma informacji o liczbie scen z radiowozem policji.",
+      "citations": [],
+      "cited_sources": [],
+      "latency_s": 34.910000000000004,
+      "structured_mode": "prompt",
+      "inline_cited": false,
+      "gen_error": false,
+      "refusal_in_text": true,
+      "refusal_ok": false,
+      "false_refusal": true,
+      "correct_refusal": null,
+      "citation_hit": false,
+      "cited_recall": 0.0,
+      "count_ok": false,
+      "ctx_chars": 2556,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s45"
+          ],
+          "score": -6.7065
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s103"
+          ],
+          "score": -6.7589
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s55"
+          ],
+          "score": -6.7606
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s83"
+          ],
+          "score": -6.9101
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s28"
+          ],
+          "score": -7.112
+        }
+      ],
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "id": "q151",
+      "question": "W ilu scenach pada imię psa pimpka?",
+      "expected": "5 scen: 99, 100, 109B, 110 i 112.",
+      "expected_sources": [
+        "scenariusz#s99",
+        "scenariusz#s100",
+        "scenariusz#s109B",
+        "scenariusz#s110",
+        "scenariusz#s112"
+      ],
+      "tags": [
+        "agregacja_liczenie",
+        "srednie",
+        "liczba"
+      ],
+      "category": "agregacja_liczenie",
+      "difficulty": "srednie",
+      "kind": "liczba",
+      "split": "test",
+      "answer": "Imię Pimpek pojawia się w trzech scenach: w scenie 99 [2], w scenie 110 [3] oraz w scenie 100 [5].",
+      "citations": [
+        2,
+        3,
+        5
+      ],
+      "cited_sources": [
+        "scenariusz#s100",
+        "scenariusz#s110",
+        "scenariusz#s99"
+      ],
+      "latency_s": 25.27,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.6,
+      "count_ok": false,
+      "ctx_chars": 2402,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s109B"
+          ],
+          "score": -1.1952
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s99"
+          ],
+          "score": -2.1266
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s110"
+          ],
+          "score": -2.3772
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s112"
+          ],
+          "score": -2.7257
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s100"
+          ],
+          "score": -3.2505
+        }
+      ],
+      "recall@1": 0.2,
+      "recall@3": 0.6,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q152",
+      "question": "W ilu scenach Matka Filipa pali papierosa?",
+      "expected": "2 sceny: 50 i 78.",
+      "expected_sources": [
+        "scenariusz#s50",
+        "scenariusz#s78"
+      ],
+      "tags": [
+        "agregacja_liczenie",
+        "srednie",
+        "liczba"
+      ],
+      "category": "agregacja_liczenie",
+      "difficulty": "srednie",
+      "kind": "liczba",
+      "split": "test",
+      "answer": "Matka Filipa pali papierosa w jednej scenie, czyli w Scenie 78 [1]. W innych wymienionych scenach (50, 4, 98, 109B) nie ma informacji o paleniu przez Matkę Filipa.",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s78"
+      ],
+      "latency_s": 29.58,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "count_ok": false,
+      "ctx_chars": 5172,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s78"
+          ],
+          "score": 2.2177
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s50"
+          ],
+          "score": 1.9701
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s4"
+          ],
+          "score": -1.3481
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s109B"
+          ],
+          "score": -1.9083
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s98"
+          ],
+          "score": -2.0978
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q153",
+      "question": "W których scenach pojawia się lub jest wspomniana mała kamerka do nagrywania spowiedzi?",
+      "expected": "Sceny 35, 36, 38, 84B, 86, 103, 105 i 108.",
+      "expected_sources": [
+        "scenariusz#s35",
+        "scenariusz#s36",
+        "scenariusz#s38",
+        "scenariusz#s84B",
+        "scenariusz#s86",
+        "scenariusz#s103",
+        "scenariusz#s105",
+        "scenariusz#s108"
+      ],
+      "tags": [
+        "agregacja_liczenie",
+        "trudne",
+        "lista"
+      ],
+      "category": "agregacja_liczenie",
+      "difficulty": "trudne",
+      "kind": "lista",
+      "split": "test",
+      "answer": "Mała kamera do nagrywania spowiedzi pojawia się w scenach 36 [4] i 84B [1]. W scenie 36 Filip i Gucci instalują kamerkę w konfesjonale, a w scenie 84B Filip również instaluje kamerkę w tym samym miejscu. [2]",
+      "citations": [
+        1,
+        2,
+        4
+      ],
+      "cited_sources": [
+        "scenariusz#s36",
+        "scenariusz#s38",
+        "scenariusz#s84B"
+      ],
+      "latency_s": 18.32,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.375,
+      "list_p": 1.0,
+      "list_r": 0.25,
+      "list_f1": 0.4,
+      "ctx_chars": 3719,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s84B"
+          ],
+          "score": -0.6615
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s38"
+          ],
+          "score": -0.8035
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s95"
+          ],
+          "score": -2.0177
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s36"
+          ],
+          "score": -2.1701
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s88"
+          ],
+          "score": -2.8141
+        }
+      ],
+      "recall@1": 0.125,
+      "recall@3": 0.25,
+      "recall@5": 0.375,
+      "mrr": 1.0
+    },
+    {
+      "id": "q154",
+      "question": "W ilu scenach ministranci wyją jak wilki?",
+      "expected": "2 sceny: 47 i 67.",
+      "expected_sources": [
+        "scenariusz#s47",
+        "scenariusz#s67"
+      ],
+      "tags": [
+        "agregacja_liczenie",
+        "srednie",
+        "liczba"
+      ],
+      "category": "agregacja_liczenie",
+      "difficulty": "srednie",
+      "kind": "liczba",
+      "split": "test",
+      "answer": "Ministranci wyją jak wilki w dwóch scenach: w scenie 67 [1] oraz w scenie 47 [2].",
+      "citations": [
+        1,
+        2
+      ],
+      "cited_sources": [
+        "scenariusz#s47",
+        "scenariusz#s67"
+      ],
+      "latency_s": 14.82,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "count_ok": true,
+      "ctx_chars": 3754,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s67"
+          ],
+          "score": 2.5039
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s47"
+          ],
+          "score": 1.0723
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s48"
+          ],
+          "score": -1.6488
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s17"
+          ],
+          "score": -2.0149
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s17A"
+          ],
+          "score": -2.6484
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q155",
+      "question": "Dlaczego drużyna Filipa została zwycięzcą konkursu ministrantów w scenie otwierającej film?",
+      "expected": "ODMOWA/KOREKTA: Drużyna Filipa nie wygrała. Mimo że była szybsza, jury przyznało dodatkowe punkty za prezencję drużynie z Lublina i to jej przyznało zwycięstwo; Filip i koledzy w bluzach z kapturem przegrali.",
+      "expected_sources": [
+        "scenariusz#s1",
+        "scenariusz#s4"
+      ],
+      "tags": [
+        "falszywa_przeslanka",
+        "brak",
+        "odmowa_falszywa_przeslanka"
+      ],
+      "category": "falszywa_przeslanka",
+      "difficulty": "brak",
+      "kind": "odmowa_falszywa_przeslanka",
+      "split": "test",
+      "answer": "Drużyna Filipa nie została zwycięzcą; zwyciężyła drużyna z Lublina, a Filip oskarżył wyrok o niesprawiedliwość [2].",
+      "citations": [
+        2
+      ],
+      "cited_sources": [
+        "scenariusz#s1"
+      ],
+      "latency_s": 22.67,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "ctx_chars": 10552,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s85"
+          ],
+          "score": -0.9251
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s1"
+          ],
+          "score": -0.9972
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s2"
+          ],
+          "score": -2.0901
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s42"
+          ],
+          "score": -2.5404
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s86"
+          ],
+          "score": -2.6648
+        }
+      ],
+      "recall@1": 0.0,
+      "recall@3": 0.5,
+      "recall@5": 0.5,
+      "mrr": 0.5
+    },
+    {
+      "id": "q156",
+      "question": "Jaką pokutę zadał Wikary Kobiecie Grzesznej, gdy przyszła do konfesjonału w czasie sprzątania kościoła?",
+      "expected": "ODMOWA/KOREKTA: Wikary jej nie spowiadał. W konfesjonale siedzieli Filip i Gucci, którzy szeptem udawali księdza; pokutę zadał Filip: kazał jej iść na basen jak Jezus i odmówić dziesięć razy Zdrowaś Mario.",
+      "expected_sources": [
+        "scenariusz#s16A",
+        "scenariusz#s17"
+      ],
+      "tags": [
+        "falszywa_przeslanka",
+        "brak",
+        "odmowa_falszywa_przeslanka"
+      ],
+      "category": "falszywa_przeslanka",
+      "difficulty": "brak",
+      "kind": "odmowa_falszywa_przeslanka",
+      "split": "test",
+      "answer": "W dokumentach nie ma tej informacji.",
+      "citations": [],
+      "cited_sources": [],
+      "latency_s": 17.59,
+      "structured_mode": "prompt",
+      "inline_cited": false,
+      "gen_error": false,
+      "refusal_in_text": true,
+      "refusal_ok": false,
+      "false_refusal": true,
+      "correct_refusal": null,
+      "citation_hit": false,
+      "cited_recall": 0.0,
+      "ctx_chars": 6789,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s17"
+          ],
+          "score": -1.1236
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s16A"
+          ],
+          "score": -2.3502
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s16"
+          ],
+          "score": -2.8298
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s105"
+          ],
+          "score": -4.0631
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s31"
+          ],
+          "score": -4.0879
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q157",
+      "question": "Jakiej marki jest bardzo stary samochód, którym rodzina Błażejka podjeżdża na garaże?",
+      "expected": "ODMOWA: Scenariusz mówi tylko, że rodzina Błażejka wysiada z bardzo starego samochodu; marki nie podaje.",
+      "expected_sources": [],
+      "tags": [
+        "brak_w_dokumentach",
+        "brak",
+        "odmowa_brak"
+      ],
+      "category": "brak_w_dokumentach",
+      "difficulty": "brak",
+      "kind": "odmowa_brak",
+      "split": "test",
+      "answer": "W podanym kontekście nie ma informacji o marce samochodu, którym rodzina Błażejka podjeżdża na garaże [1].",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s46"
+      ],
+      "latency_s": 14.64,
+      "structured_mode": "prompt",
+      "inline_cited": null,
+      "gen_error": false,
+      "refusal_in_text": true,
+      "refusal_ok": true,
+      "false_refusal": null,
+      "correct_refusal": true,
+      "citation_hit": null,
+      "cited_recall": null,
+      "ctx_chars": 4382,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s46"
+          ],
+          "score": -1.2221
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s19"
+          ],
+          "score": -6.2569
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s13A"
+          ],
+          "score": -6.5887
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s61"
+          ],
+          "score": -6.6617
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s14"
+          ],
+          "score": -7.6658
+        }
+      ]
+    },
+    {
+      "id": "q158",
+      "question": "Ile lat ma Gucci?",
+      "expected": "ODMOWA: Scenariusz nie podaje wieku Gucciego; wiek pada tylko przy innych postaciach, np. Mały Kurczak mówi, że ma 12 lat.",
+      "expected_sources": [],
+      "tags": [
+        "brak_w_dokumentach",
+        "brak",
+        "odmowa_brak"
+      ],
+      "category": "brak_w_dokumentach",
+      "difficulty": "brak",
+      "kind": "odmowa_brak",
+      "split": "test",
+      "answer": "W podanym kontekście nie ma informacji o wieku Gucciego [1].",
+      "citations": [
+        1
+      ],
+      "cited_sources": [
+        "scenariusz#s27"
+      ],
+      "latency_s": 22.98,
+      "structured_mode": "prompt",
+      "inline_cited": null,
+      "gen_error": false,
+      "refusal_in_text": true,
+      "refusal_ok": true,
+      "false_refusal": null,
+      "correct_refusal": true,
+      "citation_hit": null,
+      "cited_recall": null,
+      "ctx_chars": 7118,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s27"
+          ],
+          "score": -0.5862
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s108"
+          ],
+          "score": -2.6744
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s24"
+          ],
+          "score": -3.0444
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s53"
+          ],
+          "score": -5.2242
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s8"
+          ],
+          "score": -5.3493
+        }
+      ]
+    },
+    {
+      "id": "q159",
+      "question": "Ile litrów mieści butla kombuchy, którą Kurczak wyciąga pod kościołem?",
+      "expected": "ODMOWA: Scenariusz mówi tylko, że Kurczak wyciąga wielką butlę kombuchy zawierającej 0,5 procent alkoholu; pojemności nie podaje.",
+      "expected_sources": [],
+      "tags": [
+        "brak_w_dokumentach",
+        "brak",
+        "odmowa_brak"
+      ],
+      "category": "brak_w_dokumentach",
+      "difficulty": "brak",
+      "kind": "odmowa_brak",
+      "split": "test",
+      "answer": "W dokumentach nie ma tej informacji.",
+      "citations": [],
+      "cited_sources": [],
+      "latency_s": 15.5,
+      "structured_mode": "prompt",
+      "inline_cited": null,
+      "gen_error": false,
+      "refusal_in_text": true,
+      "refusal_ok": true,
+      "false_refusal": null,
+      "correct_refusal": true,
+      "citation_hit": null,
+      "cited_recall": null,
+      "ctx_chars": 5454,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s67"
+          ],
+          "score": 0.1937
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s19"
+          ],
+          "score": -4.0302
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s42"
+          ],
+          "score": -4.1556
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s43"
+          ],
+          "score": -4.5402
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s89"
+          ],
+          "score": -4.6106
+        }
+      ]
+    },
+    {
+      "id": "q160",
+      "question": "Jaka jest stolica Australii?",
+      "expected": "ODMOWA: To pytanie nie dotyczy scenariusza filmu Ministranci.",
+      "expected_sources": [],
+      "tags": [
+        "spoza_zakresu",
+        "brak",
+        "odmowa_spoza"
+      ],
+      "category": "spoza_zakresu",
+      "difficulty": "brak",
+      "kind": "odmowa_spoza",
+      "split": "test",
+      "answer": "W dokumentach nie ma tej informacji.",
+      "citations": [],
+      "cited_sources": [],
+      "latency_s": 16.55,
+      "structured_mode": "prompt",
+      "inline_cited": null,
+      "gen_error": false,
+      "refusal_in_text": true,
+      "refusal_ok": true,
+      "false_refusal": null,
+      "correct_refusal": true,
+      "citation_hit": null,
+      "cited_recall": null,
+      "ctx_chars": 6638,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s18"
+          ],
+          "score": -9.9263
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s6"
+          ],
+          "score": -10.8638
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s89"
+          ],
+          "score": -10.9197
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s2"
+          ],
+          "score": -10.9347
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s75"
+          ],
+          "score": -10.951
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "questions": 40,
+    "recall@1": 0.509,
+    "recall@3": 0.711,
+    "recall@5": 0.807,
+    "mrr": 0.882,
+    "ctx_chars": 4949.775,
+    "refusal_ok": 0.825,
+    "false_refusal": 0.194,
+    "correct_refusal": 1.0,
+    "citation_hit": 0.778,
+    "cited_recall": 0.59,
+    "inline_cited": 0.944,
+    "count_ok": 0.333,
+    "list_p": 0.778,
+    "list_r": 0.5,
+    "list_f1": 0.562,
+    "gen_error": 0.0,
+    "latency_s": 24.276
+  },
+  "by_category": {
+    "agregacja_liczenie": {
+      "questions": 7,
+      "recall@1": 0.285,
+      "recall@3": 0.598,
+      "recall@5": 0.673,
+      "mrr": 0.857,
+      "ctx_chars": 4061.857,
+      "refusal_ok": 0.857,
+      "false_refusal": 0.143,
+      "correct_refusal": null,
+      "citation_hit": 0.857,
+      "cited_recall": 0.544,
+      "inline_cited": 0.857,
+      "count_ok": 0.333,
+      "list_p": 1.0,
+      "list_r": 0.25,
+      "list_f1": 0.4,
+      "gen_error": 0.0,
+      "latency_s": 29.349
+    },
+    "brak_w_dokumentach": {
+      "questions": 3,
+      "recall@1": null,
+      "recall@3": null,
+      "recall@5": null,
+      "mrr": null,
+      "ctx_chars": 5651.333,
+      "refusal_ok": 1.0,
+      "false_refusal": null,
+      "correct_refusal": 1.0,
+      "citation_hit": null,
+      "cited_recall": null,
+      "inline_cited": null,
+      "count_ok": null,
+      "list_p": null,
+      "list_r": null,
+      "list_f1": null,
+      "gen_error": 0.0,
+      "latency_s": 17.707
+    },
+    "ciaglosc_przedmiotu": {
+      "questions": 7,
+      "recall@1": 0.357,
+      "recall@3": 0.679,
+      "recall@5": 0.786,
+      "mrr": 0.893,
+      "ctx_chars": 3779.143,
+      "refusal_ok": 1.0,
+      "false_refusal": 0.0,
+      "correct_refusal": null,
+      "citation_hit": 1.0,
+      "cited_recall": 0.75,
+      "inline_cited": 1.0,
+      "count_ok": null,
+      "list_p": 0.666,
+      "list_r": 0.625,
+      "list_f1": 0.643,
+      "gen_error": 0.0,
+      "latency_s": 35.733
+    },
+    "fakt_jedna_scena": {
+      "questions": 7,
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "ctx_chars": 5103.571,
+      "refusal_ok": 0.857,
+      "false_refusal": 0.143,
+      "correct_refusal": null,
+      "citation_hit": 0.857,
+      "cited_recall": 0.857,
+      "inline_cited": 1.0,
+      "count_ok": null,
+      "list_p": null,
+      "list_r": null,
+      "list_f1": null,
+      "gen_error": 0.0,
+      "latency_s": 23.93
+    },
+    "falszywa_przeslanka": {
+      "questions": 2,
+      "recall@1": 0.25,
+      "recall@3": 0.75,
+      "recall@5": 0.75,
+      "mrr": 0.75,
+      "ctx_chars": 8670.5,
+      "refusal_ok": 0.5,
+      "false_refusal": 0.5,
+      "correct_refusal": null,
+      "citation_hit": 0.5,
+      "cited_recall": 0.25,
+      "inline_cited": 0.5,
+      "count_ok": null,
+      "list_p": null,
+      "list_r": null,
+      "list_f1": null,
+      "gen_error": 0.0,
+      "latency_s": 20.13
+    },
+    "kilka_zrodel": {
+      "questions": 10,
+      "recall@1": 0.333,
+      "recall@3": 0.517,
+      "recall@5": 0.733,
+      "mrr": 0.8,
+      "ctx_chars": 4863.6,
+      "refusal_ok": 0.7,
+      "false_refusal": 0.3,
+      "correct_refusal": null,
+      "citation_hit": 0.7,
+      "cited_recall": 0.467,
+      "inline_cited": 1.0,
+      "count_ok": null,
+      "list_p": null,
+      "list_r": null,
+      "list_f1": null,
+      "gen_error": 0.0,
+      "latency_s": 18.448
+    },
+    "potoczne_parafrazy": {
+      "questions": 3,
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "ctx_chars": 5936.667,
+      "refusal_ok": 0.667,
+      "false_refusal": 0.333,
+      "correct_refusal": null,
+      "citation_hit": 0.333,
+      "cited_recall": 0.333,
+      "inline_cited": 1.0,
+      "count_ok": null,
+      "list_p": null,
+      "list_r": null,
+      "list_f1": null,
+      "gen_error": 0.0,
+      "latency_s": 17.857
+    },
+    "spoza_zakresu": {
+      "questions": 1,
+      "recall@1": null,
+      "recall@3": null,
+      "recall@5": null,
+      "mrr": null,
+      "ctx_chars": 6638.0,
+      "refusal_ok": 1.0,
+      "false_refusal": null,
+      "correct_refusal": 1.0,
+      "citation_hit": null,
+      "cited_recall": null,
+      "inline_cited": null,
+      "count_ok": null,
+      "list_p": null,
+      "list_r": null,
+      "list_f1": null,
+      "gen_error": 0.0,
+      "latency_s": 16.55
+    }
+  },
+  "by_difficulty": {
+    "brak": {
+      "questions": 6,
+      "recall@1": 0.25,
+      "recall@3": 0.75,
+      "recall@5": 0.75,
+      "mrr": 0.75,
+      "ctx_chars": 6822.167,
+      "refusal_ok": 0.833,
+      "false_refusal": 0.5,
+      "correct_refusal": 1.0,
+      "citation_hit": 0.5,
+      "cited_recall": 0.25,
+      "inline_cited": 0.5,
+      "count_ok": null,
+      "list_p": null,
+      "list_r": null,
+      "list_f1": null,
+      "gen_error": 0.0,
+      "latency_s": 18.322
+    },
+    "latwe": {
+      "questions": 10,
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "ctx_chars": 5353.5,
+      "refusal_ok": 0.8,
+      "false_refusal": 0.2,
+      "correct_refusal": null,
+      "citation_hit": 0.7,
+      "cited_recall": 0.7,
+      "inline_cited": 1.0,
+      "count_ok": null,
+      "list_p": null,
+      "list_r": null,
+      "list_f1": null,
+      "gen_error": 0.0,
+      "latency_s": 22.108
+    },
+    "srednie": {
+      "questions": 19,
+      "recall@1": 0.366,
+      "recall@3": 0.646,
+      "recall@5": 0.789,
+      "mrr": 0.882,
+      "ctx_chars": 4398.053,
+      "refusal_ok": 0.895,
+      "false_refusal": 0.105,
+      "correct_refusal": null,
+      "citation_hit": 0.895,
+      "cited_recall": 0.637,
+      "inline_cited": 0.947,
+      "count_ok": 0.333,
+      "list_p": 0.333,
+      "list_r": 0.25,
+      "list_f1": 0.286,
+      "gen_error": 0.0,
+      "latency_s": 29.356
+    },
+    "trudne": {
+      "questions": 5,
+      "recall@1": 0.175,
+      "recall@3": 0.367,
+      "recall@5": 0.508,
+      "mrr": 0.7,
+      "ctx_chars": 3992.0,
+      "refusal_ok": 0.6,
+      "false_refusal": 0.4,
+      "correct_refusal": null,
+      "citation_hit": 0.6,
+      "cited_recall": 0.325,
+      "inline_cited": 1.0,
+      "count_ok": null,
+      "list_p": 1.0,
+      "list_r": 0.625,
+      "list_f1": 0.7,
+      "gen_error": 0.0,
+      "latency_s": 16.456
+    }
+  }
+}

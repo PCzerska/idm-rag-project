@@ -574,3 +574,47 @@ Zmiany `refusal_ok` względem E4: lepiej q025, q056, q075 (agregacja 0.85 → 0.
 **Decyzja:** E5 to najlepsza dotąd konfiguracja (kandydat do pomiaru końcowego na `test`).
 Domyślne wartości w `.env.example` zostają bez zmian (`RERANK=off`, `PROMPT=base`) ze względu
 na koszt rerankingu.
+
+## Pomiar końcowy: E5 na zbiorze `test`
+
+Pomiar 2026-12-06 na commicie `f793659` (czysty), konfiguracja E5 bez zmian (hybrid, `pin`,
+`RERANK=cross`, `PROMPT=premise`, `qwen3.5:4b-mlx`), `--split test` (40 pytań, q121–q160,
+pierwsze i jedyne użycie zbioru testowego). Pliki: `eval/baseline/E5_test.json`, `E5_test.md`,
+`E5_test_ocena.csv`. 0 `gen_error`.
+
+| metryka | E5 dev (120) | **E5 test (40)** |
+|---|---|---|
+| recall@5 | 0.787 | 0.807 |
+| MRR | 0.911 | 0.882 |
+| refusal_ok | 0.917 | 0.825 |
+| false_refusal ↓ | 0.095 | 0.194 |
+| correct_refusal | 1.00 | 1.00 |
+| citation_hit | 0.848 | 0.778 |
+| inline_cited | 0.971 | 0.944 |
+| count_ok | 0.10 | 0.33 |
+| list_f1 | 0.722 | 0.562 |
+| latency_s | 29.6 | 24.3 |
+
+Nieudane pytania (7 z 40):
+
+| pytanie | kategoria | przyczyna |
+|---|---|---|
+| q125, q128, q136, q156 | fakt / parafraza / kilka źródeł / fałszywa przesłanka | oczekiwana scena w top-5, model odmówił |
+| q139 | kilka_zrodel | 2 z 3 scen w top-5, model odmówił („jedynie opisuje się, że tak czynią”) |
+| q134 | kilka_zrodel | retrieval: żadna z 4 scen (s43–s46) w top-5 |
+| q150 | agregacja_liczenie | retrieval: żadna scena z radiowozem w top-5 |
+
+**Wnioski.**
+
+1. **Retrieval się uogólnia** – recall@5 i MRR na teście w granicach różnic dev (±0.03).
+2. **Generacja wypada gorzej niż na dev**: `false_refusal` 0.095 → 0.194, czyli 5 z 7 błędów to
+   odmowy mimo trafnego kontekstu. Część różnicy to optymizm dev (prompt `premise` i reguła
+   `is_refusal` dobierane na pytaniach dev), część – mała próba (40 pytań: 1 pytanie = 2,5 p.p.,
+   w kategoriach 1–10 pytań). Odmowy przy `premise` często mają formę „nie ma informacji
+   o tym, dlaczego…; opisuje się jedynie, że…” – model ma fakty, ale nie widzi wprost
+   wyjaśnienia.
+3. **Bez halucynacji w odmowach**: `correct_refusal` 1.0 (4 pytania bez odpowiedzi).
+4. `count_ok` i `list_f1` na teście opierają się na kilku pytaniach – nie porównujemy ich z dev.
+
+Zbioru `test` nie używamy do dalszych zmian (tylko raportowanie). Do potwierdzenia ocena ręczna
+`E5_test_ocena.csv`.
