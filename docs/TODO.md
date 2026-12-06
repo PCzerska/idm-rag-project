@@ -118,7 +118,7 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 - [ ] Mniejsze chunki (~150 słów z nagłówkiem sceny).
 - [ ] Instrukcja zapytania dla embeddera – jest (`EMBED_QUERY_INSTRUCTION`, domyślnie włączona);
       brak pomiaru z/bez instrukcji.
-- [ ] Inny model embeddingów (wymaga ponownego ingestu i aktualizacji README).
+- [ ] Inny model embeddingów (wymaga ponownego ingestu i aktualizacji `docs/`; README zostaje bez zmian).
 
 ## Testy automatyczne
 
