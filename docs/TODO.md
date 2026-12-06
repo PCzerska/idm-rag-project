@@ -67,6 +67,12 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
       RRF; numery scen jako osobne tokeny (`scn117` obejmuje `117*`/`117**`), numery stron
       wycięte z nagłówka. Opis: [przeplyw_danych.md](przeplyw_danych.md).
 - [x] Filtr po numerze sceny z pytania (`SCENE_FILTER=off|pin|only`).
+- [x] Reranking cross-encoderem (`RERANK=cross`, `rerank.py`, `fastembed`,
+      `BAAI/bge-reranker-v2-m3-int8`) na `RERANK_CANDIDATES=20` kandydatach; przypięte sceny
+      zostają na początku. Opis: [przeplyw_danych.md](przeplyw_danych.md). Hybrid/pin + rerank:
+      R@5 0.703 → 0.787, MRR 0.828 → 0.911 ([wyniki](zloty_zbior.md#reranking-sam-retrieval));
+      koszt ~11 s na pytanie na CPU.
+- [ ] Pomiar z generacją: hybrid/pin + rerank na `4b-mlx` (E4), porównanie z E3.
 - [x] Ponowny ingest `scenariusz_sceny` z `--recreate` (kolekcja z wektorem `bm25`).
 - [x] Pomiar na dev: `vector`/`hybrid` × `off`/`pin`/`only`, porównanie z E1
       (`scripts/summ.py`); najlepszy wariant (`hybrid`/`pin`) z generacją → `eval/baseline/E3.*`,

@@ -178,6 +178,7 @@ Blok `experiment`:
 | `collection`, `chunking`, `chunks`, `index_embed_model` | **odczytane z payloadu kolekcji** (`store.describe_collection`) |
 | `embed_model`, `embed_query_instruction`, `top_k` | ustawienia zapytania |
 | `retrieval`, `scene_filter` | tryb wyszukiwania (`RETRIEVAL=vector\|hybrid`) i filtr scen (`SCENE_FILTER=off\|pin\|only`); w nazwie pliku tylko, gdy niedomyślne (np. `…_hybrid_scen-pin`) |
+| `rerank`, `rerank_model`, `rerank_candidates` | reranking (`RERANK=off\|cross`), model i liczba kandydatów (dwa ostatnie tylko przy `cross`); w nazwie pliku `…_rerank-cross` |
 | `llm_model`, `llm_temperature`, `llm_reasoning_effort`, `structured_output` | ustawienia generacji (puste bez `--generate`) |
 | `golden`, `split` | złoty zbiór i jego część |
 | `git_commit` | commit kodu (`-dirty` = niezacommitowane zmiany – takiego pomiaru nie traktuj jako referencyjnego) |
@@ -314,6 +315,6 @@ uv run python scripts/summ.py eval/baseline/E1.json eval/results/<pomiar>.json
 ```
 
 Tryb (`scene_filter/retrieval`, np. `pin/hybr`) skrypt czyta z bloku `experiment`; starsze wyniki
-bez tych pól pokazuje jako `off/vect`. Eksperymenty retrievalu (E2: `RETRIEVAL`, `SCENE_FILTER`)
+bez tych pól pokazuje jako `off/vect`; pomiary z rerankingiem mają dopisek `+rr` (`pin/hybr+rr`). Eksperymenty retrievalu (E2: `RETRIEVAL`, `SCENE_FILTER`)
 nie zmieniają kolekcji, więc mierzymy je na tej samej `scenariusz_sceny` – po ponownym ingeście
 z wektorem `bm25` (`make ingest DATA=data/processed/chunks.jsonl ARGS=--recreate`).

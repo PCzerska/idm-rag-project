@@ -346,3 +346,34 @@ błędne założenie pytania – to problem promptu, nie retrievalu.
 - Obrona przed zmyślaniem przy `pin` (q109): np. instrukcja w prompcie, że przypięta scena
   nie musi zawierać odpowiedzi.
 - E3 jako nowy punkt odniesienia dla kolejnych eksperymentów z retrievalem.
+
+## Reranking (sam retrieval)
+
+Pomiar 2026-12-06, dev, bez generacji: hybrid/pin (jak E3) + `RERANK=cross`,
+`RERANK_CANDIDATES=20`, para pytanie + scena obcięta do 512 tokenów. Pliki w `eval/results/`
+(`…_hybrid_scen-pin_rerank-cross.json`); opis mechanizmu:
+[przeplyw_danych.md](przeplyw_danych.md#reranking-rerank).
+
+| metryka | hybrid/pin (E3) | + `bge-reranker-v2-m3-int8` | + `jina-reranker-v2-base-multilingual` |
+|---|---|---|---|
+| recall@1 | 0.471 | **0.513** | 0.464 |
+| recall@3 | 0.625 | **0.715** | 0.673 |
+| recall@5 | 0.703 | **0.787** | 0.772 |
+| MRR | 0.828 | **0.911** | 0.862 |
+| czas pomiaru | ~1 min | 22 min | 13 min |
+
+| kategoria (R@5) | E3 | + bge | + jina |
+|---|---|---|---|
+| `agregacja_liczenie` | 0.47 | 0.61 | **0.62** |
+| `ciaglosc_przedmiotu` | 0.57 | **0.72** | 0.69 |
+| `kilka_zrodel` | 0.68 | **0.74** | 0.72 |
+| `fakt_jedna_scena` | 0.95 | **1.00** | 0.95 |
+| `potoczne_parafrazy` | 0.95 | **1.00** | **1.00** |
+| `falszywa_przeslanka` | 0.87 | 0.80 | **0.90** |
+
+**Wnioski.** `bge-reranker-v2-m3-int8` (domyślny `RERANK_MODEL`) poprawia recall@5 w 30
+pytaniach, pogarsza w 6 (q040, q070, q084, q086, q093, q117). Zysk jest największy tam, gdzie
+złotych scen jest kilka (ciągłość, agregacja): z 20 kandydatów cross-encoder wybiera trafniejsze
+5 niż fuzja RRF. Jina jest prawie 2× szybsza, ale wyraźnie słabsza na MRR. Koszt: ~11 s na
+pytanie na CPU, więc `RERANK` zostaje domyślnie `off` – do pomiarów końcowych i porównań,
+nie do szybkich eksperymentów. Następny krok: pomiar z generacją (E4) i porównanie z E3.

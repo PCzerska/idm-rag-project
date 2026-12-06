@@ -569,6 +569,9 @@ def describe_experiment(
         "top_k": settings.top_k,
         "retrieval": settings.retrieval,
         "scene_filter": settings.scene_filter,
+        "rerank": settings.rerank,
+        "rerank_model": settings.rerank_model if settings.rerank != "off" else None,
+        "rerank_candidates": settings.rerank_candidates if settings.rerank != "off" else None,
         "llm_model": settings.llm_model if generate else None,
         "llm_temperature": settings.llm_temperature if generate else None,
         "llm_reasoning_effort": settings.llm_reasoning_effort if generate else None,
@@ -590,8 +593,8 @@ def structured_modes(rows: list[dict[str, Any]]) -> dict[str, int] | None:
 def experiment_label(experiment: dict[str, Any], golden: str) -> str:
     """Nazwa pliku: `<zbiór>[_<split>]_<kolekcja>_<chunking>_<embedding>[_<tryb>][_<LLM>]`.
 
-    Tryb retrievalu (`hybrid`, filtr scen `pin`/`only`) dopisujemy tylko, gdy nie jest domyślny –
-    nazwy pomiarów referencyjnych (`vector`, `off`) się nie zmieniają.
+    Tryb retrievalu (`hybrid`, filtr scen `pin`/`only`, `rerank-cross`) dopisujemy tylko, gdy nie
+    jest domyślny – nazwy pomiarów referencyjnych (`vector`, `off`) się nie zmieniają.
     """
 
     def slug(value: Any) -> str:
@@ -605,6 +608,8 @@ def experiment_label(experiment: dict[str, Any], golden: str) -> str:
         parts.append(experiment["retrieval"])
     if experiment.get("scene_filter", "off") != "off":
         parts.append(f"scen-{experiment['scene_filter']}")
+    if experiment.get("rerank", "off") != "off":
+        parts.append(f"rerank-{experiment['rerank']}")
     if experiment.get("llm_model"):
         parts.append(experiment["llm_model"])
     return "_".join(slug(p) for p in parts)
@@ -624,6 +629,9 @@ def experiment_markdown(experiment: dict[str, Any]) -> str:
         "top_k": "top-k (kontekst)",
         "retrieval": "retrieval (RETRIEVAL)",
         "scene_filter": "filtr scen (SCENE_FILTER)",
+        "rerank": "reranking (RERANK)",
+        "rerank_model": "model rerankingu",
+        "rerank_candidates": "kandydaci do rerankingu",
         "llm_model": "LLM",
         "llm_temperature": "temperature",
         "llm_reasoning_effort": "reasoning effort",

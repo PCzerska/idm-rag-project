@@ -89,6 +89,12 @@ def _rank(
     return search(client, collection, vector, k=k, query_filter=query_filter)
 
 
+def pinned_scene_ids(client: QdrantClient, collection: str, query: str, mode: str) -> list[str]:
+    """Id scen z pytania, które istnieją w kolekcji (puste przy `off` albo bez numeru sceny)."""
+    requested = extract_scenes(query) if mode != "off" else []
+    return expand_scenes(requested, known_scenes(client, collection)) if requested else []
+
+
 def search_with_scenes(
     client: QdrantClient,
     collection: str,
@@ -100,8 +106,7 @@ def search_with_scenes(
     retrieval: str = "vector",
 ) -> list[models.ScoredPoint]:
     """Wyszukiwanie (dense albo hybrydowe) z opcjonalnym przypięciem scen wspomnianych w pytaniu."""
-    requested = extract_scenes(query) if mode != "off" else []
-    pinned_ids = expand_scenes(requested, known_scenes(client, collection)) if requested else []
+    pinned_ids = pinned_scene_ids(client, collection, query, mode)
     if not pinned_ids:
         return _rank(client, collection, vector, k, query, base_filter, retrieval)
 

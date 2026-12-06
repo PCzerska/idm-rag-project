@@ -225,7 +225,7 @@ Pełny payload jednego punktu:
 }
 ```
 
-## Wyszukiwanie: `RETRIEVAL` i `SCENE_FILTER`
+## Wyszukiwanie: `RETRIEVAL`, `SCENE_FILTER` i `RERANK`
 
 `retrieve.retrieve` liczy embedding pytania i woła `scenes.search_with_scenes`. Dwa niezależne
 ustawienia w `.env` (domyślnie `vector` + `off` – zachowanie startera):
@@ -245,8 +245,39 @@ Numery scen z pytania wyciąga `query_parse.extract_scenes` („scena 63”, „
 spoza indeksu – filtr scen nie działa (jak `off`). Filtr scen i `--filter` łączą się ze sobą
 i działają w obu trybach `RETRIEVAL`.
 
-Oba ustawienia zapisuje ewaluacja w bloku `experiment` (`docs/ewaluacja.md`), a niedomyślne
-wartości trafiają do nazwy pliku wyniku (`…_hybrid_scen-pin`).
+### Reranking (`RERANK`)
+
+Trzeci, niezależny krok (`rerank.py`), domyślnie wyłączony:
+
+| ustawienie | domyślnie | działanie |
+|---|---|---|
+| `RERANK` | `off` | `off` – bez rerankingu; `cross` – cross-encoder przesortowuje kandydatów |
+| `RERANK_MODEL` | `BAAI/bge-reranker-v2-m3-int8` | model z listy `fastembed` (lokalnie, ONNX na CPU, ~0,6 GB; pobierany przy pierwszym użyciu); pełny `BAAI/bge-reranker-v2-m3` ma ~2,3 GB |
+| `RERANK_CANDIDATES` | `20` | ilu kandydatów pobiera retrieval przed rerankingiem (min. `k`) |
+
+Przepływ przy `RERANK=cross`: `search_with_scenes` zwraca `RERANK_CANDIDATES` chunków (dense albo
+hybrid, z filtrem scen), cross-encoder ocenia każdą parę (pytanie, chunk) razem i zostaje top-k.
+Bi-encoder (embedding) koduje pytanie i chunk osobno, więc jest szybki, ale mniej dokładny;
+cross-encoder jest dokładniejszy, ale wolny – stąd tylko kilkunastu kandydatów.
+
+- Chunki scen przypiętych przez `SCENE_FILTER=pin` zostają na początku (reranking sortuje je
+  między sobą i osobno resztę) – cross-encoder nie traktuje numeru sceny w pytaniu jako twardego
+  wskazania.
+- `Hit.score` po rerankingu to wynik cross-encodera (logit, może być ujemny).
+- Reranking zmienia tylko kolejność i wybór spośród kandydatów: sceny spoza `RERANK_CANDIDATES`
+  nie wrócą. Nie wymaga ponownego ingestu.
+- Para pytanie + chunk jest obcinana do 512 tokenów (`rerank.MAX_TOKENS`). Bez tego fastembed
+  bierze limit modelu (8192), a porcje kandydatów są dopełniane do najdłuższej sceny (do 1574
+  tokenów) – jedno pytanie trwało kilka minut. 512 mieści ~90% scen (mediana 203 tokeny).
+- Koszt na CPU (MacBook, 20 kandydatów, limit 512): `bge-reranker-v2-m3-int8` ~16 s na pytanie,
+  pełny `bge-reranker-v2-m3` ~17 s, `jina-reranker-v2-base-multilingual` ~9 s (pojedyncza
+  porcja; w pełnym pomiarze średnio mniej, bo kandydaci bywają krótsi). Pomiar dev (120 pytań):
+  22 min z `bge-…-int8`, 13 min z `jina-…` – zamiast ~1 min bez rerankingu. Wyniki:
+  [zloty_zbior.md](zloty_zbior.md#reranking-sam-retrieval). CoreML (GPU Maca) nie pomaga – onnxruntime
+  dzieli model na 171 fragmentów i sama kompilacja trwa ponad 10 min.
+
+Wszystkie trzy ustawienia zapisuje ewaluacja w bloku `experiment` (`docs/ewaluacja.md`),
+a niedomyślne wartości trafiają do nazwy pliku wyniku (`…_hybrid_scen-pin_rerank-cross`).
 
 ## Testy
 

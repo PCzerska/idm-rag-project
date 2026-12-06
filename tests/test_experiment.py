@@ -154,3 +154,13 @@ def test_failed_generation_counts_as_wrong_and_run_continues(monkeypatch, tmp_pa
     sheet = tmp_path / "ocena.csv"
     ev.write_grading_sheet(res, sheet)
     assert load_sheet(sheet)[1]["odpowiedz_systemu"].startswith("[BŁĄD GENERACJI]")
+
+
+def test_experiment_label_marks_rerank(settings, monkeypatch):
+    monkeypatch.setattr(ev, "git_commit", lambda: "abc1234")
+    index = {"points": 140, "chunking": {"prepared": 140}, "embed_model": {"emb:0.6b": 140}}
+    cfg = replace(settings, retrieval="hybrid", scene_filter="pin", rerank="cross")
+    exp = ev.describe_experiment(cfg, index, "eval/pytania.jsonl", split="dev")
+    assert exp["rerank"] == "cross" and exp["rerank_candidates"] == 20
+    label = ev.experiment_label(exp, "eval/pytania.jsonl")
+    assert label == "pytania_dev_sceny_prepared_emb-0.6b_hybrid_scen-pin_rerank-cross"

@@ -1,5 +1,8 @@
 """Retrieval: zapytanie → embedding → top-k chunków z Qdranta.
 
+Kroki: embedding pytania → wyszukiwanie w Qdrancie (dense albo hybrid, `RETRIEVAL`; filtr scen,
+`SCENE_FILTER`) → opcjonalnie reranking cross-encoderem (`RERANK`, `rerank.py`).
+
 Tu są też miejsca do rozbudowy (TODO) – kolejne techniki poprawy retrievalu omawiane na kursie.
 Każde TODO jest opisane: co zrobić, gdzie, jak sprawdzić efekt (`make eval`).
 """
@@ -13,13 +16,17 @@ from qdrant_client import models
 
 from rag.config import Settings
 from rag.embeddings import embed_query
-from rag.scenes import search_with_scenes
+from rag.rerank import rerank
+from rag.scenes import pinned_scene_ids, search_with_scenes
 from rag.store import get_client
 
 
 @dataclass
 class Hit:
-    """Wynik retrievalu: chunk z metadanymi i podobieństwem (cosine similarity)."""
+    """Wynik retrievalu: chunk z metadanymi i score.
+
+    Score zależy od trybu: cosinus (`vector`), RRF (`hybrid`) albo wynik cross-encodera (`RERANK`).
+    """
 
     text: str
     score: float
@@ -54,24 +61,28 @@ def retrieve(
 
     # TODO(query-rewriting): query = rewrite_query(query, settings)
     vector = embed_query(query, settings)
+    # Reranking: pobieramy więcej kandydatów, cross-encoder wybierze z nich top-k (rag/rerank.py)
+    n = max(k, settings.rerank_candidates) if settings.rerank != "off" else k
     # metadata filtering po numerze sceny (SCENE_FILTER=off|pin|only), zob. rag/scenes.py
     points = search_with_scenes(
         client,
         collection,
         vector,
-        k,
+        n,
         query,
         settings.scene_filter,
         build_filter(filters),
         settings.retrieval,  # vector | hybrid (rag/hybrid.py)
     )
-    # TODO(reranking): pobierz więcej kandydatów (np. 20) i wywołaj `rerank(query, hits, k)`.
 
     hits = []
     for p in points:
         payload = dict(p.payload or {})
         hits.append(Hit(text=payload.pop("text", ""), score=p.score, metadata=payload))
     _check_embed_model(hits, settings)
+    if settings.rerank != "off":
+        pinned = pinned_scene_ids(client, collection, query, settings.scene_filter)
+        hits = rerank(query, hits, k, settings.rerank_model, pinned)
     return hits
 
 
@@ -117,22 +128,8 @@ def build_filter(filters: dict[str, Any] | None) -> models.Filter | None:
 # wektory sparse BM25 w `sparse.py`, zapis i zapytanie w `store.py`.
 
 
-def rerank(query: str, hits: list[Hit], k: int) -> list[Hit]:
-    """TODO(reranking): przesortuj kandydatów cross-encoderem `BAAI/bge-reranker-v2-m3`.
-
-    Dlaczego: bi-encoder (embedding) koduje pytanie i chunk osobno; cross-encoder czyta je
-    RAZEM, więc ocenia trafność dokładniej – ale jest wolny, dlatego stosujemy go tylko do
-    top-N (np. 20) kandydatów z retrievalu.
-
-    Co zrobić:
-    1. Wybierz backend: `fastembed.rerank.cross_encoder.TextCrossEncoder` (jeśli wspiera
-       ten model w Twojej wersji) albo `sentence-transformers` `CrossEncoder(...)` (cięższy, torch).
-    2. Policz `scores = model.rerank(query, [h.text for h in hits])`.
-    3. Zwróć `k` hitów o najwyższym score (nadpisz `Hit.score`).
-    4. W `retrieve()` pobieraj `k * 4` kandydatów i wywołuj `rerank`.
-    Jak sprawdzić: MRR w `make eval` powinien wzrosnąć; zmierz też narzut czasowy.
-    """
-    raise NotImplementedError("TODO(reranking): zobacz docstring rerank()")
+# Reranking (cross-encoder, `RERANK=cross`) jest zrobiony: kod w `rerank.py`, wywołanie wyżej
+# w `retrieve()` (więcej kandydatów → cross-encoder → top-k).
 
 
 def rewrite_query(query: str, settings: Settings) -> str:

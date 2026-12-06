@@ -18,6 +18,7 @@ STRUCTURED_OUTPUT_MODES = ("auto", "native", "tool", "prompt")
 CHUNKING_STRATEGIES = ("fixed", "recursive")
 SCENE_FILTER_MODES = ("off", "pin", "only")
 RETRIEVAL_MODES = ("vector", "hybrid")
+RERANK_MODES = ("off", "cross")
 
 
 def _env(name: str, default: str) -> str:
@@ -64,6 +65,11 @@ class Settings:
     scene_filter: str = "off"
     # Wyszukiwanie: vector (dense) albo hybrid (dense + BM25, fuzja RRF – rag/hybrid.py).
     retrieval: str = "vector"
+    # Reranking cross-encoderem (rag/rerank.py): off | cross. Model lokalnie przez fastembed.
+    rerank: str = "off"
+    rerank_model: str = "BAAI/bge-reranker-v2-m3-int8"
+    # Ilu kandydatów z retrievalu dostaje reranker (wynik i tak przycinamy do top-k).
+    rerank_candidates: int = 20
 
     def validate(self) -> None:
         """Sprawdza wartości, które łatwo wpisać błędnie, i rzuca czytelny błąd."""
@@ -75,6 +81,10 @@ class Settings:
             raise ValueError(f"SCENE_FILTER={self.scene_filter!r}; dozwolone: {SCENE_FILTER_MODES}")
         if self.retrieval not in RETRIEVAL_MODES:
             raise ValueError(f"RETRIEVAL={self.retrieval!r}; dozwolone: {RETRIEVAL_MODES}")
+        if self.rerank not in RERANK_MODES:
+            raise ValueError(f"RERANK={self.rerank!r}; dozwolone: {RERANK_MODES}")
+        if self.rerank_candidates < 1:
+            raise ValueError("RERANK_CANDIDATES musi być dodatnie (np. 20)")
         if self.chunking not in CHUNKING_STRATEGIES:
             raise ValueError(f"CHUNKING={self.chunking!r}; dozwolone: {CHUNKING_STRATEGIES}")
         if self.chunk_overlap >= self.chunk_size:
@@ -121,6 +131,9 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         structured_output=_env("STRUCTURED_OUTPUT", "auto"),
         scene_filter=_env("SCENE_FILTER", "off"),
         retrieval=_env("RETRIEVAL", "vector"),
+        rerank=_env("RERANK", "off"),
+        rerank_model=_env("RERANK_MODEL", "BAAI/bge-reranker-v2-m3-int8"),
+        rerank_candidates=int(_env("RERANK_CANDIDATES", "20")),
     )
     settings.validate()
     return settings
