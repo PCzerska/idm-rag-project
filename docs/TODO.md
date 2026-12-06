@@ -25,8 +25,12 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
       błędnej przesłanki zamiast odmowy; częściowa odpowiedź zamiast odmowy (q056, q075).
       Domyślnie `base` (E1–E4). Pomiar na konfiguracji E3: wynik negatywny – q109 naprawione,
       ale false_refusal 0.16 → 0.25 ([omówienie](zloty_zbior.md#prompt-strict-promptstrict--wynik-negatywny)).
-- [ ] Prompt: każda zasada `strict` osobno; łagodniejsza zasada o szczegółach; few-shot
-      dla błędnej przesłanki.
+- [x] Prompt: każda zasada `strict` osobno (`PROMPT=detail|premise|partial`) – fałszywe odmowy
+      to zasada `detail`; `premise` jedyna bez straty (refusal_ok 0.85 → 0.86, q109 naprawione)
+      ([omówienie](zloty_zbior.md#każda-zasada-strict-osobno)).
+- [ ] `PROMPT=premise` + reranking (E5) – czy zysk się utrzymuje; ocena ręczna sprostowań
+      w `falszywa_przeslanka` (q118, q120: sprostowanie w zdaniu z formułą odmowy).
+- [ ] Łagodniejsza zasada o szczegółach (tylko liczby i kolory); few-shot dla błędnej przesłanki.
 
 ## Ewaluacja
 

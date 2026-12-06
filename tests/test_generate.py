@@ -121,3 +121,16 @@ def test_build_messages_strict_adds_rules_and_known_refusal():
     assert system.startswith(SYSTEM_PROMPT) and "konkretnego szczegółu" in system
     # formuła odmowy z promptu musi być rozpoznawana przez kod
     assert is_refusal("W dokumentach nie ma tej informacji.")
+
+
+def test_prompt_variants_match_config_and_add_one_rule_each():
+    from rag.config import PROMPT_VARIANTS as CONFIG_VARIANTS
+    from rag.generate import PROMPT_VARIANTS, RULE_DETAIL, RULE_PARTIAL, RULE_PREMISE
+
+    assert tuple(PROMPT_VARIANTS) == CONFIG_VARIANTS
+    for name, rule in (
+        ("detail", RULE_DETAIL),
+        ("premise", RULE_PREMISE),
+        ("partial", RULE_PARTIAL),
+    ):
+        assert PROMPT_VARIANTS[name] == SYSTEM_PROMPT + rule

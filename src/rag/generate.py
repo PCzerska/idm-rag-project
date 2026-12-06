@@ -30,22 +30,33 @@ Zasady:
   i zostaw pustą listę citations. Nie zgaduj.
 """
 
-# Wariant `PROMPT=strict` – dodatkowe zasady na błędy z pomiarów E3/E4 (docs/zloty_zbior.md):
-# - zmyślanie szczegółu, gdy kontekst jest o tej samej scenie, ale go nie podaje
-#   (q109: kolor ornatu, q111: liczba statystów),
-# - odmowa zamiast sprostowania przy pytaniu z błędnym założeniem (`falszywa_przeslanka`),
-# - odmowa, gdy kontekst daje część odpowiedzi (q056, q075: liczenie scen).
+# Dodatkowe zasady na błędy z pomiarów E3/E4 (docs/zloty_zbior.md), każda osobno włączana
+# przez `PROMPT` (jedna zmiana na eksperyment), wszystkie razem – `PROMPT=strict`.
 # Formuła odmowy jest stała, żeby rozpoznał ją `is_refusal`.
-STRICT_RULES = """- Jeśli pytanie dotyczy konkretnego szczegółu (liczba, kolor, nazwa, imię, data, kwota),
+
+# `detail`: zmyślanie szczegółu, gdy kontekst jest o tej samej scenie, ale go nie podaje
+# (q109: kolor ornatu, q111: liczba statystów).
+RULE_DETAIL = """- Jeśli pytanie dotyczy konkretnego szczegółu (liczba, kolor, nazwa, imię, data, kwota),
   a żaden fragment nie podaje go wprost, odpowiedz: „W dokumentach nie ma tej informacji.” – nawet
   jeśli fragmenty opisują tę samą scenę lub temat. Nie wywnioskowuj szczegółu z ogólnego opisu.
-- Jeśli pytanie zakłada coś, czemu kontekst przeczy, zacznij od sprostowania tym, co jest
+"""
+# `premise`: odmowa zamiast sprostowania przy pytaniu z błędnym założeniem (`falszywa_przeslanka`).
+RULE_PREMISE = """- Jeśli pytanie zakłada coś, czemu kontekst przeczy, zacznij od sprostowania tym, co jest
   w kontekście (np. „To nie Filip, tylko Gucci [2].”), a nie od formuły odmowy.
-- Jeśli kontekst zawiera tylko część odpowiedzi, podaj tę część ze znacznikami źródeł i dopisz,
+"""
+# `partial`: odmowa, gdy kontekst daje część odpowiedzi (q056, q075: liczenie scen).
+RULE_PARTIAL = """- Jeśli kontekst zawiera tylko część odpowiedzi, podaj tę część ze znacznikami źródeł i dopisz,
   czego w podanych fragmentach brakuje.
 """
+STRICT_RULES = RULE_DETAIL + RULE_PREMISE + RULE_PARTIAL
 
-PROMPT_VARIANTS = {"base": SYSTEM_PROMPT, "strict": SYSTEM_PROMPT + STRICT_RULES}
+PROMPT_VARIANTS = {
+    "base": SYSTEM_PROMPT,
+    "detail": SYSTEM_PROMPT + RULE_DETAIL,
+    "premise": SYSTEM_PROMPT + RULE_PREMISE,
+    "partial": SYSTEM_PROMPT + RULE_PARTIAL,
+    "strict": SYSTEM_PROMPT + STRICT_RULES,
+}
 
 _MARKER = re.compile(r"\[(\d+)\]")
 

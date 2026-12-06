@@ -484,3 +484,48 @@ Wynik tylko w `eval/results/` (nie jest punktem odniesienia).
 Bilans to −7 pp `refusal_ok` za +1 poprawną odmowę. Dalsze próby: osobno każda zasada (jedna
 zmiana na eksperyment), łagodniejsze sformułowanie zasady o szczegółach (np. tylko liczby
 i kolory, bez „nazwa, imię”), sprostowanie przesłanki z przykładem w prompcie (few-shot).
+
+### Każda zasada `strict` osobno
+
+Pomiar 2026-12-06, ta sama konfiguracja (E3: hybrid / `pin`, bez rerankingu, `4b-mlx`, dev),
+`PROMPT=detail|premise|partial` – prompt startera + jedna zasada, tekst identyczny jak w `strict`.
+Retrieval we wszystkich identyczny (recall@5 0.703), 0 `gen_error`. Wyniki w `eval/results/`
+(`…_prompt-<wariant>.json`).
+
+| metryka | `base` (E3) | `detail` | `premise` | `partial` | `strict` |
+|---|---|---|---|---|---|
+| refusal_ok | 0.85 | 0.75 | **0.86** | 0.82 | 0.78 |
+| false_refusal ↓ | **0.16** | 0.29 | **0.16** | 0.20 | 0.25 |
+| correct_refusal | 0.93 | **1.00** | **1.00** | 0.93 | **1.00** |
+| citation_hit | **0.80** | 0.70 | **0.80** | 0.77 | 0.75 |
+| inline_cited | 0.89 | 0.68 | **0.93** | 0.91 | 0.78 |
+| list_f1 | 0.45 | 0.42 | **0.53** | 0.40 | 0.52 |
+| count_ok | **0.15** | 0.10 | 0.10 | 0.05 | 0.05 |
+
+Zmiany `refusal_ok` względem `base` (pytania):
+
+| wariant | lepiej | gorzej |
+|---|---|---|
+| `detail` | q080, q109 | q013, q016, q039, q041, q045, q055, q056, q057, q061, q070, q072, q074, q087, q091 |
+| `premise` | q060, q080, q096, q109 | q026, q039, q041 |
+| `partial` | q080 | q039, q041, q070, q072, q095 |
+
+**Wnioski.**
+
+1. **Za fałszywe odmowy w `strict` odpowiada zasada `detail`** (14 pogorszeń, false_refusal
+   0.16 → 0.29, najmocniej agregacja 0.85 → 0.55). Jedyny zysk – q109 – daje też `premise`.
+   Zasadę w tej formie odrzucamy.
+2. **`premise` to jedyny wariant bez straty**: `refusal_ok` 0.86 (+1 pytanie netto), q109
+   poprawnie odmówione, wyższe `inline_cited` i `list_f1`. Różnica mieści się jednak w szumie –
+   przy `temperature=0` każda zmiana promptu przestawia kilka odpowiedzi w obie strony
+   (q039 i q041 pogarszają się we wszystkich trzech wariantach).
+3. **Kategoria `falszywa_przeslanka` bez zmian (0.2) w każdym wariancie**, ale z innego powodu
+   niż w `base`: przy `premise` model często prostuje przesłankę w tym samym zdaniu, które
+   zaczyna od formuły odmowy (q120: „W kontekście nie ma informacji o zawieszeniu Gucciego…;
+   jest tylko informacja o zawieszeniu Filipa [5]”, podobnie q118). `is_refusal` liczy to jako
+   odmowę – rozstrzyga ocena ręczna (jak q119 w E1).
+4. **`partial` nie pomaga**: forma odpowiedzi w agregacji się zmienia, ale liczby nadal złe,
+   a `list_p` spada (model dopisuje sceny spoza złotego zbioru).
+
+**Decyzja:** domyślnie nadal `base`. Kandydat do dalszych pomiarów: `premise` (np. z rerankingiem
+jako E5 i na teście na końcu); `detail` i `partial` zostają w kodzie tylko do porównań.

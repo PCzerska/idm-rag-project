@@ -19,7 +19,7 @@ CHUNKING_STRATEGIES = ("fixed", "recursive")
 SCENE_FILTER_MODES = ("off", "pin", "only")
 RETRIEVAL_MODES = ("vector", "hybrid")
 RERANK_MODES = ("off", "cross")
-PROMPT_VARIANTS = ("base", "strict")
+PROMPT_VARIANTS = ("base", "detail", "premise", "partial", "strict")  # = generate.PROMPT_VARIANTS
 
 
 def _env(name: str, default: str) -> str:
@@ -71,8 +71,8 @@ class Settings:
     rerank_model: str = "BAAI/bge-reranker-v2-m3-int8"
     # Ilu kandydatów z retrievalu dostaje reranker (wynik i tak przycinamy do top-k).
     rerank_candidates: int = 20
-    # Wariant promptu generacji (rag/generate.py): base (starter) | strict (zasady na zmyślanie
-    # szczegółów, sprostowanie błędnej przesłanki, częściowe odpowiedzi).
+    # Wariant promptu generacji (rag/generate.py): base (starter) | detail | premise | partial
+    # (jedna dodatkowa zasada) | strict (wszystkie trzy).
     prompt: str = "base"
 
     def validate(self) -> None:
