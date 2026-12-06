@@ -17,9 +17,9 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 
 ## Generowanie odpowiedzi
 
-- [ ] **Cytaty pod odpowiedzią** – `best_quote` (`src/rag/generate.py`) dokleja nagłówek sceny
-      i linię `Postacie:` do pierwszego zdania („46 Filip kończy…”). Pomijać je przy wyborze
-      cytatu + test. ([szczegóły](notatki_testy.md#błąd-cytaty-zaczynają-się-od-numeru-strony))
+- [x] **Cytaty pod odpowiedzią** – `best_quote` (`src/rag/generate.py`) doklejał nagłówek sceny
+      i linię `Postacie:` do pierwszego zdania („46 Filip kończy…”). Teraz je pomija (także
+      śródtytuły „POKÓJ--”) + test. ([szczegóły](notatki_testy.md#błąd-cytaty-zaczynają-się-od-numeru-strony))
 - [x] **Prompt `strict`** (`PROMPT=strict`, `generate.STRICT_RULES`) – dodatkowe zasady do promptu
       startera: odmowa, gdy kontekst nie podaje pytanego szczegółu (q109, q111); sprostowanie
       błędnej przesłanki zamiast odmowy; częściowa odpowiedź zamiast odmowy (q056, q075).
@@ -102,9 +102,13 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 - [ ] **Ocena ręczna E3** (`eval/baseline/E3_ocena.csv`) – najpierw q109, q053, q080, q031, q085, q089.
 - [x] Zmyślanie przy `SCENE_FILTER=pin` dla pytań bez odpowiedzi (q109, q111) – rozwiązane
       w E5 (`PROMPT=premise` + rozszerzone `is_refusal`): correct_refusal 1.0 na dev i test.
-- [ ] Indeksy payloadu dla `scena`, `obiekt`, `postacie` (filtrowanie działa bez nich, wolniej).
-- [ ] Filtr `postacie = X` w narzędziu agenta – pytania „we wszystkich scenach”, których top-k
-      nie obsłuży.
+- [x] Metadata filtering: `rag ask --filter pole=wartość` (równość, listy, zakresy – `filters.py`),
+      indeksy payloadu (`store.PAYLOAD_INDEXES`: `scena`, `obiekt`, `postacie`, `pora`, `wn_pl`,
+      `strona`, …) zakładane też przy ingeście do istniejącej kolekcji
+      ([opis](przeplyw_danych.md#filtr-metadanych---filter)).
+- [x] Filtr `postacie = X` w narzędziu agenta (parametr `postac` w `search_docs`).
+- [ ] Pomiar agenta z `postac` na pytaniach „we wszystkich scenach” (agregacja, ciągłość) –
+      `eval` mierzy dziś tylko `ask`; postacie niemówiące (np. Błażejek) nie są w `postacie`.
 - [ ] Sekwencje wielu scen (np. 117 / 117* / 117**): większe k albo dołączanie sąsiednich scen.
 - [x] Query rewriting (`QUERY_REWRITE=rewrite|hyde`, `query_rewrite.py`) – wynik negatywny na E3:
       R@5 0.703 → 0.680 / 0.693, MRR 0.822 → 0.779 / 0.749

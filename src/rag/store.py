@@ -72,18 +72,40 @@ def ensure_collection(client: QdrantClient, name: str, dim: int, recreate: bool 
             )
         if not has_sparse(client, name):
             raise RuntimeError(_NO_SPARSE.format(name=name))
+        ensure_payload_indexes(client, name)
         return
     client.create_collection(
         collection_name=name,
         vectors_config={DENSE: models.VectorParams(size=dim, distance=models.Distance.COSINE)},
         sparse_vectors_config={SPARSE: models.SparseVectorParams(modifier=models.Modifier.IDF)},
     )
-    # Indeksy payloadu przyspieszają filtrowanie po metadanych (metadata filtering).
-    # Tryb lokalny ich nie obsługuje (filtruje bez indeksu), więc tam je pomijamy.
+    ensure_payload_indexes(client, name)
+
+
+# Indeksy payloadu (metadata filtering, rag/filters.py): pola startera i metadane scen.
+PAYLOAD_INDEXES: dict[str, models.PayloadSchemaType] = {
+    "source": models.PayloadSchemaType.KEYWORD,
+    "chunking": models.PayloadSchemaType.KEYWORD,
+    "scena": models.PayloadSchemaType.KEYWORD,
+    "obiekt": models.PayloadSchemaType.KEYWORD,
+    "postacie": models.PayloadSchemaType.KEYWORD,  # lista – indeks obejmuje każdy element
+    "pora": models.PayloadSchemaType.KEYWORD,
+    "wn_pl": models.PayloadSchemaType.KEYWORD,
+    "strona": models.PayloadSchemaType.INTEGER,
+    "page": models.PayloadSchemaType.INTEGER,
+}
+
+
+def ensure_payload_indexes(client: QdrantClient, name: str) -> None:
+    """Zakłada indeksy payloadu (ponowne założenie istniejącego indeksu nic nie zmienia).
+
+    Wołane także dla istniejącej kolekcji, więc zwykły `make ingest` dokłada nowe indeksy bez
+    `--recreate`. Tryb lokalny Qdranta ich nie obsługuje (filtruje bez indeksu) – pomijamy.
+    """
     if client.init_options.get("path") or client.init_options.get("location") == ":memory:":
         return
-    for field_name in ("source", "chunking"):
-        client.create_payload_index(name, field_name, models.PayloadSchemaType.KEYWORD)
+    for field_name, schema in PAYLOAD_INDEXES.items():
+        client.create_payload_index(name, field_name, schema)
 
 
 def upsert_chunks(

@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from rag.config import Settings
+from rag.filters import parse_filters
 from rag.llm import chat_kwargs, llm_client
 from rag.retrieve import retrieve
 
@@ -34,6 +35,11 @@ SEARCH_DOCS_TOOL: dict[str, Any] = {
             "properties": {
                 "query": {"type": "string", "description": "Zapytanie wyszukiwania."},
                 "k": {"type": "integer", "description": "Liczba fragmentów (1-10).", "default": 4},
+                "postac": {
+                    "type": "string",
+                    "description": "Opcjonalnie: tylko sceny z tą postacią (np. FILIP). "
+                    "Przydatne w pytaniach o wszystkie sceny danej postaci.",
+                },
             },
             "required": ["query"],
         },
@@ -41,11 +47,15 @@ SEARCH_DOCS_TOOL: dict[str, Any] = {
 }
 
 
-def search_docs(settings: Settings, query: str, k: int = 4) -> str:
-    """Implementacja narzędzia: retrieval i sformatowanie wyników jako tekst dla modelu."""
-    hits = retrieve(query, settings, k=max(1, min(int(k), 10)))
+def search_docs(settings: Settings, query: str, k: int = 4, postac: str | None = None) -> str:
+    """Implementacja narzędzia: retrieval i sformatowanie wyników jako tekst dla modelu.
+
+    `postac` zawęża wyszukiwanie do scen z tą postacią (filtr po polu `postacie`, `filters.py`).
+    """
+    filters = parse_filters([f"postacie={postac}"]) if postac and postac.strip() else None
+    hits = retrieve(query, settings, k=max(1, min(int(k), 10)), filters=filters)
     if not hits:
-        return "Brak wyników."
+        return f"Brak scen z postacią {postac.upper()}." if filters and postac else "Brak wyników."
     return "\n\n".join(f"Źródło: {h.label()}\n{h.text}" for h in hits)
 
 

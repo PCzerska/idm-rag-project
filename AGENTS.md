@@ -29,7 +29,8 @@ cli.py ──► ingest.py ──► normalize.py ──► chunking.py ──�
    │        │              ├─► scenes.py (SCENE_FILTER) ──► query_parse.py, hybrid.py (RETRIEVAL)
    │        │              │                                  └─► sparse.py (BM25), store.py
    │        │              ├─► rerank.py (RERANK, cross-encoder przez fastembed)
-   │        │              └─► query_rewrite.py (QUERY_REWRITE: rewrite / HyDE) ──► llm.py
+   │        │              ├─► query_rewrite.py (QUERY_REWRITE: rewrite / HyDE) ──► llm.py
+   │        │              └─► filters.py (rag ask --filter, parametr `postac` agenta)
    │        └────────► structured.py ──► llm.py (OpenAI SDK, base_url z .env)
    ├─► agent.py ────► retrieve.py (narzędzie search_docs), llm.py
    ├─► eval.py ─────► retrieve.py, generate.py, store.describe_collection (opis eksperymentu)

@@ -37,9 +37,17 @@ def cmd_ingest(args: argparse.Namespace) -> None:
 
 
 def cmd_ask(args: argparse.Namespace) -> None:
+    from rag.filters import parse_filters
     from rag.generate import answer_question, best_quote
 
-    result = answer_question(args.question, get_settings(), k=args.k, collection=args.collection)
+    filters = parse_filters(args.filter)
+    result = answer_question(
+        args.question, get_settings(), k=args.k, collection=args.collection, filters=filters
+    )
+    if filters and not result.hits:
+        console.print(
+            f"[yellow]Żaden chunk nie spełnia filtra {filters} – sprawdź pole i wartość.[/]"
+        )
     console.print(Markdown(result.answer.answer))
     if result.answered_from_context:
         console.print("\n[bold]Źródła cytowane:[/]")
@@ -49,7 +57,7 @@ def cmd_ask(args: argparse.Namespace) -> None:
             console.print(f"  [{n}] {hit.label()}  [dim](score {hit.score:.3f})[/]")
             console.print(f"      [italic]„{quote}”[/]")
         if not result.has_inline_citations:
-            console.print("[yellow]Uwaga: brak znaczników [n] w tekście odpowiedzi.[/]")
+            console.print("[yellow]Uwaga: brak znaczników \\[n] w tekście odpowiedzi.[/]")
     else:
         console.print(
             "\n[yellow]Model nie zacytował żadnego fragmentu – kontekst nie zawiera odpowiedzi.[/]"
@@ -366,6 +374,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-k", type=int, help="liczba chunków w kontekście (domyślnie TOP_K)")
     p.add_argument("--collection")
     p.add_argument("--show-context", action="store_true", help="pokaż pełny tekst chunków")
+    p.add_argument(
+        "--filter",
+        action="append",
+        metavar="POLE=WARTOŚĆ",
+        help="filtr metadanych (można kilka): scena=54, scena=43,44, postacie=Filip, "
+        "strona=40..60, source=scenariusz",
+    )
     p.set_defaults(func=cmd_ask)
 
     p = sub.add_parser("agent", help="agent z narzędziem search_docs")

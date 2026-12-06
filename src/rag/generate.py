@@ -154,12 +154,19 @@ def _words(text: str) -> set[str]:
     return {w.lower() for w in re.findall(r"\w{4,}", text)}
 
 
+# Linie, które nie są treścią: nagłówek Markdowna, metadane chunka sceny (`screenplay.scene_chunks`:
+# „Scena 12 | WN. KOŚCIÓŁ. DZIEŃ | scenariusz, s. 46”, „Postacie: …”) i śródtytuły scen
+# („WIDOWNIA--”). Kropka w „s. 46” kończyła „zdanie”, więc nagłówek doklejał się do cytatu.
+_NOT_CONTENT = re.compile(r"^\s*(?:#|Scena \S+ \||Postacie:)|--\s*$")
+
+
 def best_quote(text: str, answer: str, max_len: int = 200) -> str:
     """Zdanie z chunka, które ma najwięcej wspólnych słów z odpowiedzią (cytat dociągany w kodzie).
 
-    Pomijamy nagłówki Markdowna i sklejamy linie, bo PDF/MD łamią zdania w środku.
+    Pomijamy nagłówki (Markdown, nagłówek sceny, `Postacie:`) i sklejamy linie, bo PDF/MD łamią
+    zdania w środku.
     """
-    lines = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
+    lines = [ln for ln in text.splitlines() if not _NOT_CONTENT.search(ln)]
     flat = re.sub(r"\s+", " ", " ".join(lines)).strip()
     sentences = [s for s in re.split(r"(?<=[.!?;])\s+", flat) if s]
     if not sentences:
@@ -224,11 +231,15 @@ def build_messages(question: str, hits: list[Hit], variant: str = "base") -> lis
 
 
 def answer_question(
-    question: str, settings: Settings, k: int | None = None, collection: str | None = None
+    question: str,
+    settings: Settings,
+    k: int | None = None,
+    collection: str | None = None,
+    filters: dict[str, Any] | None = None,
 ) -> RagResult:
-    """Retrieval top-k + generacja odpowiedzi ze structured output."""
+    """Retrieval top-k (opcjonalnie z filtrem metadanych, `filters.py`) + generacja odpowiedzi."""
     t0 = time.perf_counter()
-    hits = retrieve(question, settings, k=k, collection=collection)
+    hits = retrieve(question, settings, k=k, collection=collection, filters=filters)
     t1 = time.perf_counter()
     answer, mode = complete_structured(
         llm_client(settings), settings, build_messages(question, hits, settings.prompt), Answer

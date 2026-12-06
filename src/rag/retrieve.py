@@ -4,8 +4,8 @@ Kroki: opcjonalnie przepisanie pytania przez LLM (`QUERY_REWRITE`, `query_rewrit
 embedding pytania → wyszukiwanie w Qdrancie (dense albo hybrid, `RETRIEVAL`; filtr scen,
 `SCENE_FILTER`) → opcjonalnie reranking cross-encoderem (`RERANK`, `rerank.py`).
 
-Tu są też miejsca do rozbudowy (TODO) – kolejne techniki poprawy retrievalu omawiane na kursie.
-Każde TODO jest opisane: co zrobić, gdzie, jak sprawdzić efekt (`make eval`).
+Na końcu pliku – gdzie są techniki z TODO startera (metadata filtering, hybrid search,
+reranking, query rewriting); `filters` to warunki na metadane (`rag ask --filter`, `filters.py`).
 """
 
 from __future__ import annotations
@@ -13,10 +13,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from qdrant_client import models
-
 from rag.config import Settings
 from rag.embeddings import embed_documents, embed_query
+from rag.filters import build_filter
 from rag.query_rewrite import search_query
 from rag.rerank import rerank
 from rag.scenes import pinned_scene_ids, search_with_scenes
@@ -104,32 +103,14 @@ def _check_embed_model(hits: list[Hit], settings: Settings) -> None:
         )
 
 
-# =============================================================================== TODO
-# Poniższe funkcje są szkieletami do samodzielnej implementacji. Po każdej zmianie
-# uruchom `make eval` i porównaj recall@k / MRR z wersją bazową (eval/results/).
+# ============================================================ TODO ze startera (zrobione)
+# Techniki z szkieletu startera są w osobnych modułach, włączane ustawieniami. Po każdej zmianie
+# uruchom `make eval` i porównaj recall@k / MRR z wersją bazową (eval/baseline/).
 
 
-def build_filter(filters: dict[str, Any] | None) -> models.Filter | None:
-    """Zamienia słownik `{pole: wartość}` na filtr Qdranta (metadata filtering).
-
-    Zaimplementowany jest tylko najprostszy przypadek: równość dla pól tekstowych.
-
-    TODO(metadata-filtering):
-    - listy wartości → `models.MatchAny(any=[...])`;
-    - zakresy (np. strony, daty) → `models.FieldCondition(key=..., range=models.Range(gte=...))`;
-    - flaga `--filter pole=wartość` w `cli.py` (komenda `ask`) przekazywana do `retrieve()`;
-    - indeks payloadu dla nowych pól w `store.ensure_collection` (szybsze filtrowanie).
-    Jak sprawdzić: `make ask Q="..." ARGS="--filter source=rag_wprowadzenie.md"` – wszystkie
-    źródła w odpowiedzi muszą pochodzić z wybranego pliku.
-    """
-    if not filters:
-        return None
-    return models.Filter(
-        must=[
-            models.FieldCondition(key=key, match=models.MatchValue(value=value))
-            for key, value in filters.items()
-        ]
-    )
+# Metadata filtering (`TODO(metadata-filtering)` ze startera) jest zrobiony: `build_filter`
+# (równość, listy `MatchAny`, zakresy `Range`) i parsowanie `--filter` w `filters.py`, indeksy
+# payloadu w `store.PAYLOAD_INDEXES`, filtr po numerze sceny z pytania w `scenes.py`.
 
 
 # Hybrid search (dense + BM25, fuzja RRF) jest zrobiony: `RETRIEVAL=hybrid`, kod w `hybrid.py`,

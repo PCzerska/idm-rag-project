@@ -245,6 +245,38 @@ Numery scen z pytania wyciąga `query_parse.extract_scenes` („scena 63”, „
 spoza indeksu – filtr scen nie działa (jak `off`). Filtr scen i `--filter` łączą się ze sobą
 i działają w obu trybach `RETRIEVAL`.
 
+### Filtr metadanych (`--filter`)
+
+Niezależnie od ustawień w `.env` można zawęzić wyszukiwanie do chunków o podanych metadanych
+(`filters.py`; filtr działa w Qdrancie PRZED rankingiem, łączy się z `SCENE_FILTER`, `RETRIEVAL`,
+`RERANK` i `QUERY_REWRITE`):
+
+```bash
+uv run rag ask "Co robi Filip w nocy?" --filter postacie=Filip --filter pora=noc
+uv run rag ask "Kto jest w scenach?" --filter scena=43,44,45,46
+uv run rag ask "..." --filter strona=40..60       # zakres, też strona=..20 / strona=100..
+make ask Q="..." ARGS="--filter wn_pl=PL"
+```
+
+| zapis | warunek Qdranta | przykład |
+|---|---|---|
+| `pole=wartość` | `MatchValue` (dla list – dowolny element) | `postacie=FILIP`, `scena=13A` |
+| `pole=a,b` | `MatchAny` | `scena=43,44` |
+| `pole=od..do` | `Range` (włącznie) – tylko pola liczbowe | `strona=40..60` |
+
+- Kilka `--filter` = wszystkie warunki naraz (AND).
+- `postacie`, `obiekt`, `pora`, `wn_pl` są w scenariuszu WIELKIMI LITERAMI – wartość zamieniamy
+  na wielkie litery (`postacie=Filip` działa). Dopasowanie jest dokładne: `obiekt=KOŚCIÓŁ` nie
+  znajdzie „KOŚCIÓŁ. ZAKRYSTIA”.
+- Liczbami są tylko `strona`, `strona_do`, `page`; `scena` to tekst („13A”, „117*”).
+- `postacie` to postacie mówiące (z kwestii) – postać bez dialogu (np. Błażejek) filtrem jej
+  nie znajdziemy ([TODO](TODO.md)).
+- Agent ma ten sam filtr jako parametr `postac` narzędzia `search_docs` – model może zawęzić
+  wyszukiwanie do scen danej postaci.
+- Indeksy payloadu (`store.PAYLOAD_INDEXES`) przyspieszają filtrowanie; `ensure_collection`
+  zakłada brakujące także w istniejącej kolekcji, więc wystarczy zwykły `make ingest`
+  (bez `--recreate`). W trybie lokalnym (`:memory:`, testy) Qdrant filtruje bez indeksów.
+
 ### Reranking (`RERANK`)
 
 Trzeci, niezależny krok (`rerank.py`), domyślnie wyłączony:

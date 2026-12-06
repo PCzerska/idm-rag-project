@@ -123,6 +123,27 @@ def test_best_quote_joins_broken_lines_and_skips_headings():
     )
 
 
+SCENE_CHUNK = (
+    "Scena 46 | WN. MIESZKANIE FILIPA. NOC | scenariusz, s. 102-103\n"
+    "Postacie: PROBOSZCZ, MATKA FILIPA, FILIP\n"
+    "POKÓJ--\n"
+    "Filip kończy odbieranie pliku. Matka stoi w drzwiach.\n"
+    "MATKA FILIPA: Co ty tam robisz?"
+)
+
+
+@pytest.mark.parametrize(
+    "answer, quote",
+    [
+        ("Filip kończy odbieranie pliku [1].", "Filip kończy odbieranie pliku."),
+        # słowa z nagłówka i listy postaci nie wciągają ich do cytatu
+        ("W scenie 46 Matka Filipa stoi w drzwiach [1].", "Matka stoi w drzwiach."),
+    ],
+)
+def test_best_quote_skips_scene_header_and_cast(answer, quote):
+    assert best_quote(SCENE_CHUNK, answer) == quote
+
+
 def test_build_messages_base_prompt_is_starter_prompt():
     msgs = build_messages("Pytanie?", [Hit(text="tekst", score=1.0, metadata={"source": "a"})])
     assert msgs[0]["content"] == SYSTEM_PROMPT  # E1–E4 liczone na tym prompcie
