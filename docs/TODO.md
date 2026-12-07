@@ -2,7 +2,8 @@
 
 Lista zadań rozwojowych systemu. Uzasadnienia i wyniki: [notatki_dane.md](notatki_dane.md),
 [notatki_testy.md](notatki_testy.md), opis przepływu danych: [przeplyw_danych.md](przeplyw_danych.md),
-ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_zbior.md) (zbiór i wyniki).
+ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_zbior.md) (zbiór i wyniki),
+[zestawienie.md](zestawienie.md) (wszystkie pomiary i wkład składników).
 
 ## Stan obecny
 
@@ -21,7 +22,7 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 - `ask` (odpowiedź z cytowaniami, `--filter`) i `agent` (narzędzie `search_docs` z parametrem
   `postac`) działają na tej kolekcji.
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` + 40 `test` (zamrożony);
-  pomiary referencyjne E1, E2, E1mlx, E3, E4, E5 (+ `E5_test` na zbiorze test) w `eval/baseline/` – [omówienie](zloty_zbior.md).
+  pomiary referencyjne E1, E2, E1mlx, E3, E4, E5 (+ `E1_test`, `E5_test` na zbiorze test) w `eval/baseline/` – [omówienie](zloty_zbior.md).
 
 ## Generowanie odpowiedzi
 
@@ -40,10 +41,13 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
       list_f1 0.65 → 0.72 ([omówienie](zloty_zbior.md#wyniki-e5-hybrid--pin--reranking--promptpremise-z-generacją)).
 - [x] Pomiar końcowy E5 na `test` (`eval/baseline/E5_test.*`): R@5 0.807, refusal_ok 0.825,
       false_refusal 0.194 ([omówienie](zloty_zbior.md#pomiar-końcowy-e5-na-zbiorze-test)).
-- [ ] **Pomiar odniesienia E1 na zbiorze test** – zasady zbioru testowego
-      ([ewaluacja.md](ewaluacja.md#zbiór-testowy--zasady)) wymagają pomiaru końcowej konfiguracji
-      **i** E1 (konfiguracja startera na `4b-mlx`, jak E1mlx) na tym samym zbiorze:
-      `make eval ARGS="--generate --split test"` z domyślnym `.env` (vector, off, off, base).
+- [x] **Pomiar odniesienia E1 na zbiorze test** (`eval/baseline/E1_test.*`): R@5 0.694,
+      refusal_ok 0.825 – E5 poprawia retrieval (+0.11), odmowy bez zmian
+      ([omówienie](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test)).
+- [x] **Zestawienie pomiarów** ([zestawienie.md](zestawienie.md)): E5 bez jednego składnika
+      (`premise`, reranking, hybrid, `pin`), reranking na samym vector, query rewriting
+      z rerankingiem; wpływ na kategorie, koszt czasowy, dev ↔ test.
+- [ ] Ocena ręczna `E1_test_ocena.csv` (porównanie odmów E1 ↔ E5 na teście).
 - [ ] Ocena ręczna E5 i `E5_test_ocena.csv`, zwłaszcza sprostowań w `falszywa_przeslanka` (q118, q120: sprostowanie
       w zdaniu z formułą odmowy).
 - [x] `is_refusal` rozpoznaje „nie ma podanej liczby…”, „tekst nie precyzuje…” (q109, q111

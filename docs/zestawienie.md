@@ -1,0 +1,254 @@
+# Zestawienie pomiarów: jak poszczególne techniki wpływają na wyniki
+
+Wszystkie pomiary systemu „Ministranci” w jednym miejscu: tabela wersji, wkład każdego składnika
+(z nim i bez niego, przy tych samych pozostałych ustawieniach), wpływ na kategorie pytań, koszt
+czasowy i porównanie dev ↔ test. Szczegółowe omówienia pojedynczych pomiarów (przykłady pytań,
+przyczyny błędów): [zloty_zbior.md](zloty_zbior.md). Jak mierzymy i co znaczą metryki:
+[ewaluacja.md](ewaluacja.md).
+
+## Warunki porównania
+
+- **Zbiór**: 120 pytań `dev` (q001–q120); zbiór `test` (40 pytań) tylko dla E1 i E5 –
+  [Dev a test](#dev-a-test-e1-i-e5-na-zbiorze-test).
+- **Stałe**: kolekcja `scenariusz_sceny` (140 scen, 1 scena = 1 chunk), embeddingi
+  `qwen3-embedding:0.6b`, top-k = 5, LLM `qwen3.5:4b-mlx` (temperatura 0, bez thinkingu),
+  reranker `BAAI/bge-reranker-v2-m3-int8` na 20 kandydatach.
+- **Heurystyki odpowiedzi** (`is_refusal` itd.) – wszystkie pomiary z generacją przeliczone
+  `rag rescore` według obecnej reguły (2026-12-07); żaden wynik się nie zmienił.
+- **Szum**: 1 pytanie = 0.8 p.p. w metrykach ogółem, w kategorii 3–20 p.p. (kategorie mają
+  5–30 pytań: `falszywa_przeslanka` i `spoza_zakresu` po 5, `kilka_zrodel` 30).
+  Różnice ogółem poniżej ~0.02 traktujemy jako brak efektu.
+- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E5, `E1_test`, `E5_test`), pozostałe
+  w `eval/results/` (poza gitem) – znacznik czasu w kolumnie „pomiar”. Pomiary z `-dirty`
+  w `git_commit` są eksploracyjne (kod niezacommitowany w chwili pomiaru).
+- Porównanie dowolnych plików obok siebie: `uv run python scripts/summ.py <pliki>`.
+
+## 1. Retrieval (bez generacji)
+
+| # | pomiar | retrieval | filtr scen | rerank | query rewrite | R@1 | R@3 | R@5 | MRR |
+|---|---|---|---|---|---|---|---|---|---|
+| R1 | E1mlx / `20261205-185017` | vector | off | off | off | 0.340 | 0.536 | 0.569 | 0.683 |
+| R2 | `20261205-185026` | vector | pin | off | off | 0.381 | 0.571 | 0.607 | 0.726 |
+| R3 | `20261205-185034` | vector | only | off | off | 0.381 | 0.571 | 0.607 | 0.726 |
+| R4 | `20261205-185041` | hybrid | off | off | off | 0.444 | 0.597 | 0.675 | 0.789 |
+| R5 | E3 / `20261205-184850` | hybrid | pin | off | off | 0.466 | 0.623 | 0.703 | 0.822 |
+| R6 | `20261205-185057` | hybrid | only | off | off | 0.471 | 0.625 | 0.703 | 0.828 |
+| R7 | `20261206-222526` | vector | off | cross | off | 0.473 | 0.657 | 0.699 | 0.858 |
+| R8 | `20261207-042856` | vector | pin | cross | off | 0.485 | 0.674 | 0.718 | 0.877 |
+| R9 | `20261207-021157` | hybrid | off | cross | off | 0.510 | 0.707 | 0.777 | 0.902 |
+| R10 | **E4 / E5** / `20261206-010936` | hybrid | pin | cross | off | **0.513** | **0.715** | **0.787** | 0.911 |
+| R11 | `20261206-012303` | hybrid | pin | cross (jina) | off | 0.464 | 0.673 | 0.772 | 0.862 |
+| R12 | `20261206-203027` | hybrid | pin | off | rewrite | 0.412 | 0.588 | 0.680 | 0.779 |
+| R13 | `20261206-203916` | hybrid | pin | off | hyde | 0.394 | 0.578 | 0.693 | 0.749 |
+| R14 | `20261206-232711` | hybrid | pin | cross | rewrite | 0.501 | 0.702 | 0.770 | 0.892 |
+| R15 | `20261207-001408` | hybrid | pin | cross | hyde | 0.503 | 0.712 | 0.781 | **0.913** |
+
+R11 – reranker `jinaai/jina-reranker-v2-base-multilingual` zamiast bge (porównanie:
+[Reranking](zloty_zbior.md#reranking-sam-retrieval)).
+
+### Wkład składników retrievalu
+
+Ta sama zmiana zmierzona w różnych konfiguracjach (Δ R@5 / Δ MRR):
+
+| składnik | bez rerankingu | z rerankingiem | wniosek |
+|---|---|---|---|
+| **hybrid** (BM25 + RRF) zamiast vector | +0.106 / +0.063 (R1→R4)<br>+0.096 / +0.096 (R2→R5) | +0.078 / +0.044 (R7→R9)<br>+0.069 / +0.034 (R8→R10) | największy pojedynczy zysk; reranker go nie zastępuje – nie dostanie sceny, której nie ma wśród 20 kandydatów |
+| **filtr scen `pin`** | +0.038 / +0.043 (R1→R2)<br>+0.028 / +0.033 (R4→R5) | +0.019 / +0.019 (R7→R8)<br>+0.010 / +0.009 (R9→R10) | pomaga tylko pytaniom z numerem sceny (głównie `fakt_jedna_scena`); po rerankingu prawie bez znaczenia (1 pytanie, q034) |
+| `only` zamiast `pin` | 0 / 0 (R2→R3)<br>0 / +0.006 (R5→R6) | – | ten sam efekt co `pin`; `pin` zostaje, bo nie odcina reszty sceny dla pytań o kilka scen |
+| **reranking** (cross-encoder) | – | +0.130 / +0.175 (R1→R7)<br>+0.084 / +0.089 (R5→R10) | drugi co do wielkości zysk, głównie MRR i R@1 (trafna scena na 1. miejscu) |
+| query rewriting `rewrite` | −0.023 / −0.043 (R5→R12) | −0.017 / −0.019 (R10→R14) | szkodzi; reranker (ocenia oryginalne pytanie) zmniejsza stratę |
+| query rewriting `hyde` | −0.010 / −0.073 (R5→R13) | −0.006 / +0.002 (R10→R15) | bez rerankingu szkodzi, z rerankingiem bez efektu (szum) |
+
+**Wnioski.**
+
+1. Zyski z hybrid i rerankingu **sumują się tylko częściowo**: każdy z osobna daje +0.10–0.13
+   R@5 nad vector, razem +0.22. Hybrid poprawia **pulę kandydatów** (BM25 łapie słowa
+   kluczowe: przedmioty, imiona, „BAZA”), reranking – **kolejność** w puli.
+2. **Filtr scen jest prawie zbędny po rerankingu**: cross-encoder i tak stawia na 1. miejscu scenę
+   o numerze z pytania. Zostaje w konfiguracji, bo jest darmowy (bez wywołań modelu) i nie szkodzi.
+3. **Query rewriting nie pomaga w żadnej konfiguracji** – pytania w złotym zbiorze są dość
+   precyzyjne, a przepisanie częściej gubi słowa kluczowe niż je dodaje
+   ([omówienie](zloty_zbior.md#query-rewriting-query_rewrite--wynik-negatywny)). Z rerankingiem
+   HyDE jest neutralne: lepiej w `kilka_zrodel` (0.735 → 0.756), gorzej w `falszywa_przeslanka`
+   (0.80 → 0.70 – zmyślony fragment przejmuje fałszywe założenie pytania); +1 wywołanie LLM na
+   pytanie.
+
+## 2. Generacja (pełny pipeline)
+
+| # | pomiar | retrieval | filtr | rerank | prompt | R@5 | refusal_ok | false_refusal ↓ | correct_refusal | citation_hit | list_f1 | count_ok |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| G1 | E1mlx | vector | off | off | base | 0.569 | 0.792 | 0.238 | 1.00 | 0.676 | 0.486 | 0.10 |
+| G2 | E3 | hybrid | pin | off | base | 0.703 | 0.850 | 0.162 | 0.93 | 0.800 | 0.451 | 0.15 |
+| G3 | `20261206-134504` | hybrid | pin | off | strict | 0.703 | 0.783 | 0.248 | 1.00 | 0.752 | 0.521 | 0.05 |
+| G4 | `20261206-141412` | hybrid | pin | off | detail | 0.703 | 0.750 | 0.286 | 1.00 | 0.695 | 0.415 | 0.10 |
+| G5 | `20261206-143458` | hybrid | pin | off | premise | 0.703 | 0.858 | 0.162 | 1.00 | 0.800 | 0.525 | 0.10 |
+| G6 | `20261206-145820` | hybrid | pin | off | partial | 0.703 | 0.817 | 0.200 | 0.93 | 0.771 | 0.401 | 0.05 |
+| G7 | E4 | hybrid | pin | cross | base | 0.787 | 0.883 | 0.114 | 0.87 | 0.819 | 0.654 | 0.10 |
+| G8 | `20261207-042856` | vector | pin | cross | premise | 0.718 | 0.883 | 0.114 | 0.87 | 0.848 | 0.553 | 0.05 |
+| G9 | `20261207-021157` | hybrid | off | cross | premise | 0.777 | 0.908 | 0.105 | 1.00 | 0.848 | **0.722** | 0.10 |
+| G10 | **E5** | hybrid | pin | cross | premise | **0.787** | **0.917** | **0.095** | **1.00** | **0.848** | **0.722** | 0.10 |
+
+Dodatkowo, sprzed przejścia na `-mlx` (te same 120 pytań, inne tagi modelu – nie porównujemy
+wprost z G1–G10): E1 `qwen3.5:4b` refusal_ok 0.817, citation_hit 0.686, list_f1 0.499, 11.7 s;
+E2 `qwen3.5:9b` refusal_ok 0.800, citation_hit 0.762, list_f1 0.389, 50.1 s
+([omówienie](zloty_zbior.md#wyniki-e2-qwen359b)).
+
+### Wkład składników: E5 bez jednego składnika
+
+Od E5 odejmujemy po jednym składniku, reszta bez zmian (Δ = wynik bez składnika − E5):
+
+| bez składnika | pomiar | Δ R@5 | Δ refusal_ok | Δ false_refusal | Δ correct_refusal | Δ citation_hit | Δ list_f1 | pytania gorzej / lepiej (refusal_ok) |
+|---|---|---|---|---|---|---|---|---|
+| prompt `premise` (→ `base`) | G7 = E4 | 0 | −0.034 | +0.019 | −0.13 | −0.029 | −0.068 | 5 / 1 |
+| reranking | G5 | −0.084 | −0.059 | +0.067 | 0 | −0.048 | −0.197 | 7 / 0 |
+| hybrid (→ vector) | G8 | −0.069 | −0.034 | +0.019 | −0.13 | 0 | −0.169 | 5 / 1 |
+| filtr scen `pin` | G9 | −0.010 | −0.009 | +0.010 | 0 | 0 | 0 | 1 / 0 |
+
+**Wnioski.**
+
+1. **Reranking ma największy wpływ na odpowiedzi**: lepsza kolejność kontekstu to mniej
+   fałszywych odmów (0.162 → 0.095) i dużo pełniejsze listy (`list_f1` +0.20). Trafna scena na
+   1. miejscu kontekstu zamiast na 4.–5. wystarcza, żeby model 4b odpowiedział zamiast odmówić.
+2. **Hybrid** jest drugi: bez niego spada recall, a przez to `list_f1` (−0.17 – pytania o kilka
+   scen i ciągłość przedmiotu). Ciekawe: bez hybrid wracają też **zmyślenia w pytaniach bez
+   odpowiedzi** (correct_refusal 1.00 → 0.87: q109, q115) – gorszy kontekst zawiera sceny
+   „prawie pasujące”, z których model składa odpowiedź (q115: „nie jest podana nazwa utworu”
+   – formuła, której `is_refusal` nie rozpoznaje).
+3. **Prompt `premise`** nie zmienia retrievalu, ale naprawia 5 pytań: dwa bez odpowiedzi (q109,
+   q111 – brak zmyśleń), trzy z błędną/potoczną przesłanką (q025, q056, q075).
+4. **Filtr scen** – efekt w granicach szumu (1 pytanie, q034 – pytanie o konkretną scenę).
+5. **Warianty promptu** (G2–G6, bez rerankingu): tylko `premise` nie pogarsza żadnej metryki;
+   `strict` i `detail` zwiększają fałszywe odmowy (0.16 → 0.25 / 0.29) – zasada „nie podawaj
+   szczegółów, których nie ma w kontekście” sprawia, że model odmawia przy niepełnym kontekście.
+   `partial` (odpowiadaj częściowo) – mniej trafnych cytatów i krótsze listy.
+6. **Ścieżka E1mlx → E5** (G1 → G10): R@5 +0.22, refusal_ok +0.13, false_refusal −0.14
+   (0.238 → 0.095), citation_hit +0.17, list_f1 +0.24. `count_ok` (dokładna liczba w pytaniach
+   „ile…”) stoi w miejscu (0.05–0.15) – ograniczenie top-k = 5 przy pytaniach o 6–15 scen, nie
+   do naprawienia lepszym rankingiem.
+
+## 3. Wpływ na kategorie pytań
+
+### Retrieval: recall@5 per kategoria (dev)
+
+| kategoria (pytań) | vector | vector + pin | hybrid | hybrid + pin (E3) | vector + rerank | vector + pin + rerank | hybrid + rerank | **E4/E5** |
+|---|---|---|---|---|---|---|---|---|
+| `fakt_jedna_scena` (20) | 0.80 | 0.90 | 0.85 | 0.95 | 0.90 | 0.95 | 1.00 | **1.00** |
+| `potoczne_parafrazy` (10) | 0.90 | 0.90 | 0.95 | 0.95 | 1.00 | 1.00 | 1.00 | **1.00** |
+| `kilka_zrodel` (30) | 0.566 | 0.633 | 0.642 | 0.676 | 0.699 | 0.733 | 0.702 | **0.735** |
+| `ciaglosc_przedmiotu` (20) | 0.415 | 0.415 | 0.574 | 0.574 | 0.626 | 0.626 | 0.719 | **0.719** |
+| `agregacja_liczenie` (20) | 0.299 | 0.299 | 0.465 | 0.465 | 0.454 | 0.454 | 0.608 | **0.608** |
+| `falszywa_przeslanka` (5) | 0.70 | 0.70 | **0.867** | **0.867** | 0.567 | 0.567 | 0.80 | 0.80 |
+
+(`brak_w_dokumentach` i `spoza_zakresu` nie mają oczekiwanych scen – bez recall.)
+
+- **`pin`** działa tylko w `fakt_jedna_scena` i `kilka_zrodel` (pytania z numerem sceny).
+- **Hybrid** najbardziej pomaga pytaniom o **przedmioty i agregacji** (`ciaglosc_przedmiotu`
+  +0.16, `agregacja_liczenie` +0.17): to pytania z konkretnym słowem („ornat”, „radiowóz”,
+  „BAZA”), które BM25 znajduje dosłownie, a embedding całej sceny rozmywa.
+- **Reranking** pomaga wszędzie poza **fałszywą przesłanką**, gdzie bez hybrid szkodzi
+  (0.70 → 0.57; tylko 5 pytań, więc to ~1 scena): cross-encoder ocenia zgodność z pytaniem,
+  a pytanie z błędnym założeniem promuje sceny pasujące do błędnej wersji. Z hybrid wynik
+  wraca do 0.80.
+
+### Generacja: refusal_ok i list_f1 per kategoria (dev)
+
+| kategoria | E1mlx | E3 | E3 + `premise` | E4 | **E5** | E5 bez `pin` | E5 bez hybrid |
+|---|---|---|---|---|---|---|---|
+| `fakt_jedna_scena` | 0.90 | 0.95 | 0.95 | 1.00 | **1.00** | 1.00 | 0.95 |
+| `potoczne_parafrazy` | 0.90 | 1.00 | 0.90 | 0.90 | **1.00** | 1.00 | 1.00 |
+| `kilka_zrodel` | 0.70 | 0.77 | 0.73 | 0.87 | 0.83 | 0.80 | 0.87 |
+| `ciaglosc_przedmiotu` | 0.95 | 0.90 | 0.95 | 1.00 | **1.00** | 1.00 | 1.00 |
+| `agregacja_liczenie` | 0.65 | 0.85 | 0.90 | 0.85 | **0.95** | 0.95 | 0.85 |
+| `falszywa_przeslanka` | 0.00 | 0.20 | 0.20 | 0.20 | 0.20 | 0.20 | 0.20 |
+| `brak_w_dokumentach` | 1.00 | 0.90 | 1.00 | 0.80 | **1.00** | 1.00 | 0.80 |
+| `spoza_zakresu` | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| list_f1 `ciaglosc_przedmiotu` | 0.42 | 0.44 | 0.56 | 0.65 | **0.73** | 0.73 | 0.53 |
+| list_f1 `kilka_zrodel` | 0.60 | 0.46 | 0.46 | 0.67 | **0.71** | 0.71 | 0.60 |
+
+- **`falszywa_przeslanka` nie drgnęła** (0.20 = 1 z 5 pytań we wszystkich konfiguracjach od
+  E3): pytania mają odpowiedź (sprostowanie), a model zaczyna od formuły odmowy („W kontekście
+  nie ma informacji o aresztowaniu…”) i dopiero dalej prostuje – `is_refusal` liczy to jako
+  fałszywą odmowę. Część tych odpowiedzi jest merytorycznie dobra (q118, q120), więc to problem
+  zarówno formy odpowiedzi (few-shot na sprostowanie – [TODO](TODO.md)), jak i heurystyki
+  (do potwierdzenia oceną ręczną).
+- **`brak_w_dokumentach`**: sam reranking (E4) pogorszył odmowy (0.90 → 0.80) – trafniejszy,
+  ale „bliski” kontekst kusi model do odpowiedzi; `premise` to naprawia (1.00). Bez hybrid
+  problem wraca nawet z `premise`.
+- **Listy** (`list_f1`) rosną z każdym ulepszeniem retrievalu – model wymienia tylko to, co
+  widzi w top-5.
+
+## 4. Koszt czasowy
+
+Średni czas na pytanie z generacją (MacBook, Ollama na GPU, reranker na CPU):
+
+| konfiguracja | s/pytanie | narzut |
+|---|---|---|
+| E1mlx (vector, base) | 8.4 | – |
+| E3 (hybrid + pin) | 8.7 | +0.3 s – BM25 liczy Qdrant w tym samym zapytaniu |
+| E3 + `premise` | 10.2 | +1.5 s – dłuższy prompt i dłuższe odpowiedzi |
+| E4 (+ reranking) | 27.5 | **+19 s – cross-encoder na 20 kandydatach, CPU** |
+| E5 (+ `premise`) | 29.6 | +2 s |
+| query rewriting | – | +~2 s (`rewrite`) / ~5 s (`hyde`) na pytanie, +1 wywołanie LLM |
+| E2 (`9b` zamiast `4b`) | 50.1 | 4× wolniej niż E1 |
+
+Pomiary „E5 bez `pin`” (35.1 s) i „E5 bez hybrid” (39.2 s) szły w nocy przy prawie pełnym
+swapie (19.7 z 20 GB) – ich czasy są zawyżone i nie nadają się do porównań; metryki jakości
+nie zależą od czasu.
+
+**Wniosek:** prawie cały koszt E5 to reranking (~2/3 czasu pytania). Hybrid i filtr scen są
+praktycznie darmowe. Dlatego domyślne `.env.example` zostaje bez rerankingu (starter ma działać
+szybko na słabszych laptopach), a E5 włącza się czterema zmiennymi w `.env`.
+
+## 5. Dev a test: E1 i E5 na zbiorze test
+
+Zgodnie z [zasadami zbioru testowego](ewaluacja.md#zbiór-testowy--zasady) zbiór `test`
+(40 pytań, q121–q160) uruchomiono tylko dla konfiguracji końcowej (E5) i odniesienia (E1 na
+`qwen3.5:4b-mlx`, domyślny `.env`). Pliki: `eval/baseline/E1_test.*`, `eval/baseline/E5_test.*`.
+
+| metryka | E1mlx dev | E5 dev | Δ dev | E1 test | E5 test | Δ test |
+|---|---|---|---|---|---|---|
+| recall@1 | 0.340 | 0.513 | +0.17 | 0.396 | 0.509 | +0.11 |
+| recall@5 | 0.569 | 0.787 | +0.22 | 0.694 | 0.807 | +0.11 |
+| MRR | 0.683 | 0.911 | +0.23 | 0.746 | 0.882 | +0.14 |
+| refusal_ok | 0.792 | 0.917 | +0.13 | 0.825 | 0.825 | **0** |
+| false_refusal ↓ | 0.238 | 0.095 | −0.14 | 0.194 | 0.194 | **0** |
+| correct_refusal | 1.00 | 1.00 | 0 | 1.00 | 1.00 | 0 |
+| citation_hit | 0.676 | 0.848 | +0.17 | 0.722 | 0.778 | +0.06 |
+| list_f1 | 0.486 | 0.722 | +0.24 | 0.316 | 0.562 | +0.25 |
+| s/pytanie | 8.4 | 29.6 | | 9.6 | 24.3 | |
+
+Na teście E5 jest lepsze w 10 pytaniach, gorsze w 2 (recall@5); refusal_ok: 3 lepiej
+(q142, q148, q154), 3 gorzej (q125, q128, q136).
+
+**Wnioski.**
+
+1. **Poprawa retrievalu się uogólnia**, choć jest mniejsza niż na dev (R@5 +0.11 zamiast +0.22).
+   Pytania testowe są dla E1 łatwiejsze (R@5 0.69 zamiast 0.57) przy podobnych proporcjach
+   kategorii, więc E5 ma mniej do poprawienia. Na teście najwięcej zyskują `agregacja_liczenie`
+   (R@5 0.43 → 0.67) i `ciaglosc_przedmiotu` (0.64 → 0.79) – te same kategorie co na dev.
+2. **Poprawa odmów się nie uogólnia**: refusal_ok i false_refusal są na teście identyczne dla
+   E1 i E5. E5 naprawia 3 pytania (lepszy kontekst), ale psuje 3 inne – odmowy „nie ma
+   informacji, dlaczego…” mimo trafnych scen. Zysk z dev (+0.13) wynikał w dużej części
+   z dobierania promptu `premise` i reguły `is_refusal` na pytaniach dev (dopasowanie do dev).
+3. **Listy i cytowania** poprawiają się na teście podobnie jak na dev (`list_f1` +0.25,
+   citation_hit +0.06), bo zależą głównie od retrievalu.
+4. Mała próba: 1 pytanie testowe = 2.5 p.p., kategorie po 1–10 pytań – różnice w kategoriach
+   testu traktujemy jako orientacyjne.
+
+## Podsumowanie
+
+| składnik | wpływ na retrieval | wpływ na odpowiedzi | koszt | decyzja |
+|---|---|---|---|---|
+| hybrid (BM25 + RRF) | **duży** (+0.07–0.11 R@5) | listy, mniej zmyśleń | ~0 | w E5 |
+| reranking (cross-encoder) | **duży** (+0.08–0.13 R@5, +0.09–0.18 MRR) | **największy** (false_refusal, listy) | +19 s/pytanie | w E5 |
+| filtr scen `pin` | mały, po rerankingu ~0 | ~0 | 0 | w E5 (nie szkodzi) |
+| prompt `premise` | – | średni (odmowy, błędna przesłanka) na dev, ~0 na teście | +2 s | w E5 |
+| prompty `strict`, `detail`, `partial` | – | ujemny (fałszywe odmowy) | – | odrzucone |
+| query rewriting `rewrite` / `hyde` | ujemny / zerowy | – | +1 wywołanie LLM | odrzucone |
+| większy LLM (`9b`) | – | cytowania lepsze, listy gorsze | 4× wolniej | odrzucone |
+
+Najwięcej dał **retrieval** (hybrid + reranking): jego poprawa przekłada się na odpowiedzi
+i utrzymuje się na zbiorze testowym. Zmiany po stronie generacji (prompt) dały mniej
+i na teście się nie potwierdziły. Największe otwarte problemy: pytania z fałszywą przesłanką
+(refusal_ok 0.20) i liczenie scen (`count_ok` ≤ 0.15) – ograniczenie top-k i małego modelu,
+a nie rankingu ([TODO](TODO.md)).

@@ -75,7 +75,8 @@ Pole `zbior` (w `pytania.jsonl`: `split`) mówi, do czego służy pytanie:
   (q001–q120).
 - `test` – tylko pomiar końcowy. **40 pytań** (q121–q160), dopisane i zamrożone 2026-12-01
   (commit `70c6edf`) według zasad niżej. Pomiar końcowy E5: 2026-12-06 (`eval/baseline/E5_test.*`);
-  pomiar odniesienia E1 na teście – jeszcze nie.
+  pomiar odniesienia E1 na teście: 2026-12-06 (`eval/baseline/E1_test.*`). Porównanie:
+  [zestawienie.md](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test).
 
 Wybór części: `make eval ARGS="--split dev"`. Bez `--split` liczone są wszystkie 160 pytań,
 razem z testowymi – **eksperymenty uruchamiaj zawsze z `--split dev`**.

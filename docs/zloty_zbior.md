@@ -1,12 +1,13 @@
 # Złoty zbiór i wyniki ewaluacji
 
 Opis zbioru pytań do oceny systemu RAG „Ministranci” i omówienie pomiarów. Jak uruchomić
-pomiar i ocenić odpowiedzi: [ewaluacja.md](ewaluacja.md).
+pomiar i ocenić odpowiedzi: [ewaluacja.md](ewaluacja.md). Wszystkie pomiary obok siebie, z wkładem
+każdego składnika (z nim i bez niego): [zestawienie.md](zestawienie.md).
 
 ## Podsumowanie pomiarów
 
 Pomiary referencyjne (`eval/baseline/`), 120 pytań dev (E1, E2 – sprzed podziału na dev/test,
-te same 120 pytań), `E5_test` – 40 pytań test. Wszystkie z generacją, top-k = 5, embeddingi
+te same 120 pytań), `E1_test` i `E5_test` – 40 pytań test. Wszystkie z generacją, top-k = 5, embeddingi
 `qwen3-embedding:0.6b`. Metryki automatyczne – ocena ręczna jeszcze nie wypełniona.
 
 | pomiar | LLM | retrieval | filtr scen | rerank | prompt | R@5 | MRR | refusal_ok | false_refusal ↓ | correct_refusal | citation_hit | list_f1 | s/pytanie |
@@ -17,6 +18,7 @@ te same 120 pytań), `E5_test` – 40 pytań test. Wszystkie z generacją, top-k
 | E3 | `4b-mlx` | hybrid | pin | off | base | 0.703 | 0.822 | 0.850 | 0.162 | 0.93 | 0.800 | 0.451 | 8.7 |
 | E4 | `4b-mlx` | hybrid | pin | cross | base | **0.787** | **0.911** | 0.883 | 0.114 | 0.87 | 0.819 | 0.654 | 27.5 |
 | **E5** | `4b-mlx` | hybrid | pin | cross | premise | **0.787** | **0.911** | **0.917** | **0.095** | **1.00** | **0.848** | **0.722** | 29.6 |
+| E1_test | `4b-mlx` | vector | off | off | base | 0.694 | 0.746 | 0.825 | 0.194 | 1.00 | 0.722 | 0.316 | 9.6 |
 | E5_test | `4b-mlx` | hybrid | pin | cross | premise | 0.807 | 0.882 | 0.825 | 0.194 | 1.00 | 0.778 | 0.562 | 24.3 |
 
 Kolejne kroki i ich efekt (dev):
@@ -33,7 +35,12 @@ Kolejne kroki i ich efekt (dev):
 6. **E5 na teście**: retrieval na poziomie dev, generacja gorsza (false_refusal 0.19) –
    omówienie w [Pomiar końcowy](#pomiar-końcowy-e5-na-zbiorze-test).
 
-Brakuje pomiaru odniesienia E1 na zbiorze test ([TODO](TODO.md)).
+7. **E1 vs E5 na teście**: R@5 +0.11, list_f1 +0.25, ale refusal_ok i false_refusal bez
+   zmian (0.825 / 0.194) – poprawa odmów z dev się nie uogólnia
+   ([zestawienie](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test)).
+8. **Wkład składników** (E5 bez jednego składnika, dev): reranking i hybrid ważą najwięcej,
+   filtr scen po rerankingu ~0, query rewriting z rerankingiem nadal nie pomaga
+   ([zestawienie](zestawienie.md)).
 
 ## Zbiór pytań
 
@@ -689,3 +696,8 @@ reszta kategorii spada, najmocniej agregacja (0.47 → 0.37 / 0.42) i fałszywa 
 **Decyzja:** `QUERY_REWRITE=off` (domyślnie). Kod zostaje do porównań. Do sprawdzenia: rewrite
 tylko dla pytań potocznych (np. dopisanie zapytania do pytania zamiast zastąpienia) albo z
 rerankingiem (reranker i tak ocenia oryginalne pytanie, więc gorsze kandydaty mogą mniej szkodzić).
+
+**Z rerankingiem** (pomiar 2026-12-07, konfiguracja E4/E5, commit `22cbb60`): `rewrite` R@5
+0.787 → 0.770, MRR 0.911 → 0.892 (7 pytań lepiej / 8 gorzej); `hyde` R@5 0.781, MRR 0.913
+(5 / 8) – strata mniejsza, ale zysku brak. Decyzja bez zmian
+([zestawienie](zestawienie.md#wkład-składników-retrievalu)).
