@@ -56,7 +56,7 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 
 ## Ewaluacja
 
-- [ ] **Złoty zbiór** (`eval/*.jsonl`, `source_ids` w formacie `scenariusz#sN`) –
+- [x] **Złoty zbiór** (`eval/*.jsonl`, `source_ids` w formacie `scenariusz#sN`) –
       [opis](zloty_zbior.md):
   - [x] format (`pytania_ministranci.jsonl` → `convert_questions.py` → `pytania.jsonl`),
         160 pytań (120 dev + 40 test), 8 kategorii, 4 poziomy trudności;
@@ -69,7 +69,12 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   - [x] **źródło: tylko scenariusz** – inne dokumenty produkcji nie są używane
         ([decyzja](notatki_dane.md#decyzja-rola-dokumentów-2026-11-15)); 19 pytań o sceny z listy
         rozbieżności tabela ↔ scenariusz (np. `40A`, `84B`, `103A`, `117*`) zostaje;
-  - [ ] bez nazwisk statystów i adresów z dokumentów produkcji.
+  - [x] bez nazwisk statystów i adresów z dokumentów produkcji – audyt 2026-12-07: wzorce
+        z `prepare_data.py` (e-mail, telefon, adres, link…) na wszystkich polach + każde słowo
+        z wielkiej litery spoza scenariusza. Jedno trafienie: q028 „ul. Niepodległości” – fikcyjny
+        adres z dialogu sceny 89, zapisany jak w scenariuszu („ulicy”). Słowa spoza scenariusza to
+        tylko pytania `spoza_zakresu` (Cannes, „Boyhood”, Dijkstra…) i początki zdań. Test
+        `test_questions.py::test_no_personal_data` pilnuje wzorców przy nowych pytaniach.
 - [x] **Wynik bazowy E1** – `scenariusz_sceny`, `qwen3.5:4b`, retrieval + generacja
       (`eval/baseline/E1.*`) – [omówienie](zloty_zbior.md#wyniki-e1).
 - [ ] **Ocena ręczna E1** – wypełnić `ocena` / `przyczyna_bledu` w `eval/baseline/E1_ocena.csv`,
