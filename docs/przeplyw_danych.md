@@ -347,6 +347,13 @@ Bez PDF-a, sieci i Qdranta (`make test`):
   `/`, literówki, `CUT TO:`; linia `Postacie:` w tekście i w każdej części długiej sceny).
 - [tests/test_prepared.py](../tests/test_prepared.py) – `source_ids`, payload i etykiety,
   stabilność id.
+- [tests/test_prepare_data.py](../tests/test_prepare_data.py) – audyt danych osobowych
+  `prepare_data.py` (każdy wzorzec, metadane, brak fałszywych alarmów na typowym tekście
+  scenariusza), `chunks.jsonl` + `raport.txt`, kod wyjścia 1 przy trafieniach (parsowanie PDF
+  zastąpione atrapą).
+- [tests/test_ingest.py](../tests/test_ingest.py) – pliki `.jsonl` idą przez `load_prepared`
+  z pominięciem normalizacji i chunkingu (także przy innej strategii), pozostałe pliki przez
+  chunking startera; ingest do Qdranta `:memory:` (payload sceny, ponowny ingest bez duplikatów).
 
 Wyszukiwanie (Qdrant `:memory:`, atrapy embeddingów, LLM i cross-encodera):
 

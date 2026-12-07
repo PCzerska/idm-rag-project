@@ -138,9 +138,10 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 
 ## Testy automatyczne
 
-- [ ] `prepare_data.py`: audyt danych osobowych (wzorce, kod wyjścia 1 przy trafieniach), raport.
-- [ ] `ingest`: ścieżka plików `.jsonl` → `prepared.load_prepared` (bez normalizacji i chunkingu
-      startera).
+- [x] `prepare_data.py`: audyt danych osobowych (wzorce, kod wyjścia 1 przy trafieniach), raport
+      (`tests/test_prepare_data.py`).
+- [x] `ingest`: ścieżka plików `.jsonl` → `prepared.load_prepared` (bez normalizacji i chunkingu
+      startera) – `tests/test_ingest.py`.
 
 ## Do potwierdzenia z produkcją
 
