@@ -18,7 +18,7 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   Najlepsza konfiguracja end-to-end: **E5** = hybrid + `pin` + rerank + `PROMPT=premise`
   (dev: refusal_ok 0.917, false_refusal 0.095; **test: R@5 0.807, refusal_ok 0.825**) –
   [podsumowanie](zloty_zbior.md#podsumowanie-pomiarów). Domyślne wartości w `.env.example`
-  zostają jak w starterze (reranking kosztuje ~20 s na pytanie na CPU).
+  zostają jak w starterze (reranking kosztuje ~11–20 s na pytanie na CPU, zależnie od obciążenia laptopa).
 - `ask` (odpowiedź z cytowaniami, `--filter`) i `agent` (narzędzie `search_docs` z parametrem
   `postac`) działają na tej kolekcji.
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` + 40 `test` (zamrożony);
@@ -110,7 +110,7 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
       `BAAI/bge-reranker-v2-m3-int8`) na `RERANK_CANDIDATES=20` kandydatach; przypięte sceny
       zostają na początku. Opis: [przeplyw_danych.md](przeplyw_danych.md). Hybrid/pin + rerank:
       R@5 0.703 → 0.787, MRR 0.828 → 0.911 ([wyniki](zloty_zbior.md#reranking-sam-retrieval));
-      koszt ~11 s na pytanie na CPU.
+      koszt ~11 s na pytanie na CPU bez obciążenia (~19 s w pomiarze E4).
 - [x] Pomiar z generacją: hybrid/pin + rerank na `4b-mlx` (E4, `eval/baseline/E4.*`) –
       [omówienie](zloty_zbior.md#wyniki-e4-hybrid--pin--reranking-z-generacją): list_f1
       0.45 → 0.65, false_refusal 0.16 → 0.11, ale correct_refusal 0.93 → 0.87 (q109, q111).

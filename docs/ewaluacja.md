@@ -65,7 +65,8 @@ Skrypt szuka każdej `fraza` w tekście chunków z `data/processed/chunks.jsonl`
 | `fraza nie znaleziona` | scena jest, frazy w niej nie ma | poprawić frazę (literówka, inny cudzysłów) |
 
 Na końcu powinno być: `Wszystkie źródła i frazy zgodne z indeksem.` `make test` sprawdza schemat,
-rozkład trudności, pole `split` i to, czy źródła istnieją w indeksie.
+rozkład trudności, pole `split`, to, czy źródła istnieją w indeksie, i brak danych osobowych
+(te same wzorce co audyt w `prepare_data.py` – `test_no_personal_data`).
 
 ### Podział dev / test
 
@@ -303,7 +304,8 @@ trzeba przenieść).
 
 `eval/results/` jest poza gitem. Pomiar, do którego się porównujemy, kopiujemy do
 `eval/baseline/` pod krótką nazwą (`E1.json`, `E1.md`, `E1_ocena.csv`) i commitujemy razem
-z omówieniem w [zloty_zbior.md](zloty_zbior.md).
+z omówieniem w [zloty_zbior.md](zloty_zbior.md). Wszystkie pomiary obok siebie (wkład każdego
+składnika, kategorie, koszt, dev ↔ test): [zestawienie.md](zestawienie.md).
 
 Zasady porównań:
 

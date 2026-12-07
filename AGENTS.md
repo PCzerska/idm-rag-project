@@ -17,7 +17,7 @@ Repo to starter z kursu rozwijany w projekt **„Ministranci”**: RAG nad scena
 Scenariusz jest dzielony na sceny poza starterem (`prepare_data.py` → `screenplay.py`,
 1 scena = 1 chunk), a ingest wczytuje gotowe chunki (`prepared.py`) z pominięciem
 `normalize.py` i `chunking.py`. Dokumentacja projektu: `docs/` (przepływ danych, notatki
-o danych, ewaluacja, złoty zbiór, TODO).
+o danych, ewaluacja, złoty zbiór, zestawienie pomiarów, TODO).
 
 ## Architektura
 
@@ -92,7 +92,8 @@ make lint                              # ruff check + ruff format --check (src, 
 ```
 
 Przed zakończeniem pracy: `make lint && make test`. Jeśli zmieniasz retrieval, chunking albo prompt –
-także `make eval` i porównaj z pomiarem referencyjnym w `eval/baseline/` (E1).
+także `make eval` (na `--split dev`) i porównaj z pomiarami referencyjnymi w `eval/baseline/`: E1
+(starter) i E5 (najlepsza konfiguracja; zestawienie: `docs/zestawienie.md`).
 
 ## Konwencje
 

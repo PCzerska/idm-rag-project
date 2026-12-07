@@ -9,7 +9,7 @@ przyczyny błędów): [zloty_zbior.md](zloty_zbior.md). Jak mierzymy i co znacz�
 ## Warunki porównania
 
 - **Zbiór**: 120 pytań `dev` (q001–q120); zbiór `test` (40 pytań) tylko dla E1 i E5 –
-  [Dev a test](#dev-a-test-e1-i-e5-na-zbiorze-test).
+  [Dev a test](#5-dev-a-test-e1-i-e5-na-zbiorze-test).
 - **Stałe**: kolekcja `scenariusz_sceny` (140 scen, 1 scena = 1 chunk), embeddingi
   `qwen3-embedding:0.6b`, top-k = 5, LLM `qwen3.5:4b-mlx` (temperatura 0, bez thinkingu),
   reranker `BAAI/bge-reranker-v2-m3-int8` na 20 kandydatach.
@@ -186,7 +186,7 @@ Od E5 odejmujemy po jednym składniku, reszta bez zmian (Δ = wynik bez składni
 | E1mlx (vector, base) | 8.4 | – |
 | E3 (hybrid + pin) | 8.7 | +0.3 s – BM25 liczy Qdrant w tym samym zapytaniu |
 | E3 + `premise` | 10.2 | +1.5 s – dłuższy prompt i dłuższe odpowiedzi |
-| E4 (+ reranking) | 27.5 | **+19 s – cross-encoder na 20 kandydatach, CPU** |
+| E4 (+ reranking) | 27.5 | **+19 s – cross-encoder na 20 kandydatach, CPU** (bez obciążenia laptopa ~11–16 s) |
 | E5 (+ `premise`) | 29.6 | +2 s |
 | query rewriting | – | +~2 s (`rewrite`) / ~5 s (`hyde`) na pytanie, +1 wywołanie LLM |
 | E2 (`9b` zamiast `4b`) | 50.1 | 4× wolniej niż E1 |

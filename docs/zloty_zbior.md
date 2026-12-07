@@ -693,9 +693,9 @@ reszta kategorii spada, najmocniej agregacja (0.47 → 0.37 / 0.42) i fałszywa 
    szkodzi przy pytaniach o konkretne nazwy (q120 1.0 → 0.0, q051 1.0 → 0.5).
 3. **Koszt**: +1 wywołanie LLM na pytanie (~2 s `rewrite`, ~5 s `hyde`).
 
-**Decyzja:** `QUERY_REWRITE=off` (domyślnie). Kod zostaje do porównań. Do sprawdzenia: rewrite
-tylko dla pytań potocznych (np. dopisanie zapytania do pytania zamiast zastąpienia) albo z
-rerankingiem (reranker i tak ocenia oryginalne pytanie, więc gorsze kandydaty mogą mniej szkodzić).
+**Decyzja:** `QUERY_REWRITE=off` (domyślnie). Kod zostaje do porównań. Hipoteza: z rerankingiem
+strata będzie mniejsza (reranker i tak ocenia oryginalne pytanie) – sprawdzona niżej. Otwarte:
+rewrite jako dopisanie słów do pytania zamiast zastąpienia ([TODO](TODO.md)).
 
 **Z rerankingiem** (pomiar 2026-12-07, konfiguracja E4/E5, commit `22cbb60`): `rewrite` R@5
 0.787 → 0.770, MRR 0.911 → 0.892 (7 pytań lepiej / 8 gorzej); `hyde` R@5 0.781, MRR 0.913
