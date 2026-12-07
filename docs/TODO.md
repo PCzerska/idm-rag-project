@@ -41,7 +41,9 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
    E2 w dokumentacji to `qwen3.5:9b`)?
 3. Opcjonalnie: few-shot dla fałszywej przesłanki (jedyna kategoria bez poprawy od E3:
    refusal_ok 0.20) – pomiar tylko na dev, porównanie z E5.
-4. Opcjonalnie: pozostałe eksperymenty retrievalu i pomiar agenta (sekcja
+4. Opcjonalnie: LLM-as-judge – automatyczna ocena treści odpowiedzi względem wzorca
+   ([opis](#ewaluacja)); kalibracja na ocenie ręcznej z punktu 1.
+5. Opcjonalnie: pozostałe eksperymenty retrievalu i pomiar agenta (sekcja
    [Retrieval](#retrieval--eksperymenty-każdy-jako-osobna-kolekcja--flaga-porównanie-z-wynikiem-bazowym)).
 
 ## Ocena ręczna
@@ -103,6 +105,25 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 
 ## Ewaluacja
 
+- [ ] **LLM-as-judge** – automatyczne porównanie treści odpowiedzi z wzorcem. Dziś kod sprawdza
+      tylko odmowy, cytaty (`citation_hit`), liczby (`count_ok`, 20 pytań dev) i listy scen
+      (`list_f1`, 11 pytań); dla 74 z 120 pytań dev (fakty, wyjaśnienia, listy nie-scen, fałszywa
+      przesłanka) o poprawności treści decyduje tylko ocena ręczna.
+  - [ ] Moduł `judge.py`: model dostaje pytanie, odpowiedź wzorcową (`answer`), odpowiedź systemu
+        i zacytowane sceny; zwraca przez `complete_structured` ocenę (`poprawna` / `czesciowa` /
+        `bledna`) i krótkie uzasadnienie. Dwie metryki w stylu RAGAS: **answer correctness**
+        (zgodność z wzorcem) i **faithfulness** (czy twierdzenia wynikają z zacytowanych scen).
+  - [ ] Flaga w `eval` (np. `--judge`) + `rag rejudge <wynik.json>` jak `rescore` – bez ponownej
+        generacji; ustawienie modelu sędziego w `Settings` (`JUDGE_MODEL`, domyślnie `LLM_MODEL`),
+        wpis w `.env.example`, opis w `ewaluacja.md`, testy na atrapie LLM.
+  - [ ] Kalibracja: zgodność sędziego z oceną ręczną (`ocena_priorytet.csv`, potem pełne
+        arkusze) – odsetek zgodnych ocen, macierz pomyłek. Bez kalibracji wyniki sędziego tylko
+        orientacyjne.
+  - [ ] Ryzyka: `qwen3.5:4b` oceniający własne odpowiedzi (lepiej inny / większy model, np. `9b`
+        – wolniej); koszt +1 wywołanie LLM na pytanie; wyniki sędziego niedeterministyczne mimo
+        temperatury 0 przy zmianie modelu.
+  - Bez RAGAS: zależy m.in. od `langchain-core`, a repo nie używa frameworków RAG
+    ([AGENTS.md](../AGENTS.md)); własny moduł to kilkadziesiąt linii zgodnych z resztą kodu.
 - [x] **Złoty zbiór** (`eval/*.jsonl`, `source_ids` w formacie `scenariusz#sN`) –
       [opis](zloty_zbior.md):
   - [x] format (`pytania_ministranci.jsonl` → `convert_questions.py` → `pytania.jsonl`),
