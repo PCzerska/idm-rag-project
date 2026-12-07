@@ -227,6 +227,8 @@ Pełny payload jednego punktu:
 
 ## Wyszukiwanie: `RETRIEVAL`, `SCENE_FILTER`, `RERANK` i `QUERY_REWRITE`
 
+Schematy przepływu pytania w kolejnych wersjach (E1–E5): [schematy.md](schematy.md).
+
 `retrieve.retrieve` liczy embedding pytania i woła `scenes.search_with_scenes`. Dwa niezależne
 ustawienia w `.env` (domyślnie `vector` + `off` – zachowanie startera):
 

@@ -3,7 +3,8 @@
 Lista zadań rozwojowych systemu. Uzasadnienia i wyniki: [notatki_dane.md](notatki_dane.md),
 [notatki_testy.md](notatki_testy.md), opis przepływu danych: [przeplyw_danych.md](przeplyw_danych.md),
 ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_zbior.md) (zbiór i wyniki),
-[zestawienie.md](zestawienie.md) (wszystkie pomiary i wkład składników).
+[zestawienie.md](zestawienie.md) (wszystkie pomiary i wkład składników),
+[schematy.md](schematy.md) (schematy wersji E1–E5).
 
 ## Stan obecny
 

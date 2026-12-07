@@ -4,7 +4,7 @@ Wszystkie pomiary systemu „Ministranci” w jednym miejscu: tabela wersji, wk�
 (z nim i bez niego, przy tych samych pozostałych ustawieniach), wpływ na kategorie pytań, koszt
 czasowy i porównanie dev ↔ test. Szczegółowe omówienia pojedynczych pomiarów (przykłady pytań,
 przyczyny błędów): [zloty_zbior.md](zloty_zbior.md). Jak mierzymy i co znaczą metryki:
-[ewaluacja.md](ewaluacja.md).
+[ewaluacja.md](ewaluacja.md). Schematy przepływu każdej wersji (E1–E5): [schematy.md](schematy.md).
 
 ## Warunki porównania
 

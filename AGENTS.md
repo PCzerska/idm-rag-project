@@ -17,7 +17,7 @@ Repo to starter z kursu rozwijany w projekt **„Ministranci”**: RAG nad scena
 Scenariusz jest dzielony na sceny poza starterem (`prepare_data.py` → `screenplay.py`,
 1 scena = 1 chunk), a ingest wczytuje gotowe chunki (`prepared.py`) z pominięciem
 `normalize.py` i `chunking.py`. Dokumentacja projektu: `docs/` (przepływ danych, notatki
-o danych, ewaluacja, złoty zbiór, zestawienie pomiarów, TODO).
+o danych, ewaluacja, złoty zbiór, zestawienie pomiarów, schematy wersji E1–E5, TODO).
 
 ## Architektura
 
