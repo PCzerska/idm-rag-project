@@ -24,6 +24,51 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   `postac`) działają na tej kolekcji.
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` + 40 `test` (zamrożony);
   pomiary referencyjne E1, E2, E1mlx, E3, E4, E5 (+ `E1_test`, `E5_test` na zbiorze test) w `eval/baseline/` – [omówienie](zloty_zbior.md).
+- Repozytorium: etapy na osobnych gałęziach piętrowych (każda zawiera poprzednią), wszystkie na
+  GitHubie: `e3-hybrid-filtr-scen` → `e4-reranking` → `e5-prompt-premise` →
+  `po-e5-rewrite-filtr-zestawienie` (query rewriting, filtr metadanych, zestawienie, schematy,
+  testy). E1 i E2 są na `main`. Pull requesty pominięte.
+- Ocena ręczna: **żaden arkusz nie jest jeszcze oceniony** – wnioski o odmowach opierają się na
+  heurystyce `is_refusal` ([Ocena ręczna](#ocena-ręczna)).
+
+## Najbliższe kroki
+
+1. **Ocena ręczna skróconego arkusza** `eval/baseline/ocena_priorytet.csv` (38 odpowiedzi,
+   [opis](#ocena-ręczna)), potem `merge` i `rag grade`. Wynik do
+   [zestawienie.md](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test) i
+   [zloty_zbior.md](zloty_zbior.md#pomiar-końcowy-e5-na-zbiorze-test).
+2. Decyzja: usunąć gałąź `e2-filtr-scen` z GitHuba (duplikuje gałęzie etapów; nazwa myląca –
+   E2 w dokumentacji to `qwen3.5:9b`)?
+3. Opcjonalnie: few-shot dla fałszywej przesłanki (jedyna kategoria bez poprawy od E3:
+   refusal_ok 0.20) – pomiar tylko na dev, porównanie z E5.
+4. Opcjonalnie: pozostałe eksperymenty retrievalu i pomiar agenta (sekcja
+   [Retrieval](#retrieval--eksperymenty-każdy-jako-osobna-kolekcja--flaga-porównanie-z-wynikiem-bazowym)).
+
+## Ocena ręczna
+
+Żaden arkusz nie jest oceniony (stan 2026-12-07). Jak oceniać:
+[ewaluacja.md](ewaluacja.md#krok-3-ocena-ręczna).
+
+- [ ] **Skrócony arkusz** `eval/baseline/ocena_priorytet.csv` – 38 odpowiedzi, od których zależą
+      wnioski, każda z fragmentem oczekiwanej sceny (`scripts/ocena_priorytet.py build`):
+  - priorytet 1 – zbiór test, E5_test i E1_test: odmowy, w których wersje się różnią (q125,
+    q128, q136 – odmówił E5; q142, q148, q154 – odmówił E1), odmowy w obu (q134, q139, q150,
+    q156) i cytat z innej sceny (q130). Od tego zależy wniosek „poprawa odmów nie uogólnia się
+    na test”;
+  - priorytet 2 – E5 dev: fałszywa przesłanka q117–q120 (czy sprostowanie po formule odmowy
+    to dobra odpowiedź – wtedy kategoria nie ma 0.20) i odmowy q033, q036, q038, q039, q064, q094;
+  - priorytet 3 – E5 dev: brak sceny w kontekście (q053), cytaty z innych scen (q002, q027,
+    q055, q092, q100).
+
+  Po ocenie: `uv run python scripts/ocena_priorytet.py merge` (oceny → pełne arkusze), potem
+  `uv run rag grade eval/baseline/E5_test_ocena.csv --use-auto` (i `E1_test`, `E5`).
+- [ ] Pełne arkusze `E5_test_ocena.csv`, `E1_test_ocena.csv` (po 40) i `E5_ocena.csv` (120):
+      listy i pytania o wiele scen (częściowa odpowiedź – decyzja, czy poprawna), pojedyncze
+      fakty z trafną sceną; oceny automatyczne (odmowy w `brak_w_dokumentach`/`spoza_zakresu`,
+      liczby w agregacji) tylko potwierdzić.
+- [ ] Opcjonalnie, do porównania przyczyn błędów między wersjami: `E4_ocena.csv` (najpierw q053,
+      q109, q111, q025, q039, q056, q075), `E3_ocena.csv` (q109, q053, q080, q031, q085, q089),
+      `E1_ocena.csv`, `E2_ocena.csv`.
 
 ## Generowanie odpowiedzi
 
@@ -48,12 +93,13 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 - [x] **Zestawienie pomiarów** ([zestawienie.md](zestawienie.md)): E5 bez jednego składnika
       (`premise`, reranking, hybrid, `pin`), reranking na samym vector, query rewriting
       z rerankingiem; wpływ na kategorie, koszt czasowy, dev ↔ test.
-- [ ] Ocena ręczna `E1_test_ocena.csv` (porównanie odmów E1 ↔ E5 na teście).
-- [ ] Ocena ręczna E5 i `E5_test_ocena.csv`, zwłaszcza sprostowań w `falszywa_przeslanka` (q118, q120: sprostowanie
-      w zdaniu z formułą odmowy).
 - [x] `is_refusal` rozpoznaje „nie ma podanej liczby…”, „tekst nie precyzuje…” (q109, q111
       w E5) + testy; `rag rescore` E1–E5 – zmieniło się tylko E5 (correct_refusal 0.867 → 1.0).
-- [ ] Łagodniejsza zasada o szczegółach (tylko liczby i kolory); few-shot dla błędnej przesłanki.
+- [ ] Few-shot dla błędnej przesłanki: sprostowanie bez formuły odmowy w 1. zdaniu
+      (`falszywa_przeslanka` 0.20 we wszystkich wersjach od E3 –
+      [omówienie](zestawienie.md#generacja-refusal_ok-i-list_f1-per-kategoria-dev)); najpierw
+      ocena ręczna q117–q120 – może problemem jest heurystyka, nie odpowiedź.
+- [ ] Łagodniejsza zasada o szczegółach (tylko liczby i kolory).
 
 ## Ewaluacja
 
@@ -78,15 +124,12 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
         `test_questions.py::test_no_personal_data` pilnuje wzorców przy nowych pytaniach.
 - [x] **Wynik bazowy E1** – `scenariusz_sceny`, `qwen3.5:4b`, retrieval + generacja
       (`eval/baseline/E1.*`) – [omówienie](zloty_zbior.md#wyniki-e1).
-- [ ] **Ocena ręczna E1** – wypełnić `ocena` / `przyczyna_bledu` w `eval/baseline/E1_ocena.csv`,
-      potem `uv run rag grade` i wynik do [zloty_zbior.md](zloty_zbior.md).
 - [x] **Odmowa ustalana w kodzie** (`generate.is_refusal`: formuła odmowy w 1. zdaniu albo brak
       cytatów) – wcześniej odmowy z doklejonymi `[1][2][3]` liczyły się jako odpowiedzi
       (11 w E1). E1 przeliczony `rag rescore` ([szczegóły](ewaluacja.md#odmowa)).
 - [x] **E2: `qwen3.5:9b`** – ten sam indeks i zbiór (`eval/baseline/E2.*`,
       [omówienie](zloty_zbior.md#wyniki-e2-qwen359b)): lepsze cytowania, gorsze liczenie, 4× wolniej;
       główne błędy to retrieval → eksperymenty dalej na 4b.
-- [ ] **Ocena ręczna E2** (`eval/baseline/E2_ocena.csv`) – opcjonalnie, po E1.
 - [x] **Zepsuty JSON w trybie `prompt` przy cudzysłowach „…”** – model zamykał „ zwykłym `"`;
       `structured.repair_quotes` + wskazówka przy ponowieniu + surowa odpowiedź w błędzie.
       q088 (E1) i q040, q074, q088 (E2) zadane ponownie – 0 `gen_error`.
@@ -115,13 +158,11 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 - [x] Pomiar z generacją: hybrid/pin + rerank na `4b-mlx` (E4, `eval/baseline/E4.*`) –
       [omówienie](zloty_zbior.md#wyniki-e4-hybrid--pin--reranking-z-generacją): list_f1
       0.45 → 0.65, false_refusal 0.16 → 0.11, ale correct_refusal 0.93 → 0.87 (q109, q111).
-- [ ] **Ocena ręczna E4** (`eval/baseline/E4_ocena.csv`) – q053, q109, q111, q025, q039, q056, q075.
 - [x] Ponowny ingest `scenariusz_sceny` z `--recreate` (kolekcja z wektorem `bm25`).
 - [x] Pomiar na dev: `vector`/`hybrid` × `off`/`pin`/`only`, porównanie z E1
       (`scripts/summ.py`); najlepszy wariant (`hybrid`/`pin`) z generacją → `eval/baseline/E3.*`,
       E1 odtworzony na `4b-mlx` → `eval/baseline/E1mlx.*`
       ([omówienie](zloty_zbior.md#wyniki-e3-hybrid--filtr-scen-retrievalhybrid-scene_filterpin)).
-- [ ] **Ocena ręczna E3** (`eval/baseline/E3_ocena.csv`) – najpierw q109, q053, q080, q031, q085, q089.
 - [x] Zmyślanie przy `SCENE_FILTER=pin` dla pytań bez odpowiedzi (q109, q111) – rozwiązane
       w E5 (`PROMPT=premise` + rozszerzone `is_refusal`): correct_refusal 1.0 na dev i test.
 - [x] Metadata filtering: `rag ask --filter pole=wartość` (równość, listy, zakresy – `filters.py`),
@@ -148,6 +189,8 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
       (`tests/test_prepare_data.py`).
 - [x] `ingest`: ścieżka plików `.jsonl` → `prepared.load_prepared` (bez normalizacji i chunkingu
       startera) – `tests/test_ingest.py`.
+- [x] Skrócony arkusz oceny: fragmenty scen i przenoszenie ocen do pełnych arkuszy
+      (`tests/test_ocena_priorytet.py`).
 
 ## Do potwierdzenia z produkcją
 

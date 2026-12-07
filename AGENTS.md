@@ -39,6 +39,7 @@ cli.py ──► ingest.py ──► normalize.py ──► chunking.py ──�
 config.py – jedyne źródło ustawień (dataclass `Settings` z .env)
 scripts/convert_questions.py – eval/pytania_ministranci.jsonl → eval/pytania.jsonl
 scripts/summ.py – zestawienie pomiarów retrievalu z eval/results/ obok siebie
+scripts/ocena_priorytet.py – skrócony arkusz oceny ręcznej (build) i przeniesienie ocen (merge)
 ```
 
 Kluczowe kontrakty:

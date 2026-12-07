@@ -296,6 +296,18 @@ uv run rag grade eval/baseline/E1_ocena.csv --use-auto   # braki uzupełnia ocen
 `ocena_auto` dla odmów wynika z rozpoznania odmowy w kodzie (patrz [Odmowa](#odmowa)) –
 to heurystyka, więc przy ocenie ręcznej warto ją potwierdzić.
 
+**Skrócony arkusz** – gdy nie ma czasu na pełne arkusze (200 wierszy dla E5, E5_test, E1_test):
+`scripts/ocena_priorytet.py` zbiera odpowiedzi, od których zależą wnioski (lista `PRIORITY`:
+odmowy różniące E1 i E5 na teście, fałszywa przesłanka, cytaty z innych scen), z fragmentem
+oczekiwanej sceny przy każdej. Oceny wpisuje się w ten sam sposób, a `merge` przenosi je do
+pełnych arkuszy (bez nadpisywania istniejących ocen):
+
+```bash
+uv run python scripts/ocena_priorytet.py build   # → eval/baseline/ocena_priorytet.csv
+uv run python scripts/ocena_priorytet.py merge   # oceny → eval/baseline/<pomiar>_ocena.csv
+uv run rag grade eval/baseline/E5_test_ocena.csv --use-auto
+```
+
 Po poprawce heurystyk (`count_ok`, `list_*`, rozpoznawanie odmów) można przeliczyć zapisany przebieg bez pytania
 modelu: `uv run rag rescore <plik.json>` (tworzy `_rescored.json` i nowy arkusz – ręczne oceny
 trzeba przenieść).
