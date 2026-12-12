@@ -81,8 +81,8 @@ def cmd_agent(args: argparse.Namespace) -> None:
 
     def show(step: AgentStep) -> None:
         if step.kind == "tool_call":
-            console.print(f"[cyan]🔧 {step.arguments}[/]")
-            console.print(f"[dim]{step.content[:300]}…[/]")
+            console.print(f"[cyan]🔧 {escape(str(step.arguments))}[/]")
+            console.print(f"[dim]{escape(step.content[:300])}…[/]")
         else:
             console.print(Markdown(step.content))
 
@@ -166,8 +166,9 @@ def cmd_eval(args: argparse.Namespace) -> None:
         settings = replace(settings, collection=args.collection)
     items = load_golden(Path(args.golden), split=args.split)
     index = describe_collection(get_client(settings.qdrant_url), settings.collection)
+    generate = args.generate or args.agent  # agent zawsze generuje odpowiedzi
     experiment = describe_experiment(
-        settings, index, args.golden, split=args.split, generate=args.generate
+        settings, index, args.golden, split=args.split, generate=generate, agent=args.agent
     )
     console.print(
         f"[dim]Kolekcja {settings.collection}: {index['points']} chunków · "
@@ -200,9 +201,10 @@ def cmd_eval(args: argparse.Namespace) -> None:
             items,
             settings,
             ks=DEFAULT_KS,
-            generate=args.generate,
+            generate=generate,
             collection=args.collection,
             on_row=progress,
+            agent=args.agent,
         )
     except (KeyboardInterrupt, Exception) as err:
         # Ctrl+C albo awaria (np. Ollama przestała odpowiadać): zapisz to, co już policzone.
@@ -228,7 +230,8 @@ def cmd_eval(args: argparse.Namespace) -> None:
     ]
     table = Table(
         title=f"Eval: {args.golden} · {settings.collection} · {experiment['chunking']}"
-        + (f" · {settings.llm_model}" if args.generate else "")
+        + (f" · {settings.llm_model}" if generate else "")
+        + (" · agent" if args.agent else "")
     )
     table.add_column("id", no_wrap=True, min_width=7)
     # Kolumna z pytaniem dostaje to, co zostaje po metrykach (pełne pytania są w pliku .md).
@@ -250,7 +253,7 @@ def cmd_eval(args: argparse.Namespace) -> None:
     print_group_table("Per kategoria", results.get("by_category", {}))
     print_group_table("Per trudność", results.get("by_difficulty", {}))
     legend = "R@k = recall@k · MRR = mean reciprocal rank · ctx = znaki kontekstu w top-k"
-    if args.generate:
+    if generate:
         legend += (
             " · odm. = poprawna odmowa/odpowiedź · fałsz.odm. = odmowa mimo odpowiedzi w dokumentach"
             " · popr.odm. = poprawna odmowa · cyt. = cytat z oczekiwanego źródła"
@@ -267,7 +270,7 @@ def cmd_eval(args: argparse.Namespace) -> None:
         label += "_czesciowe"
     path = save_results(results, settings, Path("eval/results"), label, experiment)
     console.print(f"[dim]Zapisano: {path}[/]")
-    if args.generate:
+    if generate:
         console.print(
             f"[dim]Arkusz do oceny ręcznej: {path.with_name(path.stem + '_ocena.csv')} "
             "(uzupełnij `ocena`, potem: uv run rag grade <plik>)[/]"
@@ -383,7 +386,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.set_defaults(func=cmd_ask)
 
-    p = sub.add_parser("agent", help="agent z narzędziem search_docs")
+    p = sub.add_parser("agent", help="agent z narzędziami search_docs, get_scene, find_scenes")
     p.add_argument("question", nargs="?")
     p.set_defaults(func=cmd_agent)
 
@@ -391,6 +394,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--golden", default="eval/pytania.jsonl", help="złoty zbiór (JSONL)")
     p.add_argument("--split", help="tylko pytania z tej części zbioru (np. dev, test)")
     p.add_argument("--generate", action="store_true", help="oceniaj też odpowiedzi (wolniej)")
+    p.add_argument(
+        "--agent", action="store_true", help="odpowiedzi daje agent z narzędziami (E3, wolniej)"
+    )
     p.add_argument("--sample", type=int, help="tylko N pytań (równomiernie), do szybkiej próby")
     p.add_argument("--collection")
     p.set_defaults(func=cmd_eval)

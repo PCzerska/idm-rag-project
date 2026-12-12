@@ -191,6 +191,9 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
       `strona`, …) zakładane też przy ingeście do istniejącej kolekcji
       ([opis](przeplyw_danych.md#filtr-metadanych---filter)).
 - [x] Filtr `postacie = X` w narzędziu agenta (parametr `postac` w `search_docs`).
+- [x] Agent E3 (`agent.py`): narzędzia `get_scene` (scena po numerze) i `find_scenes` (wszystkie
+      sceny z frazą / postacią / WN-PL / porą), ewaluacja `rag eval --agent` (te same metryki
+      co `--generate`, plus `agent_recall`, `agent_steps`, ślad `tool_calls`).
 - [ ] Pomiar agenta z `postac` na pytaniach „we wszystkich scenach” (agregacja, ciągłość) –
       `eval` mierzy dziś tylko `ask`; postacie niemówiące (np. Błażejek) nie są w `postacie`.
 - [ ] Sekwencje wielu scen (np. 117 / 117* / 117**): większe k albo dołączanie sąsiednich scen.

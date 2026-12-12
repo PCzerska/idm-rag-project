@@ -160,7 +160,19 @@ make eval ARGS=--generate                 # + odpowiedzi modelu (~10 s/pytanie p
 LLM_MODEL=qwen3.5:9b make eval ARGS=--generate     # inny model bez zmiany .env
 make eval ARGS="--generate --sample 12"   # szybka próba (nie pełny pomiar)
 make eval GOLDEN=eval/golden_sample.jsonl # przykładowy zbiór startera
+make eval ARGS="--agent --split dev"      # E3: odpowiedzi daje agent z narzędziami (agent.py)
 ```
+
+Na Windowsie (`cmd`) zmienna `PROMPT` jest zajęta przez wygląd znaku zachęty (`$P$G`), więc
+wariant promptu ustawiaj przez `set RAG_PROMPT=premise` (ma pierwszeństwo przed `PROMPT`).
+
+**Tryb agenta** (`--agent`): zamiast potoku RAG odpowiada agent z narzędziami `search_docs`
+(retrieval z `.env`), `get_scene` (scena po numerze) i `find_scenes` (wszystkie sceny z frazą /
+postacią / WN-PL / porą). Cytaty to sceny wymienione w odpowiedzi („(scena 42)”), które agent
+dostał z narzędzi, więc `refusal_ok`, `citation_hit`, `count_ok`, `list_f1` są porównywalne
+z potokiem RAG. Dodatkowe pola: `agent_recall` (część oczekiwanych scen wśród zwróconych przez
+narzędzia), `agent_steps`, `tool_calls` (ślad), `agent_scenes` (w arkuszu: `znalezione_sceny`).
+recall@k i MRR to nadal retrieval z `.env` – ustaw ten sam co w porównywanym pomiarze (E5).
 
 `make eval` używa `GOLDEN=eval/pytania.jsonl` (Makefile). Ctrl+C zapisuje wyniki częściowe
 (`_czesciowe` w nazwie). Generacja działa z `temperature=0`.
@@ -186,7 +198,8 @@ Blok `experiment`:
 | `query_rewrite`, `query_rewrite_model` | query rewriting (`QUERY_REWRITE=off\|rewrite\|hyde`) i LLM, który przepisywał (tylko przy `rewrite`/`hyde`, także bez `--generate`); w nazwie pliku `…_qr-rewrite`; tekst od LLM w polu `search_query` każdego wiersza |
 | `rerank`, `rerank_model`, `rerank_candidates` | reranking (`RERANK=off\|cross`), model i liczba kandydatów (dwa ostatnie tylko przy `cross`); w nazwie pliku `…_rerank-cross` |
 | `llm_model`, `llm_temperature`, `llm_reasoning_effort`, `structured_output` | ustawienia generacji (puste bez `--generate`) |
-| `prompt` | wariant promptu generacji (`PROMPT=base\|detail\|premise\|partial\|strict`, puste bez `--generate`); w nazwie pliku np. `…_prompt-premise`, gdy nie `base` |
+| `prompt` | wariant promptu generacji (`PROMPT=base\|detail\|premise\|partial\|strict`, puste bez `--generate`; `agent` przy `--agent`); w nazwie pliku np. `…_prompt-premise`, gdy nie `base` |
+| `agent` | narzędzia agenta przy `--agent` (puste bez); w nazwie pliku `…_agent` |
 | `golden`, `split` | złoty zbiór i jego część |
 | `git_commit` | commit kodu (`-dirty` = niezacommitowane zmiany – takiego pomiaru nie traktuj jako referencyjnego) |
 

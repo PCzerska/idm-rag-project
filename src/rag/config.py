@@ -29,6 +29,16 @@ def _env(name: str, default: str) -> str:
     return value if value not in (None, "") else default
 
 
+def _prompt_variant() -> str:
+    """Wariant promptu: `RAG_PROMPT`, a bez niego `PROMPT`.
+
+    W `cmd` na Windowsie `PROMPT` to systemowa zmienna wyglądu znaku zachęty (np. `$P$G`), więc
+    wartość z `$` pomijamy (tak samo jak brak zmiennej). Na Windowsie używaj `set RAG_PROMPT=…`.
+    """
+    value = _env("RAG_PROMPT", "") or _env("PROMPT", "base")
+    return "base" if "$" in value else value
+
+
 @dataclass(frozen=True)
 class Settings:
     """Wszystkie ustawienia projektu. Nazwy pól odpowiadają zmiennym w `.env`."""
@@ -147,7 +157,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         rerank=_env("RERANK", "off"),
         rerank_model=_env("RERANK_MODEL", "BAAI/bge-reranker-v2-m3-int8"),
         rerank_candidates=int(_env("RERANK_CANDIDATES", "20")),
-        prompt=_env("PROMPT", "base"),
+        prompt=_prompt_variant(),
         query_rewrite=_env("QUERY_REWRITE", "off"),
     )
     settings.validate()

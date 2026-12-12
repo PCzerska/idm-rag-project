@@ -32,7 +32,8 @@ cli.py ──► ingest.py ──► normalize.py ──► chunking.py ──�
    │        │              ├─► query_rewrite.py (QUERY_REWRITE: rewrite / HyDE) ──► llm.py
    │        │              └─► filters.py (rag ask --filter, parametr `postac` agenta)
    │        └────────► structured.py ──► llm.py (OpenAI SDK, base_url z .env)
-   ├─► agent.py ────► retrieve.py (narzędzie search_docs), llm.py
+   ├─► agent.py ────► narzędzia: search_docs (retrieve.py), get_scene i find_scenes (scroll po
+   │                  kolekcji, query_parse.py), llm.py; `rag eval --agent` (E3)
    ├─► eval.py ─────► retrieve.py, generate.py, store.describe_collection (opis eksperymentu)
    ├─► grade.py ────► arkusz ręcznej oceny (CSV) → dokładność, przyczyny błędów
    └─► check.py ────► wszystko powyżej (smoke test)

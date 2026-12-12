@@ -41,6 +41,12 @@ Znaczniki [n] doklejone do odmowy nie liczą się jako cytaty.
   takie pytanie liczy się jako nieudane (brak odpowiedzi, cytatów i poprawnej odmowy), a przebieg
   idzie dalej,
 - latency_s: czas retrieval + generacja.
+
+Tryb agenta (`--agent`, E3, `agent.py`): odpowiedź daje agent z narzędziami zamiast potoku RAG.
+Cytaty to sceny wymienione w odpowiedzi („(scena 42)”), które agent dostał z narzędzi; reszta
+metryk generacji liczy się tak samo. Dodatkowo: `agent_recall` (część oczekiwanych scen wśród
+scen zwróconych przez narzędzia), `agent_steps` (liczba wywołań narzędzi), ślad `tool_calls`.
+recall@k i MRR to nadal retrieval z `.env` (ten sam co w potoku RAG) – dla porównania.
 """
 
 from __future__ import annotations
@@ -55,6 +61,8 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
+
+from openai import OpenAIError
 
 from rag.config import Settings
 from rag.generate import answer_question, is_refusal
@@ -240,10 +248,12 @@ def evaluate(
     generate: bool = False,
     collection: str | None = None,
     on_row: Callable[[int, int, dict[str, Any]], None] | None = None,
+    agent: bool = False,
 ) -> dict[str, Any]:
     """Liczy metryki dla całego złotego zbioru. Zwraca wyniki per pytanie, średnie i podział na grupy.
 
     `on_row(numer, razem, wiersz)` jest wołane po każdym pytaniu (pasek postępu, zapis częściowy).
+    `agent=True` – odpowiedzi daje agent z narzędziami (`agent.py`), nie potok RAG.
     """
     max_k = max(ks)
     rows: list[dict[str, Any]] = []
@@ -263,7 +273,9 @@ def evaluate(
         # tekst od LLM (z cache) do przejrzenia przy analizie; getattr – atrapy ustawień w testach
         if getattr(settings, "query_rewrite", "off") != "off":
             row["search_query"] = rewrite_query(item.question, settings)
-        if generate:
+        if agent:
+            row |= agent_row(item, settings)
+        elif generate:
             answerable = bool(item.source_ids)
             try:
                 result = answer_question(
@@ -272,7 +284,7 @@ def evaluate(
             except StructuredOutputError as err:
                 row |= failed_generation(item, str(err))
                 result = None
-        if generate and result is not None:
+        if generate and not agent and result is not None:
             cited = {sid for h in result.cited_hits() for sid in h.source_ids}
             row |= {
                 "answer": result.answer.answer,
@@ -301,6 +313,37 @@ def evaluate(
         if on_row:
             on_row(position, len(items), row)
     return results_from_rows(rows, ks)
+
+
+def agent_row(item: GoldItem, settings: Settings) -> dict[str, Any]:
+    """Odpowiedź agenta (`agent.py`) jako wiersz wyniku – te same pola co przy `--generate`."""
+    from rag.agent import run_agent_full
+
+    try:
+        result = run_agent_full(item.question, settings)
+    except (OpenAIError, json.JSONDecodeError) as err:
+        return failed_generation(item, str(err)) | {"structured_mode": "agent"}
+    answerable = bool(item.source_ids)
+    cited = result.cited_scenes
+    seen = {f"scenariusz#s{s}" for s in result.seen_scenes}
+    row: dict[str, Any] = {
+        "answer": result.answer,
+        "citations": cited,
+        "cited_sources": sorted(f"scenariusz#s{s}" for s in cited),
+        "latency_s": result.latency_s,
+        "structured_mode": "agent",
+        "inline_cited": bool(cited) if answerable else None,
+        "gen_error": False,
+        "agent_finished": result.finished,
+        "agent_steps": len(result.tool_calls),
+        "agent_scenes": result.seen_scenes,
+        "tool_calls": result.tool_calls,
+        "agent_recall": round(len(seen & set(item.source_ids)) / len(item.source_ids), 3)
+        if answerable
+        else None,
+    }
+    row |= answer_scores(item, row)
+    return row | auto_scores(item, result.answer)
 
 
 def answer_scores(item: GoldItem, row: dict[str, Any]) -> dict[str, Any]:
@@ -390,6 +433,8 @@ METRIC_KEYS = [
     "list_f1",
     "gen_error",
     "latency_s",
+    "agent_recall",
+    "agent_steps",
 ]
 
 
@@ -491,7 +536,12 @@ def _scene(source_id: str) -> str:
 
 
 def _retrieved_scenes(row: dict[str, Any], top_k: int | None) -> str:
-    """Sceny z kontekstu modelu w kolejności rankingu, np. „14, 3, 5” (puste dla starych wyników)."""
+    """Sceny z kontekstu modelu w kolejności rankingu, np. „14, 3, 5” (puste dla starych wyników).
+
+    Dla agenta: sceny zwrócone przez jego narzędzia (w kolejności pojawienia się).
+    """
+    if "agent_scenes" in row:
+        return ", ".join(row["agent_scenes"])
     hits = row.get("retrieved", [])[:top_k] if top_k else row.get("retrieved", [])
     return ", ".join(_scene(s) for h in hits for s in h["source_ids"])
 
@@ -554,6 +604,7 @@ def describe_experiment(
     golden: str,
     split: str | None = None,
     generate: bool = False,
+    agent: bool = False,
 ) -> dict[str, Any]:
     """Opis eksperymentu zapisywany przy każdym wyniku: CO mierzyliśmy, żeby wyniki były porównywalne.
 
@@ -583,7 +634,8 @@ def describe_experiment(
         "llm_temperature": settings.llm_temperature if generate else None,
         "llm_reasoning_effort": settings.llm_reasoning_effort if generate else None,
         "structured_output": settings.structured_output if generate else None,
-        "prompt": settings.prompt if generate else None,
+        "prompt": ("agent" if agent else settings.prompt) if generate else None,
+        "agent": "search_docs+get_scene+find_scenes" if agent else None,
         "git_commit": git_commit(),
     }
 
@@ -622,7 +674,9 @@ def experiment_label(experiment: dict[str, Any], golden: str) -> str:
         parts.append(f"qr-{experiment['query_rewrite']}")
     if experiment.get("llm_model"):
         parts.append(experiment["llm_model"])
-    if (experiment.get("prompt") or "base") != "base":
+    if experiment.get("agent"):
+        parts.append("agent")
+    elif (experiment.get("prompt") or "base") != "base":
         parts.append(f"prompt-{experiment['prompt']}")
     return "_".join(slug(p) for p in parts)
 
@@ -651,6 +705,7 @@ def experiment_markdown(experiment: dict[str, Any]) -> str:
         "llm_reasoning_effort": "reasoning effort",
         "structured_output": "structured output",
         "prompt": "prompt (PROMPT)",
+        "agent": "agent – narzędzia",
         "structured_modes": "użyte tryby structured output",
         "git_commit": "commit",
     }
