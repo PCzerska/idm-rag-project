@@ -235,6 +235,10 @@ Na teście E5 jest lepsze w 10 pytaniach, gorsze w 2 (recall@5); refusal_ok: 3 l
 4. Mała próba: 1 pytanie testowe = 2.5 p.p., kategorie po 1–10 pytań – różnice w kategoriach
    testu traktujemy jako orientacyjne.
 
+### Ocena ręczna skróconego arkusza (2026-12-12)
+
+Ocena ręczna skróconego arkusza (38 odpowiedzi): na zbiorze test E1 i E5 mają tę samą dokładność na ocenionych pytaniach (8/18, 0,44). Różni się przyczyna błędów: w E1 przeważa brak oczekiwanej sceny w kontekście (5 z 10 błędów), w E5 odmowa mimo sceny w kontekście (4 z 10). Poprawa retrievalu nie przekłada się na test, bo prompt E5 częściej odmawia. Odmowę bez sprostowania przy fałszywej przesłance liczymy jako poprawną odmowę (fałszywa przesłanka na dev: 0,75).
+
 ## Podsumowanie
 
 | składnik | wpływ na retrieval | wpływ na odpowiedzi | koszt | decyzja |
