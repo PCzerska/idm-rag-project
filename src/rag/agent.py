@@ -44,7 +44,8 @@ Masz narzędzia – wybierz właściwe do pytania:
 - get_scene – gdy pytanie podaje numer sceny (np. „w scenie 75A”): pobierz tę scenę.
 - find_scenes – gdy pytanie dotyczy WSZYSTKICH scen z czymś („w ilu scenach…”, „w których
   scenach…”, „kiedy ostatni raz…”, liczenie scen WN/PL): szukaj frazy w całym scenariuszu.
-  Podawaj rdzeń słowa bez końcówki, np. „kominiar”, „radiow”, „wyj” – fraza jest szukana dosłownie.
+  Podawaj 1–2 słowa kluczowe, np. „kominiar”, „radiowóz”, „wilk” (bez odmiany, bez „jak”, „w”).
+  Wynik podaje liczbę scen – sprawdź we fragmentach, czy każda scena pasuje do pytania.
 - search_docs – pozostałe pytania (fakty, powody, opisy wydarzeń bez numeru sceny).
 Możesz wołać narzędzia kilka razy. Zasady odpowiedzi:
 - Odpowiadaj po polsku, zwięźle, TYLKO na podstawie wyników narzędzi.
@@ -214,10 +215,39 @@ def _normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
+STEM_LEN = (
+    4  # rdzeń słowa przy dopasowaniu przybliżonym: „wyją”/„wyć” → „wyj”/„wyć”, „wilki” → „wilk”
+)
+
+
+def phrase_stems(phrase: str) -> list[str]:
+    """Rdzenie słów frazy do dopasowania przybliżonego: pierwsze 4 litery słów z ≥ 4 literami.
+
+    Krótsze słowa („jak”, „w”, „wyj”) pomijamy – chyba że fraza ma tylko krótkie słowa. Polska
+    odmiana zmienia końcówki („wyją jak wilki” / „wyć jak wilk”), więc dokładna fraza często
+    nie pasuje, a rdzeń „wilk” – tak.
+    """
+    words = re.findall(r"\w+", phrase.lower())
+    stems = [w[:STEM_LEN] for w in words if len(w) >= STEM_LEN]
+    return list(dict.fromkeys(stems or words))
+
+
+def matches_phrase(text: str, phrase: str, approximate: bool) -> bool:
+    """Dokładnie: fraza jako fragment tekstu. Przybliżenie: każdy rdzeń zaczyna któreś słowo."""
+    flat = _normalize(text)
+    if not approximate:
+        return phrase in flat
+    return all(re.search(rf"\b{re.escape(stem)}", flat) for stem in phrase_stems(phrase))
+
+
 def _snippet(text: str, phrase: str, width: int = 90) -> str:
-    """Fragment tekstu wokół pierwszego wystąpienia frazy (do odpowiedzi „co się dzieje”)."""
+    """Fragment tekstu wokół pierwszego wystąpienia frazy (albo jej pierwszego rdzenia)."""
     flat = re.sub(r"\s+", " ", text)
     i = flat.lower().find(phrase)
+    if i < 0:  # dopasowanie przybliżone – szukamy pierwszego rdzenia
+        stems = phrase_stems(phrase)
+        m = re.search(rf"\b{re.escape(stems[0])}", flat.lower()) if stems else None
+        i, phrase = (m.start(), m.group(0)) if m else (0, "")
     start, end = max(0, i - width), min(len(flat), i + len(phrase) + width)
     return ("…" if start else "") + flat[start:end] + ("…" if end < len(flat) else "")
 
@@ -231,8 +261,9 @@ def find_scenes(
 ) -> ToolOutput:
     """WSZYSTKIE sceny spełniające warunki: metadane filtrem Qdranta, fraza w tekście w Pythonie.
 
-    Scenariusz ma ~140 chunków, więc przejrzenie wszystkich jest tanie. Wynik: liczba scen,
-    a przy każdej nagłówek i (z frazą) fragment tekstu – albo same numery przy długiej liście.
+    Scenariusz ma ~140 chunków, więc przejrzenie wszystkich jest tanie. Fraza: najpierw dokładnie,
+    a gdy nic nie pasuje – po rdzeniach słów (`phrase_stems`), o czym wynik mówi wprost. Wynik:
+    liczba scen, a przy każdej nagłówek i (z frazą) fragment tekstu – albo same numery.
     """
     raw = {"postacie": postac, "wn_pl": wn_pl, "pora": pora}
     conditions = {k: v.strip() for k, v in raw.items() if v and v.strip()}
@@ -242,8 +273,11 @@ def find_scenes(
     filters = {k: v.upper() if k in UPPERCASE_FIELDS else v for k, v in conditions.items()}
     client = get_client(settings.qdrant_url)
     chunks = all_scene_chunks(client, settings.collection, build_filter(filters))
+    approximate = False
     if phrase:
-        chunks = [c for c in chunks if phrase in _normalize(c.text)]
+        exact = [c for c in chunks if matches_phrase(c.text, phrase, approximate=False)]
+        approximate = not exact
+        chunks = exact or [c for c in chunks if matches_phrase(c.text, phrase, approximate=True)]
     by_scene: dict[str, SceneChunk] = {}
     for c in chunks:
         by_scene.setdefault(c.scene, c)  # pierwsza część sceny z dopasowaniem
@@ -252,6 +286,11 @@ def find_scenes(
     if not scenes:
         return ToolOutput(f"Żadna scena nie spełnia warunków ({described}).")
     lines = [f"Warunki: {described}. Liczba scen: {len(scenes)}."]
+    if approximate:
+        lines.append(
+            f"Dokładnej frazy nie ma – dopasowanie po rdzeniach: {', '.join(phrase_stems(phrase))}. "
+            "Sprawdź we fragmentach, czy sceny naprawdę dotyczą pytania."
+        )
     if len(scenes) > LISTING_LIMIT:
         lines.append("Sceny: " + ", ".join(scenes))
     else:

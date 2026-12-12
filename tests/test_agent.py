@@ -98,6 +98,15 @@ def test_find_scenes_by_phrase_counts_all_scenes(settings):
     assert "Liczba scen: 3" in out.text and "białych kominiarkach" in out.text
 
 
+def test_find_scenes_falls_back_to_word_stems(settings):
+    # „białe kominiarki” nie występuje dosłownie; rdzenie „biał” + „komi” są razem tylko w 87
+    out = agent_module.find_scenes(settings, fraza="białe kominiarki")
+    assert out.scenes == ["87"] and "dopasowanie po rdzeniach: biał, komi" in out.text
+    assert agent_module.find_scenes(settings, fraza="kominiarkę").text.count("rdzeniach") == 0
+    assert agent_module.phrase_stems("wyj jak wilki") == ["wilk"]  # krótkie słowa pominięte
+    assert agent_module.phrase_stems("w ul") == ["w", "ul"]  # same krótkie – zostają
+
+
 def test_find_scenes_combines_phrase_and_metadata(settings):
     out = agent_module.find_scenes(settings, fraza="po naszej stronie", postac="filip")
     assert out.scenes == ["42", "102"]
