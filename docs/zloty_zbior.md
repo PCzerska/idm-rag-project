@@ -657,8 +657,9 @@ Nieudane pytania (7 z 40):
 3. **Bez halucynacji w odmowach**: `correct_refusal` 1.0 (4 pytania bez odpowiedzi).
 4. `count_ok` i `list_f1` na teście opierają się na kilku pytaniach – nie porównujemy ich z dev.
 
-Zbioru `test` nie używamy do dalszych zmian (tylko raportowanie). Do potwierdzenia ocena ręczna
-`E5_test_ocena.csv`.
+Zbioru `test` nie używamy do dalszych zmian (tylko raportowanie).
+Ocena ręczna (2026-12-12, skrócony arkusz): 18 z 40 pytań testowych, wybranych pod konkretne wątpliwości, więc to nie jest pełna dokładność systemu. E1 i E5 mają tę samą dokładność na ocenionych pytaniach, 8/18 (0,44). Różni się przyczyna błędów: w E1 przeważa brak oczekiwanej sceny w kontekście (5 z 10 błędów), w E5 odmowa mimo sceny w kontekście (4 z 10). Szczegóły: [zestawienie](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test). Pełna ocena wszystkich 40 odpowiedzi nie została wykonana.
+
 
 ## Query rewriting (`QUERY_REWRITE`) – wynik negatywny
 
