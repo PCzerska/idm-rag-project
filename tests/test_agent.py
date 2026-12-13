@@ -233,3 +233,62 @@ def test_agent_experiment_label(settings):
     )
     assert exp["prompt"] == "agent" and exp["agent"].startswith("search_docs")
     assert experiment_label(exp, "eval/pytania.jsonl").endswith("_agent")
+
+
+# ------------------------------------------- find_scenes: dodatkowe sceny po rdzeniach frazy
+
+WILKI = {
+    "67": "Kurczak wypija. Wyją jak wilki. Ich głos niesie się po osiedlu.",
+    "47": "Ministranci zaczynają wyć jak wilk pod blokiem.",
+}
+
+
+def _add_scenes(settings, scenes):
+    """Dokłada sceny (numer -> tekst) do kolekcji z fixture, nie ruszając wspólnego SCENES."""
+    chunks, vectors = [], []
+    for i, (scena, text) in enumerate(scenes.items()):
+        chunks.append(
+            Chunk(
+                f"Scena {scena} | PL. POD KOŚCIOŁEM. DZIEŃ | scenariusz, s. {50 + i}\n{text}",
+                {
+                    "source": "scenariusz",
+                    "chunking": "prepared",
+                    "chunk_index": f"scenariusz-{scena}",
+                    "scena": scena,
+                    "wn_pl": "PL",
+                    "pora": "DZIEŃ",
+                    "postacie": [],
+                    "source_ids": [f"scenariusz#s{scena}"],
+                },
+            )
+        )
+        vectors.append([0.5, 0.5, 0.0, 0.0])
+    client = get_client(settings.qdrant_url)
+    upsert_chunks(client, settings.collection, chunks, vectors, "test-model")
+
+
+def test_find_scenes_adds_stem_matches_next_to_exact_ones(settings):
+    _add_scenes(settings, WILKI)
+    out = agent_module.find_scenes(settings, fraza="wyją jak wilki")
+    assert out.scenes == ["67", "47"]  # najpierw dokładne, potem dodatkowe
+    assert "Liczba scen z dokładną frazą: 1" in out.text
+    assert "Dodatkowo, dopasowanie po rdzeniach (wilk)" in out.text
+    assert "wyć jak wilk" in out.text  # fragment wokół dopasowanego rdzenia, nie początek sceny
+
+
+def test_find_scenes_single_word_phrase_gets_no_extras(settings):
+    _add_scenes(settings, WILKI)
+    out = agent_module.find_scenes(settings, fraza="wilki")
+    assert out.scenes == ["67"] and "Dodatkowo" not in out.text
+
+
+def test_find_scenes_no_extras_when_nothing_else_matches_a_stem(settings):
+    out = agent_module.find_scenes(settings, fraza="po naszej stronie")
+    assert out.scenes == ["42", "102"] and "Dodatkowo" not in out.text
+
+
+def test_find_scenes_long_extras_list_has_only_numbers(settings, monkeypatch):
+    _add_scenes(settings, WILKI)
+    monkeypatch.setattr(agent_module, "EXTRA_LIMIT", 0)
+    out = agent_module.find_scenes(settings, fraza="wyją jak wilki")
+    assert "Sceny: 47" in out.text and "wyć jak wilk" not in out.text
