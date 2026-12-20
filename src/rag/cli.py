@@ -109,13 +109,15 @@ SHORT_HEADERS = {
     "list_r": "L-R",
     "list_f1": "L-F1",
     "gen_error": "bł.gen.",
+    "answer_correctness": "popr.",
+    "faithfulness": "wiern.",
     "latency_s": "t[s]",
 }
 # Tabela per pytanie ma tylko podstawowe kolumny; reszta jest w tabelach grup i w pliku .md.
 ROW_METRICS = ("mrr", "ctx_chars", "refusal_ok", "citation_hit", "inline_cited", "latency_s")
 GROUP_METRICS = (
     "mrr", "refusal_ok", "false_refusal", "correct_refusal", "citation_hit", "cited_recall",
-    "count_ok", "list_f1", "gen_error", "latency_s",
+    "count_ok", "list_f1", "gen_error", "answer_correctness", "faithfulness", "latency_s",
 )  # fmt: skip
 
 
@@ -160,6 +162,8 @@ def cmd_eval(args: argparse.Namespace) -> None:
     )
     from rag.store import describe_collection, get_client
 
+    if args.judge and not args.generate:
+        raise ValueError("--judge ocenia odpowiedzi modelu, więc wymaga też --generate.")
     settings = get_settings()
     if args.collection:
         settings = replace(settings, collection=args.collection)
@@ -270,6 +274,9 @@ def cmd_eval(args: argparse.Namespace) -> None:
         label += "_czesciowe"
     path = save_results(results, settings, Path("eval/results"), label, experiment)
     console.print(f"[dim]Zapisano: {path}[/]")
+    if args.judge and not interrupted:
+        # dopiero po zapisie: awaria sędziego nie kasuje odpowiedzi (można wznowić: rag rejudge)
+        judge_file(path, Path(args.golden))
     if args.generate:
         console.print(
             f"[dim]Arkusz do oceny ręcznej: {path.with_name(path.stem + '_ocena.csv')} "
@@ -309,6 +316,69 @@ def cmd_rescore(args: argparse.Namespace) -> None:
     print_group_table("Per kategoria", new["by_category"])
     print_group_table("Per trudność", new["by_difficulty"])
     console.print(f"[dim]Zapisano: {out}\nNowy arkusz do oceny: {sheet}[/]")
+
+
+def judge_file(path: Path, golden: Path, limit: int | None = None) -> None:
+    """Ocenia odpowiedzi z zapisanego przebiegu sędzią (Ragas) i zapisuje `<wynik>_judged.json`."""
+    import json
+
+    from rag.eval import format_cell, load_golden, results_from_rows, to_markdown
+    from rag.grade import load_sheet
+    from rag.judge import calibrate, judge_rows
+
+    settings = get_settings()
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rows = data["rows"][:limit]
+    # wzorce z bieżącego złotego zbioru: w starym wyniku mogą być sprzed poprawki (np. q064)
+    expected = {item.id: item.answer for item in load_golden(golden)}
+    for row in rows:
+        row["expected"] = expected.get(row["id"], row["expected"])
+    judge_model = settings.judge_model or settings.llm_model
+    console.print(f"[dim]Sędzia: {judge_model} · {len(rows)} pytań[/]")
+
+    def progress(position: int, total: int, row: dict) -> None:
+        scores = " · ".join(
+            f"{SHORT_HEADERS[key]} {format_cell(row.get(key))}"
+            for key in ("answer_correctness", "faithfulness")
+        )
+        console.print(f"[dim]{position}/{total}[/] {row['id']} · {scores}")
+
+    judge_rows(rows, settings, on_row=progress)
+    new = results_from_rows(rows)
+    experiment = {**data.get("experiment", {}), "judge_model": judge_model}
+    stem = path.stem.removesuffix("_judged")
+    # próbka ma osobny plik, żeby nie nadpisać pełnej oceny
+    suffix = f"_judged_probka{len(rows)}" if limit else "_judged"
+    out = path.with_name(f"{stem}{suffix}.json")
+    out.write_text(
+        json.dumps(
+            {"experiment": experiment, "config": data.get("config", {}), **new},
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    out.with_suffix(".md").write_text(to_markdown(new, out.stem, experiment), encoding="utf-8")
+    print_group_table("Per kategoria", new["by_category"])
+    summary = new["summary"]
+    console.print(
+        f"Poprawność (answer_correctness): {format_cell(summary['answer_correctness'])} · "
+        f"wierność cytatom (faithfulness): {format_cell(summary['faithfulness'])}"
+    )
+    sheet = path.with_name(f"{stem}_ocena.csv")
+    if sheet.exists() and (result := calibrate(rows, load_sheet(sheet))):
+        console.print(
+            f"Zgodność z oceną ręczną ({sheet.name}): {format_cell(result['agreement'])} "
+            f"na {result['n']} odpowiedziach"
+        )
+        for (human, judge), count in sorted(result["matrix"].items()):
+            console.print(f"  człowiek: {human}, sędzia: {judge} – {count}")
+    console.print(f"[dim]Zapisano: {out}[/]")
+
+
+def cmd_rejudge(args: argparse.Namespace) -> None:
+    """Ocena sędzią na zapisanym przebiegu, bez ponownej generacji odpowiedzi."""
+    judge_file(Path(args.results), Path(args.golden), args.limit)
 
 
 def cmd_grade(args: argparse.Namespace) -> None:
@@ -395,6 +465,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--golden", default="eval/pytania.jsonl", help="złoty zbiór (JSONL)")
     p.add_argument("--split", help="tylko pytania z tej części zbioru (np. dev, test)")
     p.add_argument("--generate", action="store_true", help="oceniaj też odpowiedzi (wolniej)")
+    p.add_argument(
+        "--judge",
+        action="store_true",
+        help="oceń treść odpowiedzi sędzią LLM (Ragas; z --generate)",
+    )
     p.add_argument("--sample", type=int, help="tylko N pytań (równomiernie), do szybkiej próby")
     p.add_argument("--collection")
     p.set_defaults(func=cmd_eval)
@@ -403,6 +478,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("results", help="plik eval/results/*.json z przebiegu z --generate")
     p.add_argument("--golden", default="eval/pytania.jsonl")
     p.set_defaults(func=cmd_rescore)
+
+    p = sub.add_parser("rejudge", help="oceń sędzią LLM (Ragas) odpowiedzi z zapisanego przebiegu")
+    p.add_argument("results", help="plik eval/results/*.json z przebiegu z --generate")
+    p.add_argument("--golden", default="eval/pytania.jsonl", help="złoty zbiór (wzorce odpowiedzi)")
+    p.add_argument("--limit", type=int, help="tylko pierwsze N pytań (szybka próba)")
+    p.set_defaults(func=cmd_rejudge)
 
     p = sub.add_parser(
         "grade", help="podsumuj ręczną ocenę z arkusza CSV (eval/results/*_ocena.csv)"

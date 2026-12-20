@@ -73,6 +73,8 @@ class Settings:
     prompt: str = "base"
     # Przepisanie pytania przez LLM przed retrievalem (rag/query_rewrite.py): off | rewrite | hyde.
     query_rewrite: str = "off"
+    # Model sędziego w metrykach Ragas (rag/judge.py). Pusty string = LLM_MODEL.
+    judge_model: str = ""
 
     def validate(self) -> None:
         """Sprawdza wartości, które łatwo wpisać błędnie, i rzuca czytelny błąd."""
@@ -138,6 +140,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         rerank_candidates=int(_env("RERANK_CANDIDATES", "20")),
         prompt=_env("PROMPT", "base"),
         query_rewrite=_env("QUERY_REWRITE", "off"),
+        judge_model=_env("JUDGE_MODEL", ""),
     )
     settings.validate()
     return settings

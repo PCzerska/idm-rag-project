@@ -41,6 +41,8 @@ Znaczniki [n] doklejone do odmowy nie liczą się jako cytaty.
   takie pytanie liczy się jako nieudane (brak odpowiedzi, cytatów i poprawnej odmowy), a przebieg
   idzie dalej,
 - latency_s: czas retrieval + generacja.
+
+Metryki sędziego (`--judge`, Ragas, opis w `judge.py`): answer_correctness, faithfulness.
 """
 
 from __future__ import annotations
@@ -389,6 +391,8 @@ METRIC_KEYS = [
     "list_r",
     "list_f1",
     "gen_error",
+    "answer_correctness",
+    "faithfulness",
     "latency_s",
 ]
 
@@ -651,6 +655,7 @@ def experiment_markdown(experiment: dict[str, Any]) -> str:
         "llm_reasoning_effort": "reasoning effort",
         "structured_output": "structured output",
         "prompt": "prompt (PROMPT)",
+        "judge_model": "model sędziego (Ragas)",
         "structured_modes": "użyte tryby structured output",
         "git_commit": "commit",
     }
