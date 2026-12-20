@@ -3,9 +3,7 @@
 Kroki: opcjonalnie przepisanie pytania przez LLM (`QUERY_REWRITE`, `query_rewrite.py`) →
 embedding pytania → wyszukiwanie w Qdrancie (dense albo hybrid, `RETRIEVAL`; filtr scen,
 `SCENE_FILTER`) → opcjonalnie reranking cross-encoderem (`RERANK`, `rerank.py`).
-
-Na końcu pliku – gdzie są techniki z TODO startera (metadata filtering, hybrid search,
-reranking, query rewriting); `filters` to warunki na metadane (`rag ask --filter`, `filters.py`).
+`filters` to dodatkowe warunki na metadane (`rag ask --filter`, `filters.py`).
 """
 
 from __future__ import annotations
@@ -38,7 +36,7 @@ class Hit:
         return list(self.metadata.get("source_ids", []))
 
     def label(self) -> str:
-        """Czytelna etykieta źródła, np. `regulamin.pdf, s. 3` albo `notatki.md › Chunking`."""
+        """Czytelna etykieta źródła, np. `scenariusz, s. 14 › scena 12`."""
         m = self.metadata
         label = str(m.get("source", "?"))
         if m.get("page"):
@@ -101,26 +99,3 @@ def _check_embed_model(hits: list[Hit], settings: Settings) -> None:
             f"Kolekcja zindeksowana modelem {indexed_with!r}, a EMBED_MODEL={settings.embed_model!r}. "
             "Embeddingi z różnych modeli są nieporównywalne – uruchom: make ingest ARGS=--recreate"
         )
-
-
-# ============================================================ TODO ze startera (zrobione)
-# Techniki z szkieletu startera są w osobnych modułach, włączane ustawieniami. Po każdej zmianie
-# uruchom `make eval` i porównaj recall@k / MRR z wersją bazową (eval/baseline/).
-
-
-# Metadata filtering (`TODO(metadata-filtering)` ze startera) jest zrobiony: `build_filter`
-# (równość, listy `MatchAny`, zakresy `Range`) i parsowanie `--filter` w `filters.py`, indeksy
-# payloadu w `store.PAYLOAD_INDEXES`, filtr po numerze sceny z pytania w `scenes.py`.
-
-
-# Hybrid search (dense + BM25, fuzja RRF) jest zrobiony: `RETRIEVAL=hybrid`, kod w `hybrid.py`,
-# wektory sparse BM25 w `sparse.py`, zapis i zapytanie w `store.py`.
-
-
-# Reranking (cross-encoder, `RERANK=cross`) jest zrobiony: kod w `rerank.py`, wywołanie wyżej
-# w `retrieve()` (więcej kandydatów → cross-encoder → top-k).
-
-
-# Query rewriting (`QUERY_REWRITE=rewrite|hyde`) jest zrobiony: `rewrite_query` i `search_query`
-# w `query_rewrite.py`, wywołanie na początku `retrieve()`. Wariant multi-query (kilka zapytań +
-# fuzja RRF) nie jest zrobiony.

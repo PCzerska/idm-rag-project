@@ -17,7 +17,7 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator
 
 from rag.config import Settings
-from rag.llm import llm_client
+from rag.llm import chat_model
 from rag.retrieve import Hit, retrieve
 from rag.structured import complete_structured
 
@@ -224,7 +224,7 @@ def format_context(hits: list[Hit]) -> str:
 
 
 def build_messages(question: str, hits: list[Hit], variant: str = "base") -> list[dict[str, str]]:
-    """Wiadomości dla chat completions: instrukcja systemowa (wariant `PROMPT`) + kontekst + pytanie."""
+    """Wiadomości dla modelu czatu: instrukcja systemowa (wariant `PROMPT`) + kontekst + pytanie."""
     user = f"Kontekst:\n{format_context(hits)}\n\nPytanie: {question}"
     system = PROMPT_VARIANTS[variant]
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
@@ -241,8 +241,7 @@ def answer_question(
     t0 = time.perf_counter()
     hits = retrieve(question, settings, k=k, collection=collection, filters=filters)
     t1 = time.perf_counter()
-    answer, mode = complete_structured(
-        llm_client(settings), settings, build_messages(question, hits, settings.prompt), Answer
-    )
+    messages = build_messages(question, hits, settings.prompt)
+    answer, mode = complete_structured(chat_model(settings), settings, messages, Answer)
     t2 = time.perf_counter()
     return RagResult(question, answer, hits, mode, round(t1 - t0, 2), round(t2 - t1, 2))

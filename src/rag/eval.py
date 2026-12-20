@@ -5,7 +5,7 @@ Format złotego zbioru (JSONL, jeden obiekt na linię):
      "tags": ["fakt_jedna_scena", "latwe", "fakt"], "needs_review": false,
      "elements": ["13A", "19"], "numbers": [4], "split": "dev"}
 
-`source_ids` to identyfikatory źródeł niezależne od chunkingu (patrz `ingest.source_ids_for`).
+`source_ids` to identyfikatory źródeł niezależne od chunkingu (patrz `prepared.source_ids_for_prepared`).
 Pusta lista oznacza pytanie spoza dokumentów – oczekujemy, że model odmówi odpowiedzi.
 `tags` = [kategoria, trudność, typ odpowiedzi]; wyniki są raportowane też per kategoria i trudność.
 `elements` (lista oczekiwanych elementów) i `numbers` (oczekiwane liczby) służą do automatycznej
@@ -500,7 +500,7 @@ def write_grading_sheet(results: dict[str, Any], path: Path, top_k: int | None =
     """CSV (średnik, UTF-8 z BOM – otwiera się w Excelu) do ręcznej oceny odpowiedzi.
 
     Kolumny `ocena` (poprawna / bledna / poprawna_odmowa) i `przyczyna_bledu`
-    (brak_fragmentu / blad_ekstrakcji / blad_cypher / halucynacja / zla_odmowa) wypełnia człowiek;
+    (brak_fragmentu / blad_ekstrakcji / halucynacja / zla_odmowa) wypełnia człowiek;
     `ocena_auto` to tylko podpowiedź. `znalezione_sceny` = top-k chunków, które dostał model
     (`brak_fragmentu`, gdy nie ma wśród nich oczekiwanej sceny). Podsumowanie: `uv run rag grade`.
     """

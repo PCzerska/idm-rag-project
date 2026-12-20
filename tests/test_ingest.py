@@ -1,4 +1,4 @@
-"""Testy ingestu: pliki `.jsonl` (gotowe chunki scen) omijają normalizację i chunking startera.
+"""Testy ingestu: chunki scen z plików `.jsonl` trafiają do Qdranta bez zmian w tekście.
 
 Bez sieci: embeddingi to atrapa, Qdrant w trybie `:memory:`.
 """
@@ -14,8 +14,7 @@ from rag.config import load_settings
 from rag.ingest import build_chunks, discover_files, ingest
 from rag.store import get_client
 
-# Tekst, który normalizacja startera by zmieniła (dywiz na końcu linii, podwójne spacje),
-# i dłuższy niż `chunk_size` – chunking startera by go podzielił.
+# Podwójne spacje i dywiz na końcu linii zostają: ingest nie normalizuje ani nie dzieli tekstu.
 SCENE_TEXT = "Scena 12 | SZKOŁA | DZIEŃ\nFILIP  wchodzi do kształ-\ncenia. " + "Długi opis. " * 40
 SCENE = {
     "id": "scenariusz-12",
@@ -32,9 +31,6 @@ def settings():
         load_settings(env_file=None),
         qdrant_url=":memory:",
         collection=f"test_{uuid.uuid4().hex[:8]}",
-        chunking="recursive",
-        chunk_size=200,
-        chunk_overlap=20,
         embed_model="test-model",
     )
 
@@ -42,36 +38,26 @@ def settings():
 @pytest.fixture
 def data_dir(tmp_path):
     (tmp_path / "chunks.jsonl").write_text(json.dumps(SCENE, ensure_ascii=False) + "\n", "utf-8")
-    (tmp_path / "notatki.md").write_text("# Sekcja\n\n" + "Zdanie notatki. " * 30, "utf-8")
-    (tmp_path / "arkusz.csv").write_text("a,b\n", "utf-8")  # nieobsługiwane rozszerzenie
+    (tmp_path / "raport.txt").write_text("Raport z prepare_data.py", "utf-8")
     return tmp_path
 
 
-def test_discover_files_includes_jsonl(data_dir):
-    names = [p.name for p in discover_files([data_dir])]
-    assert names == ["chunks.jsonl", "notatki.md"]
+def test_directory_yields_only_jsonl(data_dir):
+    """`raport.txt` leży obok `chunks.jsonl`, ale nie jest źródłem wiedzy."""
+    assert [p.name for p in discover_files([data_dir])] == ["chunks.jsonl"]
 
 
-def test_jsonl_skips_normalization_and_chunking(data_dir, settings):
-    chunks = build_chunks([data_dir], settings)
-    scenes = [c for c in chunks if c.metadata["source"] == "scenariusz"]
-    notes = [c for c in chunks if c.metadata["source"] == "notatki.md"]
+def test_other_file_types_are_rejected(data_dir):
+    with pytest.raises(ValueError, match="prepare_data.py"):
+        discover_files([data_dir / "raport.txt"])
 
-    (scene,) = scenes  # 1 scena = 1 chunk, mimo że tekst jest dłuższy niż chunk_size
-    assert scene.text == SCENE_TEXT  # bez basic_clean / join_split_words
+
+def test_one_scene_is_one_unchanged_chunk(data_dir):
+    (scene,) = build_chunks([data_dir])
+    assert scene.page_content == SCENE_TEXT
     assert scene.metadata["chunking"] == "prepared"
     assert scene.metadata["source_ids"] == ["scenariusz#s12"]
     assert scene.metadata["postacie"] == ["FILIP"]
-
-    assert len(notes) > 1  # pozostałe pliki nadal idą przez chunking startera
-    assert {c.metadata["chunking"] for c in notes} == {"recursive"}
-    assert notes[0].metadata["source_ids"] == ["notatki.md#Sekcja"]
-
-
-def test_jsonl_ignores_chunking_strategy(data_dir, settings):
-    chunks = build_chunks([data_dir], settings, strategy="fixed")
-    (scene,) = [c for c in chunks if c.metadata["source"] == "scenariusz"]
-    assert scene.metadata["chunking"] == "prepared"
 
 
 def test_ingest_jsonl_into_qdrant(tmp_path, settings, monkeypatch):
@@ -107,5 +93,5 @@ def test_ingest_twice_overwrites_points(tmp_path, settings, monkeypatch):
 
 
 def test_ingest_without_files_explains(tmp_path, settings):
-    with pytest.raises(RuntimeError, match="Brak dokumentów"):
+    with pytest.raises(RuntimeError, match="Brak chunków"):
         ingest([tmp_path], settings)

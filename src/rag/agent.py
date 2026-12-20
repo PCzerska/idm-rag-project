@@ -1,62 +1,66 @@
-"""Prosty agent z tool callingiem. Pętla agenta jest napisana jawnie, bez frameworka.
+"""Agent z narzędziem `search_docs` (LangChain `create_agent`).
 
-Schemat pętli:
-    1. Wyślij historię rozmowy + definicje narzędzi do LLM.
-    2. Jeśli model zwrócił `tool_calls` → wykonaj każde narzędzie, dopisz wynik jako
-       wiadomość `role="tool"` i wróć do kroku 1.
-    3. Jeśli model zwrócił zwykły tekst → to odpowiedź końcowa.
-Limit kroków chroni przed zapętleniem (model może bez końca wołać narzędzia).
+Pętla agenta: model dostaje historię rozmowy i definicję narzędzia; dopóki zwraca `tool_calls`,
+LangChain wykonuje narzędzie i dopisuje wynik do historii; zwykły tekst kończy pętlę.
+`ModelCallLimitMiddleware` chroni przed zapętleniem (model może bez końca wołać narzędzie).
 """
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Annotated, Any
+
+from langchain.agents import create_agent
+from langchain.agents.middleware import ModelCallLimitMiddleware
+from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
+from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.tools import BaseTool, tool
 
 from rag.config import Settings
 from rag.filters import parse_filters
-from rag.llm import chat_kwargs, llm_client
+from rag.llm import chat_model
 from rag.retrieve import retrieve
 
 SYSTEM_PROMPT = """Jesteś asystentem, który odpowiada na pytania o dokumenty z bazy wiedzy.
 Zanim odpowiesz, użyj narzędzia search_docs (możesz kilka razy, z różnymi zapytaniami).
 Odpowiadaj po polsku, tylko na podstawie wyników wyszukiwania, i podawaj źródła w nawiasach,
-np. (rag_wprowadzenie.md › Czym jest RAG). Jeśli wyniki nie zawierają odpowiedzi, powiedz to wprost."""
+np. (scenariusz, s. 14 › scena 12). Jeśli wyniki nie zawierają odpowiedzi, powiedz to wprost."""
 
-SEARCH_DOCS_TOOL: dict[str, Any] = {
-    "type": "function",
-    "function": {
-        "name": "search_docs",
-        "description": "Przeszukuje bazę dokumentów i zwraca najbardziej pasujące fragmenty.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {"type": "string", "description": "Zapytanie wyszukiwania."},
-                "k": {"type": "integer", "description": "Liczba fragmentów (1-10).", "default": 4},
-                "postac": {
-                    "type": "string",
-                    "description": "Opcjonalnie: tylko sceny z tą postacią (np. FILIP). "
-                    "Przydatne w pytaniach o wszystkie sceny danej postaci.",
-                },
-            },
-            "required": ["query"],
-        },
-    },
-}
+LIMIT_MESSAGE = "Przekroczono limit kroków agenta – nie udało się ustalić odpowiedzi."
 
 
-def search_docs(settings: Settings, query: str, k: int = 4, postac: str | None = None) -> str:
+def search_docs(settings: Settings, query: str, k: int = 4, postac: str = "") -> str:
     """Implementacja narzędzia: retrieval i sformatowanie wyników jako tekst dla modelu.
 
     `postac` zawęża wyszukiwanie do scen z tą postacią (filtr po polu `postacie`, `filters.py`).
     """
-    filters = parse_filters([f"postacie={postac}"]) if postac and postac.strip() else None
-    hits = retrieve(query, settings, k=max(1, min(int(k), 10)), filters=filters)
+    filters = parse_filters([f"postacie={postac}"]) if postac.strip() else None
+    hits = retrieve(query, settings, k=max(1, min(k, 10)), filters=filters)
     if not hits:
-        return f"Brak scen z postacią {postac.upper()}." if filters and postac else "Brak wyników."
+        return f"Brak scen z postacią {postac.upper()}." if filters else "Brak wyników."
     return "\n\n".join(f"Źródło: {h.label()}\n{h.text}" for h in hits)
+
+
+def search_docs_tool(settings: Settings) -> BaseTool:
+    """Narzędzie dla modelu: LangChain buduje jego JSON Schema z sygnatury i opisów `Annotated`."""
+
+    @tool(
+        "search_docs",
+        description="Przeszukuje bazę dokumentów i zwraca najbardziej pasujące fragmenty.",
+    )
+    def run(
+        query: Annotated[str, "Zapytanie wyszukiwania."],
+        k: Annotated[int, "Liczba fragmentów (1-10)."] = 4,
+        postac: Annotated[
+            str,
+            "Opcjonalnie: tylko sceny z tą postacią (np. FILIP). "
+            "Przydatne w pytaniach o wszystkie sceny danej postaci.",
+        ] = "",
+    ) -> str:
+        return search_docs(settings, query, k, postac)
+
+    return run
 
 
 @dataclass
@@ -74,38 +78,43 @@ def run_agent(
     max_steps: int = 5,
     on_step: Callable[[AgentStep], None] | None = None,
 ) -> str:
-    """Uruchamia pętlę agenta i zwraca odpowiedź końcową; każdy krok przekazuje do `on_step`."""
-    client = llm_client(settings)
-    tools: dict[str, Callable[..., str]] = {"search_docs": lambda **a: search_docs(settings, **a)}
-    messages: list[dict[str, Any]] = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": question},
-    ]
+    """Uruchamia agenta i zwraca odpowiedź końcową; każdy krok przekazuje do `on_step`.
+
+    `max_steps` to limit wywołań modelu na jedno pytanie.
+    """
+    agent = create_agent(
+        chat_model(settings),
+        tools=[search_docs_tool(settings)],
+        system_prompt=SYSTEM_PROMPT,
+        middleware=[ModelCallLimitMiddleware(run_limit=max_steps, exit_behavior="error")],
+    )
 
     def record(step: AgentStep) -> None:
         if on_step:
             on_step(step)
 
-    for _ in range(max_steps):
-        response = client.chat.completions.create(
-            **chat_kwargs(settings), messages=messages, tools=[SEARCH_DOCS_TOOL]
-        )
-        message = response.choices[0].message
-
-        if not message.tool_calls:  # brak wywołań narzędzi → odpowiedź końcowa
-            answer = message.content or ""
-            record(AgentStep("answer", answer))
-            return answer
-
-        # Odpowiedź asystenta z tool_calls musi trafić do historii PRZED wynikami narzędzi.
-        messages.append(message.model_dump(exclude_none=True))
-        for call in message.tool_calls:
-            args = json.loads(call.function.arguments or "{}")
-            tool = tools.get(call.function.name)
-            result = tool(**args) if tool else f"Nieznane narzędzie: {call.function.name}"
-            record(AgentStep("tool_call", result, {"name": call.function.name, **args}))
-            messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
-
-    answer = "Przekroczono limit kroków agenta – nie udało się ustalić odpowiedzi."
+    answer = ""
+    calls: dict[str, dict[str, Any]] = {}  # id wywołania → nazwa i argumenty narzędzia
+    try:
+        # stream_mode="updates": po każdym kroku dostajemy tylko nowe wiadomości
+        for update in agent.stream(
+            {"messages": [{"role": "user", "content": question}]}, stream_mode="updates"
+        ):
+            for node in update.values():
+                for message in (node or {}).get("messages", []):
+                    if isinstance(message, ToolMessage):
+                        record(
+                            AgentStep(
+                                "tool_call", message.text, calls.get(message.tool_call_id, {})
+                            )
+                        )
+                    elif isinstance(message, AIMessage) and message.tool_calls:
+                        calls |= {
+                            c["id"]: {"name": c["name"], **c["args"]} for c in message.tool_calls
+                        }
+                    elif isinstance(message, AIMessage):
+                        answer = message.text
+    except ModelCallLimitExceededError:
+        answer = LIMIT_MESSAGE
     record(AgentStep("answer", answer))
     return answer

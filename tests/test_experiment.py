@@ -14,9 +14,7 @@ from rag.store import DENSE, describe_collection
 
 
 @pytest.fixture
-def settings(monkeypatch):
-    for name in ("COLLECTION", "LLM_MODEL", "EMBED_MODEL", "TOP_K"):
-        monkeypatch.delenv(name, raising=False)
+def settings():
     s = load_settings(env_file=None)
     return replace(s, collection="sceny", llm_model="qwen3.5:4b", embed_model="emb:0.6b")
 

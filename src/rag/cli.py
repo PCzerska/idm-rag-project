@@ -14,7 +14,7 @@ from rich.markdown import Markdown
 from rich.markup import escape
 from rich.table import Table
 
-from rag.config import CHUNKING_STRATEGIES, get_settings
+from rag.config import get_settings
 
 console = Console()
 
@@ -25,7 +25,6 @@ def cmd_ingest(args: argparse.Namespace) -> None:
     stats = ingest(
         [Path(p) for p in (args.paths or [get_settings().data_dir])],
         get_settings(),
-        strategy=args.chunking,
         collection=args.collection,
         recreate=args.recreate,
     )
@@ -167,7 +166,11 @@ def cmd_eval(args: argparse.Namespace) -> None:
     items = load_golden(Path(args.golden), split=args.split)
     index = describe_collection(get_client(settings.qdrant_url), settings.collection)
     experiment = describe_experiment(
-        settings, index, args.golden, split=args.split, generate=args.generate
+        settings,
+        index,
+        args.golden,
+        split=args.split,
+        generate=args.generate,
     )
     console.print(
         f"[dim]Kolekcja {settings.collection}: {index['points']} chunków · "
@@ -358,13 +361,14 @@ def cmd_reset_cache(_: argparse.Namespace) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="rag", description="Starter RAG – kurs IDM (WEiTI PW)")
+    parser = argparse.ArgumentParser(
+        prog="rag", description="RAG „Ministranci” – kurs IDM (WEiTI PW)"
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="więcej logów")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("ingest", help="zaindeksuj dokumenty")
+    p = sub.add_parser("ingest", help="zaindeksuj chunki scen (.jsonl)")
     p.add_argument("paths", nargs="*", help="pliki lub katalogi (domyślnie DATA_DIR z .env)")
-    p.add_argument("--chunking", choices=CHUNKING_STRATEGIES, help="strategia chunkingu")
     p.add_argument("--collection", help="nazwa kolekcji (domyślnie COLLECTION z .env)")
     p.add_argument("--recreate", action="store_true", help="usuń i utwórz kolekcję od nowa")
     p.set_defaults(func=cmd_ingest)

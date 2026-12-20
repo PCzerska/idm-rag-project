@@ -1,12 +1,12 @@
 # Cienkie wrappery na `uv run rag ...` – na Windowsie bez make wpisz komendę z prawej strony.
-# Dodatkowe argumenty: make ingest ARGS="--chunking fixed --recreate"
+# Dodatkowe argumenty: make ingest ARGS="--recreate"
 
 .PHONY: help setup pull up down check ingest ask agent eval test lint reset-cache
 
 DATA ?=
 Q ?=
 ARGS ?=
-# Złoty zbiór projektu (120 pytań o scenariusz); przykład ze startera: GOLDEN=eval/golden_sample.jsonl
+# Złoty zbiór projektu (160 pytań o scenariusz: 120 dev + 40 test)
 GOLDEN ?= eval/pytania.jsonl
 
 help: ## lista komend
@@ -29,7 +29,7 @@ down: ## zatrzymuje Qdranta (dane zostają w wolumenie)
 check: ## smoke test: Ollama, modele, Qdrant, embedding, RAG, tool calling
 	uv run rag check
 
-ingest: ## indeksuje dokumenty z DATA_DIR (.env) albo DATA=ścieżka
+ingest: ## indeksuje chunki scen (.jsonl) z DATA_DIR (.env) albo DATA=ścieżka
 	uv run rag ingest $(DATA) $(ARGS)
 
 ask: ## pytanie RAG: make ask Q="..."

@@ -4,10 +4,10 @@ import uuid
 from dataclasses import replace
 
 import pytest
+from langchain_core.documents import Document
 from qdrant_client import models
 
 from rag import retrieve as retrieve_module
-from rag.chunking import Chunk
 from rag.config import load_settings
 from rag.retrieve import retrieve
 from rag.sparse import document_vectors, query_vector, term_index, tokenize
@@ -58,7 +58,10 @@ def test_qdrant_bm25_prefers_rarer_matching_word():
     name = f"test_{uuid.uuid4().hex[:8]}"
     ensure_collection(client, name, dim=2)
     texts = ["Filip i Lwów", "Filip idzie do domu", "Filip i Gucci idą do szkoły"]
-    chunks = [Chunk(t, {"source": "x", "chunk_index": i}) for i, t in enumerate(texts)]
+    chunks = [
+        Document(page_content=t, metadata={"source": "x", "chunk_index": i})
+        for i, t in enumerate(texts)
+    ]
     upsert_chunks(client, name, chunks, [[1.0, 0.0]] * 3, "test-model")
     points = client.query_points(name, query=query_vector("Filip Lwów"), using=SPARSE).points
     assert points[0].payload["text"] == "Filip i Lwów"
@@ -92,9 +95,9 @@ def settings(monkeypatch):
     client = get_client(cfg.qdrant_url)
     ensure_collection(client, name, dim=4)
     chunks = [
-        Chunk(
-            text,
-            {
+        Document(
+            page_content=text,
+            metadata={
                 "source": "scenariusz",
                 "chunking": "prepared",
                 "chunk_index": f"scenariusz-{scena}",

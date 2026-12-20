@@ -1,34 +1,32 @@
-"""Testy query rewriting (query_rewrite.py) na atrapie klienta LLM – bez sieci i bez Ollamy."""
+"""Testy query rewriting (query_rewrite.py) na atrapie LLM – bez sieci i bez Ollamy."""
 
 import uuid
 from dataclasses import replace
-from types import SimpleNamespace
 
 import httpx
 import pytest
+from langchain_core.documents import Document
+from langchain_core.messages import AIMessage
 from openai import APIConnectionError
 
 from rag import query_rewrite as qr
 from rag import retrieve as retrieve_module
-from rag.chunking import Chunk
 from rag.config import load_settings
 from rag.retrieve import retrieve
 from rag.store import ensure_collection, get_client, upsert_chunks
 
 
 class FakeLLM:
-    """Atrapa `llm_client`: zwraca stałą odpowiedź i zapamiętuje wiadomości."""
+    """Atrapa `chat_model`: zwraca stałą odpowiedź i zapamiętuje wiadomości."""
 
-    def __init__(self, reply: str | None = None, error: Exception | None = None):
+    def __init__(self, reply: str = "", error: Exception | None = None):
         self.reply, self.error, self.calls = reply, error, []
-        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
 
-    def _create(self, messages, **kwargs):
+    def invoke(self, messages):
         self.calls.append(messages)
         if self.error:
             raise self.error
-        msg = SimpleNamespace(content=self.reply)
-        return SimpleNamespace(choices=[SimpleNamespace(message=msg)])
+        return AIMessage(self.reply)
 
 
 @pytest.fixture(autouse=True)
@@ -39,7 +37,7 @@ def clear_cache():
 
 
 def use_llm(monkeypatch, fake: FakeLLM) -> FakeLLM:
-    monkeypatch.setattr(qr, "llm_client", lambda settings: fake)
+    monkeypatch.setattr(qr, "chat_model", lambda settings: fake)
     return fake
 
 
@@ -132,9 +130,9 @@ def collection_settings(monkeypatch):
     client = get_client(settings.qdrant_url)
     ensure_collection(client, name, dim=4)
     chunks = [
-        Chunk(
-            f"Scena {scena}",
-            {
+        Document(
+            page_content=f"Scena {scena}",
+            metadata={
                 "source": "scenariusz",
                 "chunking": "prepared",
                 "chunk_index": f"scenariusz-{scena}",

@@ -4,9 +4,9 @@ import uuid
 from dataclasses import replace
 
 import pytest
+from langchain_core.documents import Document
 
 from rag import retrieve as retrieve_module
-from rag.chunking import Chunk
 from rag.config import load_settings
 from rag.retrieve import retrieve
 from rag.store import ensure_collection, get_client, upsert_chunks
@@ -38,9 +38,9 @@ def settings(monkeypatch):
     client = get_client(cfg.qdrant_url)
     ensure_collection(client, name, dim=4)
     chunks = [
-        Chunk(
-            f"Scena {scena}",
-            {
+        Document(
+            page_content=f"Scena {scena}",
+            metadata={
                 "source": "scenariusz",
                 "chunking": "prepared",
                 "chunk_index": f"scenariusz-{scena}",

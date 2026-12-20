@@ -4,10 +4,10 @@ import uuid
 from dataclasses import replace
 
 import pytest
+from langchain_core.documents import Document
 
 from rag import rerank as rerank_module
 from rag import retrieve as retrieve_module
-from rag.chunking import Chunk
 from rag.config import load_settings
 from rag.rerank import rerank
 from rag.retrieve import Hit, retrieve
@@ -64,9 +64,9 @@ def settings(monkeypatch):
     client = get_client(cfg.qdrant_url)
     ensure_collection(client, name, dim=4)
     chunks = [
-        Chunk(
-            f"Scena {scena}",
-            {
+        Document(
+            page_content=f"Scena {scena}",
+            metadata={
                 "source": "scenariusz",
                 "chunking": "prepared",
                 "chunk_index": f"scenariusz-{scena}",

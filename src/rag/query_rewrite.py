@@ -3,7 +3,7 @@
 Dlaczego: pytania bywają potoczne („w czym uwalił się Mały Kurczak, jak wcinał ciacho”), a scenariusz
 mówi innymi słowami („ciasto”, „brudzi się”). Embedding i BM25 potocznego pytania słabo trafiają.
 
-Warianty (szkielet `rewrite_query` ze startera):
+Warianty:
 - `rewrite` – LLM zamienia pytanie na jedno zwięzłe zapytanie w języku dokumentów (bez
   grzeczności, z synonimami ze scenariusza). Używane do embeddingu i do BM25.
 - `hyde` (Hypothetical Document Embeddings) – LLM pisze krótki, hipotetyczny fragment scenariusza
@@ -29,7 +29,7 @@ from functools import lru_cache
 from openai import OpenAIError
 
 from rag.config import Settings
-from rag.llm import chat_kwargs, llm_client
+from rag.llm import chat_model
 
 log = logging.getLogger(__name__)
 
@@ -92,10 +92,7 @@ def rewrite_query(query: str, settings: Settings) -> str:
         {"role": "user", "content": f"Pytanie: {query}"},
     ]
     try:
-        response = llm_client(settings).chat.completions.create(
-            messages=messages, **chat_kwargs(settings)
-        )
-        text = clean_output(response.choices[0].message.content or "", mode)
+        text = clean_output(chat_model(settings).invoke(messages).text, mode)
     except OpenAIError as err:
         log.warning("query rewriting nie zadziałał (%s) – szukam oryginalnym pytaniem", err)
         return query

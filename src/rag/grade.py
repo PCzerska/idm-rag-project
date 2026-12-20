@@ -2,8 +2,7 @@
 
 Człowiek wypełnia kolumny:
 - `ocena`: poprawna / bledna / poprawna_odmowa,
-- `przyczyna_bledu` (dla błędnych): brak_fragmentu / blad_ekstrakcji / blad_cypher /
-  halucynacja / zla_odmowa.
+- `przyczyna_bledu` (dla błędnych): brak_fragmentu / blad_ekstrakcji / halucynacja / zla_odmowa.
 
 Poprawne = `poprawna` albo `poprawna_odmowa`. Pytania bez oceny są liczone osobno (nie wchodzą do
 dokładności). Z `--use-auto` brakujące oceny uzupełnia kolumna `ocena_auto` (tylko tam, gdzie wynik
@@ -19,7 +18,7 @@ from typing import Any
 
 GRADES = ("poprawna", "bledna", "poprawna_odmowa")
 CORRECT = {"poprawna", "poprawna_odmowa"}
-CAUSES = ("brak_fragmentu", "blad_ekstrakcji", "blad_cypher", "halucynacja", "zla_odmowa")
+CAUSES = ("brak_fragmentu", "blad_ekstrakcji", "halucynacja", "zla_odmowa")
 
 
 def load_sheet(path: Path) -> list[dict[str, str]]:

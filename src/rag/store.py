@@ -9,10 +9,12 @@
 from __future__ import annotations
 
 import atexit
+import uuid
+from typing import Any
 
+from langchain_core.documents import Document
 from qdrant_client import QdrantClient, models
 
-from rag.chunking import Chunk
 from rag.sparse import document_vectors
 
 DENSE = "dense"  # embeddingi
@@ -82,7 +84,7 @@ def ensure_collection(client: QdrantClient, name: str, dim: int, recreate: bool 
     ensure_payload_indexes(client, name)
 
 
-# Indeksy payloadu (metadata filtering, rag/filters.py): pola startera i metadane scen.
+# Indeksy payloadu (metadata filtering, rag/filters.py): pochodzenie chunka i metadane scen.
 PAYLOAD_INDEXES: dict[str, models.PayloadSchemaType] = {
     "source": models.PayloadSchemaType.KEYWORD,
     "chunking": models.PayloadSchemaType.KEYWORD,
@@ -108,20 +110,26 @@ def ensure_payload_indexes(client: QdrantClient, name: str) -> None:
         client.create_payload_index(name, field_name, schema)
 
 
+def point_id(metadata: dict[str, Any]) -> str:
+    """Deterministyczne id punktu (uuid5) → ponowny ingest nadpisuje punkty zamiast je dublować."""
+    key = f"{metadata.get('source')}|{metadata.get('chunking')}|{metadata.get('chunk_index')}"
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, key))
+
+
 def upsert_chunks(
     client: QdrantClient,
     collection: str,
-    chunks: list[Chunk],
+    chunks: list[Document],
     vectors: list[list[float]],
     embed_model: str,
 ) -> None:
     """Zapisuje chunki z wektorami dense i sparse BM25; tekst i metadane lądują w payloadzie."""
-    sparse = document_vectors([chunk.text for chunk in chunks])
+    sparse = document_vectors([chunk.page_content for chunk in chunks])
     points = [
         models.PointStruct(
-            id=chunk.id,
+            id=point_id(chunk.metadata),
             vector={DENSE: vector, SPARSE: bm25},
-            payload={"text": chunk.text, "embed_model": embed_model, **chunk.metadata},
+            payload={"text": chunk.page_content, "embed_model": embed_model, **chunk.metadata},
         )
         for chunk, vector, bm25 in zip(chunks, vectors, sparse, strict=True)
     ]
@@ -132,8 +140,7 @@ def upsert_chunks(
 def describe_collection(client: QdrantClient, collection: str) -> dict:
     """Co faktycznie jest w kolekcji: liczba chunków oraz wartości `chunking` i `embed_model`.
 
-    Czytamy payload, a nie `.env` – ustawienie CHUNKING nie mówi nic o gotowych chunkach z
-    `prepare_data.py` (`chunking="prepared"`), a kolekcja mogła powstać przy innych ustawieniach.
+    Czytamy payload, a nie `.env` – kolekcja mogła powstać przy innych ustawieniach.
     """
     if not client.collection_exists(collection):
         raise RuntimeError(f"Kolekcja {collection!r} nie istnieje. Uruchom najpierw: make ingest")

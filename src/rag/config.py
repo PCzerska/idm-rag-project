@@ -14,8 +14,7 @@ from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 
-STRUCTURED_OUTPUT_MODES = ("auto", "native", "tool", "prompt")
-CHUNKING_STRATEGIES = ("fixed", "recursive")
+STRUCTURED_OUTPUT_MODES = ("auto", "native", "prompt")
 SCENE_FILTER_MODES = ("off", "pin", "only")
 RETRIEVAL_MODES = ("vector", "hybrid")
 RERANK_MODES = ("off", "cross")
@@ -59,9 +58,6 @@ class Settings:
 
     # --- RAG ---
     top_k: int
-    chunking: str
-    chunk_size: int
-    chunk_overlap: int
     structured_output: str
     # Filtr po numerze sceny z pytania (rag/scenes.py): off | pin | only. Domyślnie wyłączony.
     scene_filter: str = "off"
@@ -98,10 +94,6 @@ class Settings:
             )
         if self.rerank_candidates < 1:
             raise ValueError("RERANK_CANDIDATES musi być dodatnie (np. 20)")
-        if self.chunking not in CHUNKING_STRATEGIES:
-            raise ValueError(f"CHUNKING={self.chunking!r}; dozwolone: {CHUNKING_STRATEGIES}")
-        if self.chunk_overlap >= self.chunk_size:
-            raise ValueError("CHUNK_OVERLAP musi być mniejszy niż CHUNK_SIZE")
 
     @property
     def is_local_ollama(self) -> bool:
@@ -138,9 +130,6 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         qdrant_url=_env("QDRANT_URL", "http://localhost:6333"),
         collection=_env("COLLECTION", "docs"),
         top_k=int(_env("TOP_K", "5")),
-        chunking=_env("CHUNKING", "recursive"),
-        chunk_size=int(_env("CHUNK_SIZE", "800")),
-        chunk_overlap=int(_env("CHUNK_OVERLAP", "120")),
         structured_output=_env("STRUCTURED_OUTPUT", "auto"),
         scene_filter=_env("SCENE_FILTER", "off"),
         retrieval=_env("RETRIEVAL", "vector"),
