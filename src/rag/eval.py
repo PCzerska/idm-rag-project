@@ -192,9 +192,18 @@ def scene_refs(text: str) -> set[str]:
     return {m.upper() for m in _SCENE_TOKEN.findall(_MARKER.sub(" ", text))}
 
 
+# „scena 8”, „w scenach 60, 13A i 26” – numery scen, a nie liczba scen. Bez formy „scen”,
+# bo po niej stoi zwykle wynik („liczba scen: 4”).
+_SCENE_LIST = re.compile(
+    r"\bscen(?:a|y|ie|ę|ą|ach|ami|om)\s*:?\s*\d+[A-Z]?\**(?:\s*(?:,|i|oraz)\s*\d+[A-Z]?\b\**)*",
+    re.IGNORECASE,
+)
+
+
 def count_ok(answer: str, numbers: list[int]) -> bool:
-    """Czy WSZYSTKIE oczekiwane liczby występują w odpowiedzi."""
-    return bool(numbers) and set(numbers) <= numbers_in(answer)
+    """Czy WSZYSTKIE oczekiwane liczby występują w odpowiedzi (numery scen się nie liczą)."""
+    text = _SCENE_LIST.sub(" ", _MARKER.sub(" ", answer))
+    return bool(numbers) and set(numbers) <= numbers_in(text)
 
 
 def list_scores(answer: str, elements: list[str]) -> dict[str, float]:
@@ -591,6 +600,7 @@ def describe_experiment(
         "llm_reasoning_effort": settings.llm_reasoning_effort if generate else None,
         "structured_output": settings.structured_output if generate else None,
         "prompt": settings.prompt if generate else None,
+        "scene_count": settings.scene_count if generate else None,
         "git_commit": git_commit(),
     }
 
@@ -631,6 +641,8 @@ def experiment_label(experiment: dict[str, Any], golden: str) -> str:
         parts.append(experiment["llm_model"])
     if (experiment.get("prompt") or "base") != "base":
         parts.append(f"prompt-{experiment['prompt']}")
+    if (experiment.get("scene_count") or "off") != "off":
+        parts.append(f"licz-{experiment['scene_count']}")
     return "_".join(slug(p) for p in parts)
 
 
@@ -658,6 +670,7 @@ def experiment_markdown(experiment: dict[str, Any]) -> str:
         "llm_reasoning_effort": "reasoning effort",
         "structured_output": "structured output",
         "prompt": "prompt (PROMPT)",
+        "scene_count": "liczenie scen (SCENE_COUNT)",
         "judge_model": "model sędziego (Ragas)",
         "structured_modes": "użyte tryby structured output",
         "git_commit": "commit",

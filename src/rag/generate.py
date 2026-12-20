@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, field_validator
 from rag.config import Settings
 from rag.llm import chat_model
 from rag.retrieve import Hit, retrieve
+from rag.scene_count import count_scenes
 from rag.structured import complete_structured
 
 SYSTEM_PROMPT = """Jesteś asystentem odpowiadającym na pytania WYŁĄCZNIE na podstawie podanego kontekstu.
@@ -280,8 +281,19 @@ def answer_question(
     collection: str | None = None,
     filters: dict[str, Any] | None = None,
 ) -> RagResult:
-    """Retrieval top-k (opcjonalnie z filtrem metadanych, `filters.py`) + generacja odpowiedzi."""
+    """Retrieval top-k (opcjonalnie z filtrem metadanych, `filters.py`) + generacja odpowiedzi.
+
+    Przy `SCENE_COUNT=meta` na pytania „ile scen…” o nagłówki odpowiada kod (`scene_count.py`):
+    bez retrievalu i LLM, `mode` = "count", a `hits` to policzone sceny (może ich być więcej niż k).
+    """
     t0 = time.perf_counter()
+    if settings.scene_count == "meta":
+        counted = count_scenes(question, settings, collection=collection, filters=filters)
+        if counted is not None:
+            text, scenes = counted
+            answer = Answer(answer=text, citations=list(range(1, len(scenes) + 1)))
+            elapsed = round(time.perf_counter() - t0, 2)
+            return RagResult(question, answer, scenes, "count", elapsed, 0.0)
     hits = retrieve(question, settings, k=k, collection=collection, filters=filters)
     t1 = time.perf_counter()
     messages = build_messages(question, hits, settings.prompt)

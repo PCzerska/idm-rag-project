@@ -19,6 +19,7 @@ SCENE_FILTER_MODES = ("off", "pin", "only")
 RETRIEVAL_MODES = ("vector", "hybrid")
 RERANK_MODES = ("off", "cross")
 QUERY_REWRITE_MODES = ("off", "rewrite", "hyde")
+SCENE_COUNT_MODES = ("off", "meta")
 # = generate.PROMPT_VARIANTS
 PROMPT_VARIANTS = ("base", "detail", "premise", "partial", "strict", "notes")
 
@@ -74,6 +75,8 @@ class Settings:
     prompt: str = "base"
     # Przepisanie pytania przez LLM przed retrievalem (rag/query_rewrite.py): off | rewrite | hyde.
     query_rewrite: str = "off"
+    # Pytania „ile scen…” o nagłówki (rag/scene_count.py): off | meta (liczy kod, bez LLM).
+    scene_count: str = "off"
     # Model sędziego w metrykach Ragas (rag/judge.py). Pusty string = LLM_MODEL.
     judge_model: str = ""
 
@@ -95,6 +98,8 @@ class Settings:
             raise ValueError(
                 f"QUERY_REWRITE={self.query_rewrite!r}; dozwolone: {QUERY_REWRITE_MODES}"
             )
+        if self.scene_count not in SCENE_COUNT_MODES:
+            raise ValueError(f"SCENE_COUNT={self.scene_count!r}; dozwolone: {SCENE_COUNT_MODES}")
         if self.rerank_candidates < 1:
             raise ValueError("RERANK_CANDIDATES musi być dodatnie (np. 20)")
 
@@ -141,6 +146,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         rerank_candidates=int(_env("RERANK_CANDIDATES", "20")),
         prompt=_env("PROMPT", "base"),
         query_rewrite=_env("QUERY_REWRITE", "off"),
+        scene_count=_env("SCENE_COUNT", "off"),
         judge_model=_env("JUDGE_MODEL", ""),
     )
     settings.validate()

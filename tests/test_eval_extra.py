@@ -41,6 +41,14 @@ def test_count_ok_requires_all_numbers():
     assert not ev.count_ok("brak liczby", [])
 
 
+def test_count_ok_ignores_scene_numbers():
+    """Numer sceny to nie liczba scen (q066: „4 sceny: Scena 8…” przy oczekiwanych 8)."""
+    assert not ev.count_ok("Opisano 4 sceny: Scena 8 [1], Scena 35 [2] oraz Scena 23 [4].", [8])
+    assert not ev.count_ok("Pojawia się w scenach 60, 13A i 8 [1][3].", [8])
+    assert ev.count_ok("W 2 scenach: 47 i 67.", [2])
+    assert ev.count_ok("Liczba scen: 4", [4])
+
+
 def test_scene_refs_skip_units_and_markers():
     text = "W 6 scenach: 13A [1], 19 oraz 117*. Filip ma 14 lat, a koperta 500 zł."
     assert ev.scene_refs(text) == {"13A", "19", "117*"}
