@@ -19,7 +19,8 @@ SCENE_FILTER_MODES = ("off", "pin", "only")
 RETRIEVAL_MODES = ("vector", "hybrid")
 RERANK_MODES = ("off", "cross")
 QUERY_REWRITE_MODES = ("off", "rewrite", "hyde")
-PROMPT_VARIANTS = ("base", "detail", "premise", "partial", "strict")  # = generate.PROMPT_VARIANTS
+# = generate.PROMPT_VARIANTS
+PROMPT_VARIANTS = ("base", "detail", "premise", "partial", "strict", "notes")
 
 
 def _env(name: str, default: str) -> str:
@@ -69,7 +70,7 @@ class Settings:
     # Ilu kandydatów z retrievalu dostaje reranker (wynik i tak przycinamy do top-k).
     rerank_candidates: int = 20
     # Wariant promptu generacji (rag/generate.py): base (starter) | detail | premise | partial
-    # (jedna dodatkowa zasada) | strict (wszystkie trzy).
+    # (jedna dodatkowa zasada) | strict (wszystkie trzy) | notes (premise + notatki do fragmentów).
     prompt: str = "base"
     # Przepisanie pytania przez LLM przed retrievalem (rag/query_rewrite.py): off | rewrite | hyde.
     query_rewrite: str = "off"

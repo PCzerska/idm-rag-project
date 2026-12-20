@@ -286,6 +286,9 @@ def evaluate(
                 "inline_cited": result.has_inline_citations if answerable else None,
                 "gen_error": False,
             }
+            # PROMPT=notes: co model uznał za pasujące; getattr – atrapy wyniku w testach
+            if notes := getattr(result, "notes", None):
+                row["notes"] = notes
             row |= answer_scores(item, row)
             row |= auto_scores(item, result.answer.answer)
         row["ctx_chars"] = sum(len(h.text) for h in hits[: settings.top_k])

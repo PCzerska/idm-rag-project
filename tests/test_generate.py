@@ -169,3 +169,38 @@ def test_prompt_variants_match_config_and_add_one_rule_each():
         ("partial", RULE_PARTIAL),
     ):
         assert PROMPT_VARIANTS[name] == SYSTEM_PROMPT + rule
+
+
+def test_notes_come_before_answer_and_are_kept(monkeypatch):
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from rag import generate
+    from rag.config import load_settings
+
+    assert list(generate.NotedAnswer.model_json_schema()["properties"])[0] == "notes"
+    prompt = generate.PROMPT_VARIANTS["notes"]
+    assert prompt == SYSTEM_PROMPT + generate.RULE_PREMISE + generate.RULE_NOTES
+
+    reply = '{"notes": ["[1] pasuje", "[2] nie"], "answer": "Tak [1].", "citations": "[1]"}'
+    llm = SimpleNamespace(invoke=lambda messages: SimpleNamespace(text=reply))
+    monkeypatch.setattr(generate, "chat_model", lambda settings, max_tokens=None: llm)
+    monkeypatch.setattr(generate, "retrieve", lambda *a, **k: [Hit(text="a", score=1, metadata={})])
+    settings = replace(load_settings(env_file=None), prompt="notes", structured_output="prompt")
+    result = generate.answer_question("Pytanie?", settings)
+    assert result.notes == ["[1] pasuje", "[2] nie"]
+    assert result.answer == Answer(answer="Tak [1].", citations=[1])
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("[1] tak\n[2] nie", ["[1] tak", "[2] nie"]),
+        ({"1": "tak"}, ["1: tak"]),
+        ([{"nr": 1}], ["{'nr': 1}"]),
+    ],
+)
+def test_repair_notes(raw, expected):
+    from rag.generate import NotedAnswer
+
+    assert NotedAnswer(notes=raw, answer="x").notes == expected

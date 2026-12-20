@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
@@ -49,6 +49,13 @@ RULE_PARTIAL = """- Jeśli kontekst zawiera tylko część odpowiedzi, podaj tę
   czego w podanych fragmentach brakuje.
 """
 STRICT_RULES = RULE_DETAIL + RULE_PREMISE + RULE_PARTIAL
+# `notes`: pomijanie scen, które są w kontekście (najczęstszy błąd generacji w E5). Model najpierw
+# robi notatkę do każdego fragmentu (pole `notes` w `NotedAnswer`), a dopiero potem odpowiada.
+RULE_NOTES = """- Najpierw wypełnij pole notes: po jednej krótkiej notatce do KAŻDEGO fragmentu, po kolei,
+  np. „[1] pasuje: Anna wyjmuje klucz z szuflady”, „[2] nie dotyczy pytania”.
+- Potem ułóż answer na podstawie notatek: uwzględnij WSZYSTKIE fragmenty, które pasują. Jeśli
+  żaden nie pasuje, napisz, że w dokumentach nie ma tej informacji.
+"""
 
 PROMPT_VARIANTS = {
     "base": SYSTEM_PROMPT,
@@ -56,6 +63,7 @@ PROMPT_VARIANTS = {
     "premise": SYSTEM_PROMPT + RULE_PREMISE,
     "partial": SYSTEM_PROMPT + RULE_PARTIAL,
     "strict": SYSTEM_PROMPT + STRICT_RULES,
+    "notes": SYSTEM_PROMPT + RULE_PREMISE + RULE_NOTES,  # E5 (`premise`) + notatki
 }
 
 _MARKER = re.compile(r"\[(\d+)\]")
@@ -86,6 +94,40 @@ class Answer(BaseModel):
         if isinstance(value, list):
             value = " ".join(map(str, value))
         return [int(n) for n in re.findall(r"\d+", str(value))]
+
+
+# Limit długości odpowiedzi z notatkami: mały model potrafi wpaść w pętlę, powtarzając notatki.
+NOTES_MAX_TOKENS = 2048
+
+
+class NotedAnswer(BaseModel):
+    """Schemat dla `PROMPT=notes`: `Answer` poprzedzony notatkami.
+
+    `notes` musi być PIERWSZYM polem – model generuje JSON po kolei, więc notatki powstają przed
+    odpowiedzią i może się na nich oprzeć. Osobna klasa, bo pola dziedziczone są zawsze pierwsze.
+    """
+
+    notes: list[str] = Field(description="Po jednej krótkiej notatce do każdego fragmentu.")
+    answer: str = Field(description="Odpowiedź ze znacznikami źródeł w tekście, np. [1].")
+    citations: list[int] = Field(
+        default_factory=list, description="Numery fragmentów kontekstu użytych w odpowiedzi."
+    )
+
+    @field_validator("notes", mode="before")
+    @classmethod
+    def repair_notes(cls, value: Any) -> Any:
+        """Małe modele zwracają też jeden string albo listę obiektów – zamieniamy na listę tekstów."""
+        if isinstance(value, str):
+            return value.splitlines()
+        if isinstance(value, dict):
+            return [f"{key}: {note}" for key, note in value.items()]
+        return [str(note) for note in value] if isinstance(value, list) else value
+
+    @field_validator("citations", mode="before")
+    @classmethod
+    def repair_citations(cls, value: Any) -> Any:
+        """Ta sama naprawa co w `Answer`."""
+        return Answer.repair_citations(value)
 
 
 # Formuły odmowy po polsku. Szukamy ich tylko w PIERWSZYM zdaniu: „X [1]. Nie ma informacji o Y”
@@ -186,6 +228,7 @@ class RagResult:
     mode: str
     retrieve_s: float
     generate_s: float
+    notes: list[str] = field(default_factory=list)  # tylko `PROMPT=notes`
 
     @property
     def cited_numbers(self) -> list[int]:
@@ -242,6 +285,13 @@ def answer_question(
     hits = retrieve(question, settings, k=k, collection=collection, filters=filters)
     t1 = time.perf_counter()
     messages = build_messages(question, hits, settings.prompt)
-    answer, mode = complete_structured(chat_model(settings), settings, messages, Answer)
+    notes: list[str] = []
+    if settings.prompt == "notes":
+        llm = chat_model(settings, max_tokens=NOTES_MAX_TOKENS)
+        noted, mode = complete_structured(llm, settings, messages, NotedAnswer)
+        notes = noted.notes
+        answer = Answer(answer=noted.answer, citations=noted.citations)
+    else:
+        answer, mode = complete_structured(chat_model(settings), settings, messages, Answer)
     t2 = time.perf_counter()
-    return RagResult(question, answer, hits, mode, round(t1 - t0, 2), round(t2 - t1, 2))
+    return RagResult(question, answer, hits, mode, round(t1 - t0, 2), round(t2 - t1, 2), notes)
