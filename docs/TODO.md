@@ -4,7 +4,7 @@ Lista zadań rozwojowych systemu. Uzasadnienia i wyniki: [notatki_dane.md](notat
 [notatki_testy.md](notatki_testy.md), opis przepływu danych: [przeplyw_danych.md](przeplyw_danych.md),
 ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_zbior.md) (zbiór i wyniki),
 [zestawienie.md](zestawienie.md) (wszystkie pomiary i wkład składników),
-[schematy.md](schematy.md) (schematy wersji E1–E5).
+[schematy.md](schematy.md) (schematy wersji E1–E6).
 
 ## Stan obecny
 
@@ -15,59 +15,120 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   (`RERANK=cross`), query rewriting (`QUERY_REWRITE=rewrite|hyde` – wynik negatywny) i filtr
   metadanych (`rag ask --filter`). Najlepszy retrieval: hybrid + `pin` + rerank (R@5 0.787,
   MRR 0.911 na dev).
-- Generacja: `qwen3.5:4b-mlx`, warianty promptu `PROMPT=base|detail|premise|partial|strict`.
-  Najlepsza konfiguracja end-to-end: **E5** = hybrid + `pin` + rerank + `PROMPT=premise`
-  (dev: refusal_ok 0.917, false_refusal 0.095; **test: R@5 0.807, refusal_ok 0.825**) –
-  [podsumowanie](zloty_zbior.md#podsumowanie-pomiarów). Domyślne wartości w `.env.example`
-  zostają jak w starterze (reranking kosztuje ~11–20 s na pytanie na CPU, zależnie od obciążenia laptopa).
+- Generacja: `qwen3.5:4b-mlx` przez LangChain (`llm.py`, structured output w `structured.py`),
+  warianty promptu `PROMPT=base|detail|premise|partial|strict|notes`; pytania „ile scen…”
+  o nagłówki może liczyć kod po metadanych (`SCENE_COUNT=meta`, `scene_count.py`).
+- **Wersja końcowa: E6** = E5 (hybrid + `pin` + rerank + `PROMPT=premise`) + `SCENE_COUNT=meta`.
+  Dev: refusal_ok 0.925, false_refusal 0.086, `count_ok` 0.80 (E5: 0.10); test: R@5 0.807,
+  refusal_ok 0.825 – jak E5, bo w teście nie ma pytań o nagłówki
+  ([zestawienie](zestawienie.md#2-generacja-pełny-pipeline), [schemat](schematy.md#e6-liczenie-scen-w-kodzie-wersja-końcowa)).
+  Domyślne wartości w `.env.example` zostają jak w starterze (reranking kosztuje ~11–20 s na
+  pytanie na CPU, zależnie od obciążenia laptopa).
+- Ocena treści odpowiedzi sędzią LLM (Ragas, `judge.py`, `rag rejudge`): zalecany
+  `JUDGE_MODEL=qwen3.5:9b-mlx` (zgodność z oceną ręczną 0.80).
 - `ask` (odpowiedź z cytowaniami, `--filter`) i `agent` (narzędzie `search_docs` z parametrem
   `postac`) działają na tej kolekcji.
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` + 40 `test` (zamrożony);
-  pomiary referencyjne E1, E2, E1mlx, E3, E4, E5 (+ `E1_test`, `E5_test` na zbiorze test) w `eval/baseline/` – [omówienie](zloty_zbior.md).
+  pomiary referencyjne E1, E2, E1mlx, E3, E4, E5, E6 (+ `E1_test`, `E5_test`, `E6_test` na
+  zbiorze test, już wykorzystanym) w `eval/baseline/` – [omówienie](zloty_zbior.md).
 - Repozytorium: etapy na osobnych gałęziach piętrowych (każda zawiera poprzednią), wszystkie na
   GitHubie: `e3-hybrid-filtr-scen` → `e4-reranking` → `e5-prompt-premise` →
   `po-e5-rewrite-filtr-zestawienie` (query rewriting, filtr metadanych, zestawienie, schematy,
-  testy). E1 i E2 są na `main`. Pull requesty pominięte.
-- Ocena ręczna: **żaden arkusz nie jest jeszcze oceniony** – wnioski o odmowach opierają się na
-  heurystyce `is_refusal` ([Ocena ręczna](#ocena-ręczna)).
+  testy). E1 i E2 są na `main`. Pull requesty pominięte. Na `po-e5-rewrite-filtr-zestawienie`
+  czeka na commit: przejście na LangChain i Ragas, usunięcie nieużywanego kodu startera, sędzia
+  LLM, prompt `notes`, liczenie scen (E6).
+- Ocena ręczna: arkusze E1_test, E5_test (po 40) i E5 (120) ocenione w całości: 0.50 / 0.50 /
+  0.46 ([wyniki](zestawienie.md#ocena-ręczna-pełnych-arkuszy-2026-12-16)). Arkusze E1, E1mlx,
+  E2–E4 i E6 (dev, test) bez oceny.
 
 ## Najbliższe kroki
 
-1. **Ocena ręczna skróconego arkusza** `eval/baseline/ocena_priorytet.csv` (38 odpowiedzi,
-   [opis](#ocena-ręczna)), potem `merge` i `rag grade`. Wynik do
-   [zestawienie.md](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test) i
-   [zloty_zbior.md](zloty_zbior.md#pomiar-końcowy-e5-na-zbiorze-test).
-2. Decyzja: usunąć gałąź `e2-filtr-scen` z GitHuba (duplikuje gałęzie etapów; nazwa myląca –
-   E2 w dokumentacji to `qwen3.5:9b`)?
-3. Opcjonalnie: few-shot dla fałszywej przesłanki (jedyna kategoria bez poprawy od E3:
-   refusal_ok 0.20) – pomiar tylko na dev, porównanie z E5.
-4. Opcjonalnie: LLM-as-judge – automatyczna ocena treści odpowiedzi względem wzorca
-   ([opis](#ewaluacja)); kalibracja na ocenie ręcznej z punktu 1.
-5. Opcjonalnie: pozostałe eksperymenty retrievalu i pomiar agenta (sekcja
+1. Commit zmian z gałęzi `po-e5-rewrite-filtr-zestawienie` (wersja E6 i dokumentacja).
+2. Decyzje: usunąć gałąź `e2-filtr-scen` z GitHuba (duplikuje gałęzie etapów; nazwa myląca –
+   E2 w dokumentacji to `qwen3.5:9b`)? Wpisać `ipykernel` do zależności deweloperskich
+   (`uv add --dev ipykernel`; jest w `.venv`, ale nie w `pyproject.toml`)?
+3. **Największa planowana zmiana: GraphRAG** – scenariusz jako graf (sceny, postacie, miejsca,
+   przedmioty, zdarzenia), opis i etapy w sekcji [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana).
+4. Błędy generacji mimo dobrego kontekstu: `blad_ekstrakcji` i `zla_odmowa` to 14 z 20 błędów
+   E5 na teście. Propozycje w sekcji
+   [Generowanie odpowiedzi](#propozycje-poprawek-generacji-niezaczęte); pomiary zmian tylko
+   na dev, porównanie z E6.
+5. Liczenie scen po treści („w ilu scenach pojawia się kominiarka”) – w teście to wszystkie
+   pytania o liczbę (propozycja: osobne pytanie do każdej sceny albo zapytanie do grafu).
+6. Opcjonalnie: few-shot dla fałszywej przesłanki – niski priorytet: ocena ręczna daje 0.80,
+   a refusal_ok 0.20 wynika głównie z heurystyki.
+7. Opcjonalnie: sędzia `9b-mlx` na pełnych arkuszach i wznawianie `rejudge` ([opis](#ewaluacja)).
+8. Opcjonalnie: pozostałe eksperymenty retrievalu i pomiar agenta (sekcja
    [Retrieval](#retrieval--eksperymenty-każdy-jako-osobna-kolekcja--flaga-porównanie-z-wynikiem-bazowym)).
+
+Na razie (2026-12-20) żadna z tych zmian nie jest zaczęta – lista to plan dalszego rozwoju.
+Zbiór `test` jest już wykorzystany: zmiany mierzymy na `dev`, a zysk potwierdzamy ręczną oceną
+zmienionych odpowiedzi (1 pytanie dev = ok. 0.8 p.p.).
+
+## GraphRAG – scenariusz jako graf (największa planowana zmiana)
+
+**Po co.** Największe otwarte problemy (ocena ręczna E5, dev) dotyczą wielu scen naraz:
+śledzenie przedmiotu (`ciaglosc_przedmiotu` 0.20), pytania o kilka źródeł (`kilka_zrodel` 0.27),
+liczenie scen po treści i pytania „dlaczego”, których odpowiedź jest rozłożona na kilka scen.
+Retrieval „1 scena = 1 chunk, top-k = 5” nie zbiera tych scen razem, a model 4b gubi je
+w długim kontekście. Graf zapisuje powiązania między scenami jawnie, więc część pytań może
+rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po grafie.
+
+**Model grafu (propozycja).**
+
+- Węzły: `Scena` (numer, kolejność, obiekt, pora, strona), `Postać`, `Miejsce`, `Przedmiot`
+  (kamerka, koperta, kominiarka, pies pimpek…), opcjonalnie `Zdarzenie` (np. „podrzucenie
+  koperty”).
+- Krawędzie z metadanych, bez LLM: `Postać –WYSTĘPUJE_W→ Scena` (pole `postacie`),
+  `Scena –DZIEJE_SIĘ_W→ Miejsce` (`obiekt`), `Scena –NASTĘPNA→ Scena` (kolejność),
+  sekwencje `117 / 117* / 117**`.
+- Krawędzie wyciągane przez LLM z treści sceny: `Przedmiot –POJAWIA_SIĘ_W→ Scena`,
+  `Postać –MA / DAJE / ZABIERA→ Przedmiot`, relacje między postaciami, postacie niemówiące
+  (np. Błażejek), `Zdarzenie –POWODUJE→ Zdarzenie` (pytania „dlaczego”).
+
+**Etapy.**
+
+- [ ] Graf z samych metadanych (bez LLM): postacie, miejsca, kolejność scen; pierwsze zapytania
+      w kodzie („w ilu scenach występuje X”, „gdzie bywa X”) – rozszerzenie `SCENE_COUNT`.
+- [ ] Ekstrakcja encji i relacji z każdej sceny przez `structured.complete_structured()` (schemat
+      Pydantic, `llm.py`), zapis do pliku w `data/processed/` (np. `graph.jsonl`) obok
+      `chunks.jsonl`; scalanie wariantów nazw (kominiarka / worek na głowę, `PROBOSZCZ` /
+      `KSIĄDZ PROBOSZCZ`). Ręczne sprawdzenie próbki scen przed użyciem. Koszt: 140 wywołań LLM
+      przy przygotowaniu danych (raz).
+- [ ] Retrieval po grafie: encje z pytania → sąsiednie sceny w grafie (np. wszystkie sceny
+      z przedmiotem, w kolejności fabuły) → kontekst dla modelu; jako dodatek do hybrid
+      (fuzja z rankingiem Qdranta), włączany flagą (np. `GRAPH=off|expand|only`).
+- [ ] Pytania o liczbę i listy po treści („w ilu scenach pojawia się kominiarka”) liczone
+      zapytaniem do grafu, jak dziś `SCENE_COUNT=meta` po nagłówkach.
+- [ ] Opcjonalnie: streszczenia grup scen (wątków, społeczności w grafie) do pytań ogólnych
+      o fabułę – podejście „global search” z GraphRAG.
+- [ ] Pomiar na `dev` względem E6, osobno dla kategorii `ciaglosc_przedmiotu`, `kilka_zrodel`,
+      `agregacja_liczenie`; ręczna ocena zmienionych odpowiedzi.
+- [ ] Nowe pytania testowe przed budową grafu (stary `test` jest wykorzystany), żeby wynik
+      końcowy GraphRAG był mierzony na pytaniach, na których go nie stroiliśmy.
+
+**Decyzje otwarte.**
+
+- Gdzie trzymać graf: w pamięci (`networkx`; 140 scen to mały graf, prosty kod, łatwy
+  w testach bez sieci) czy w bazie grafowej (Neo4j w `docker-compose.yml` obok Qdranta,
+  zapytania Cypher – bardziej „produkcyjnie”, ale więcej elementów do uruchomienia na laptopie).
+  Qdrant zostaje do retrievalu dense + BM25.
+- Gotowa biblioteka GraphRAG czy własny kod: zasady repo – LangChain i bez drugiego frameworka
+  (np. LlamaIndex), czytelność dydaktyczna; własny kod na `complete_structured` jest bliżej
+  reszty projektu. Ewentualne nowe zależności tylko przez `uv add`.
+- Czy ekstrakcja na `4b-mlx` wystarczy, czy do przygotowania danych (jednorazowo) użyć `9b-mlx`.
+- Dokumentacja: nowy schemat wersji w [schematy.md](schematy.md), opis w
+  [przeplyw_danych.md](przeplyw_danych.md), pomiary w [zestawienie.md](zestawienie.md).
 
 ## Ocena ręczna
 
-Żaden arkusz nie jest oceniony (stan 2026-12-07). Jak oceniać:
+Stan 2026-12-16: 200 odpowiedzi ocenionych. Jak oceniać:
 [ewaluacja.md](ewaluacja.md#krok-3-ocena-ręczna).
 
-- [ ] **Skrócony arkusz** `eval/baseline/ocena_priorytet.csv` – 38 odpowiedzi, od których zależą
-      wnioski, każda z fragmentem oczekiwanej sceny (`scripts/ocena_priorytet.py build`):
-  - priorytet 1 – zbiór test, E5_test i E1_test: odmowy, w których wersje się różnią (q125,
-    q128, q136 – odmówił E5; q142, q148, q154 – odmówił E1), odmowy w obu (q134, q139, q150,
-    q156) i cytat z innej sceny (q130). Od tego zależy wniosek „poprawa odmów nie uogólnia się
-    na test”;
-  - priorytet 2 – E5 dev: fałszywa przesłanka q117–q120 (czy sprostowanie po formule odmowy
-    to dobra odpowiedź – wtedy kategoria nie ma 0.20) i odmowy q033, q036, q038, q039, q064, q094;
-  - priorytet 3 – E5 dev: brak sceny w kontekście (q053), cytaty z innych scen (q002, q027,
-    q055, q092, q100).
-
-  Po ocenie: `uv run python scripts/ocena_priorytet.py merge` (oceny → pełne arkusze), potem
-  `uv run rag grade eval/baseline/E5_test_ocena.csv --use-auto` (i `E1_test`, `E5`).
-- [ ] Pełne arkusze `E5_test_ocena.csv`, `E1_test_ocena.csv` (po 40) i `E5_ocena.csv` (120):
-      listy i pytania o wiele scen (częściowa odpowiedź – decyzja, czy poprawna), pojedyncze
-      fakty z trafną sceną; oceny automatyczne (odmowy w `brak_w_dokumentach`/`spoza_zakresu`,
-      liczby w agregacji) tylko potwierdzić.
+- [x] **Skrócony arkusz** `eval/baseline/ocena_priorytet.csv` – 38 odpowiedzi (2026-12-12),
+      przeniesione do pełnych arkuszy. Późniejsze poprawki są tylko w pełnych arkuszach.
+- [x] Pełne arkusze `E5_test_ocena.csv`, `E1_test_ocena.csv` (po 40) i `E5_ocena.csv` (120) –
+      ocenione i sprawdzone z tekstem scenariusza (2026-12-16).
 - [ ] Opcjonalnie, do porównania przyczyn błędów między wersjami: `E4_ocena.csv` (najpierw q053,
       q109, q111, q025, q039, q056, q075), `E3_ocena.csv` (q109, q053, q080, q031, q085, q089),
       `E1_ocena.csv`, `E2_ocena.csv`.
@@ -99,31 +160,54 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
       w E5) + testy; `rag rescore` E1–E5 – zmieniło się tylko E5 (correct_refusal 0.867 → 1.0).
 - [ ] Few-shot dla błędnej przesłanki: sprostowanie bez formuły odmowy w 1. zdaniu
       (`falszywa_przeslanka` 0.20 we wszystkich wersjach od E3 –
-      [omówienie](zestawienie.md#generacja-refusal_ok-i-list_f1-per-kategoria-dev)); najpierw
-      ocena ręczna q117–q120 – może problemem jest heurystyka, nie odpowiedź.
+      [omówienie](zestawienie.md#generacja-refusal_ok-i-list_f1-per-kategoria-dev)); ocena
+      ręczna q116–q120: 4 z 5 poprawne, więc problemem jest głównie heurystyka.
+- [x] Prompt `notes` (najpierw notatka do każdego fragmentu, potem odpowiedź) – wynik negatywny:
+      false_refusal 0.095 → 0.229, list_f1 0.722 → 0.497
+      ([omówienie](zloty_zbior.md#prompt-notes-promptnotes--wynik-negatywny)).
+- [x] Liczenie scen w kodzie po metadanych (`SCENE_COUNT=meta`, `scene_count.py`): count_ok
+      0.10 → 0.80 na dev, pozostałe metryki bez pogorszenia poza zmiennością modelu
+      ([omówienie](zloty_zbior.md#liczenie-scen-w-kodzie-scene_countmeta)).
+- [x] Pomiar `SCENE_COUNT=meta` na zbiorze test – bez zmian względem E5_test: test nie ma pytań
+      o nagłówki, wszystkie 6 pytań o liczbę dotyczy treści scen.
+- [ ] Liczenie scen po treści („w ilu scenach pojawia się kominiarka”, q067–q069).
 - [ ] Łagodniejsza zasada o szczegółach (tylko liczby i kolory).
+
+### Propozycje poprawek generacji (niezaczęte)
+
+Błędy mimo dobrego kontekstu (ocena ręczna E5_test: `blad_ekstrakcji` 10, `zla_odmowa` 4 z 20):
+odmowa mimo sceny w kontekście (q125: scena 75A na 1. miejscu; pytania „dlaczego” z kilku scen:
+q136, q139), pominięcia w listach i liczeniu (q151: model miał wszystkie 5 scen, wymienił 3;
+q152: błędnie wykluczona scena 50), odpowiedź tylko na część pytania dwuczęściowego (q140,
+q145–q147). Kolejne zasady w prompcie raczej nie pomogą (`strict`, `detail`, `partial`, `notes`
+dały więcej fałszywych odmów, `9b` gorsze listy) – trzeba zmienić, ile model czyta naraz.
+Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według spodziewanego zysku:
+
+- [ ] **Osobne pytanie do każdej sceny przy listach i liczeniu** (map-reduce): dla pytań
+      „w ilu scenach / którzy / wymień” model dostaje jedną scenę i krótkie pytanie („Czy w tej
+      scenie Matka Filipa pali papierosa? Zacytuj zdanie albo napisz NIE”), a listę i liczbę
+      składa kod. Model 4b dobrze odpowiada z jednej sceny (`fakt_jedna_scena` 0.95). Obejmuje
+      też liczenie scen po treści. Koszt: do k krótkich wywołań, tylko dla tych pytań.
+- [ ] **Kontekst w kolejności scen** zamiast kolejności rankingu – zmiana na jedną linijkę;
+      może pomóc w pytaniach „za pierwszym / za drugim razem” i śledzeniu przedmiotu.
+- [ ] **Druga próba po odmowie**: gdy `is_refusal` rozpozna odmowę, a cross-encoder ocenił
+      najlepszą scenę wysoko, pytanie jeszcze raz tylko z 1–2 najlepszymi scenami. Koszt tylko
+      przy odmowach (~10–15% pytań). Ryzyko: poprawne odmowy (correct_refusal 1.0), zwłaszcza
+      fałszywa przesłanka – próg ustawić na dev i pilnować correct_refusal.
+- [ ] **Rozbijanie pytań dwuczęściowych** na podpytania z osobnym retrievalem i złożenie
+      odpowiedzi – celuje w `kilka_zrodel` (0.27), ale najdroższe i najbardziej zawodne
+      (wykrywanie granicy części pytania). Częściowo pokrywa się z [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana).
 
 ## Ewaluacja
 
-- [ ] **LLM-as-judge** – automatyczne porównanie treści odpowiedzi z wzorcem. Dziś kod sprawdza
-      tylko odmowy, cytaty (`citation_hit`), liczby (`count_ok`, 20 pytań dev) i listy scen
-      (`list_f1`, 11 pytań); dla 74 z 120 pytań dev (fakty, wyjaśnienia, listy nie-scen, fałszywa
-      przesłanka) o poprawności treści decyduje tylko ocena ręczna.
-  - [ ] Moduł `judge.py`: model dostaje pytanie, odpowiedź wzorcową (`answer`), odpowiedź systemu
-        i zacytowane sceny; zwraca przez `complete_structured` ocenę (`poprawna` / `czesciowa` /
-        `bledna`) i krótkie uzasadnienie. Dwie metryki w stylu RAGAS: **answer correctness**
-        (zgodność z wzorcem) i **faithfulness** (czy twierdzenia wynikają z zacytowanych scen).
-  - [ ] Flaga w `eval` (np. `--judge`) + `rag rejudge <wynik.json>` jak `rescore` – bez ponownej
-        generacji; ustawienie modelu sędziego w `Settings` (`JUDGE_MODEL`, domyślnie `LLM_MODEL`),
-        wpis w `.env.example`, opis w `ewaluacja.md`, testy na atrapie LLM.
-  - [ ] Kalibracja: zgodność sędziego z oceną ręczną (`ocena_priorytet.csv`, potem pełne
-        arkusze) – odsetek zgodnych ocen, macierz pomyłek. Bez kalibracji wyniki sędziego tylko
-        orientacyjne.
-  - [ ] Ryzyka: `qwen3.5:4b` oceniający własne odpowiedzi (lepiej inny / większy model, np. `9b`
-        – wolniej); koszt +1 wywołanie LLM na pytanie; wyniki sędziego niedeterministyczne mimo
-        temperatury 0 przy zmianie modelu.
-  - Bez RAGAS: zależy m.in. od `langchain-core`, a repo nie używa frameworków RAG
-    ([AGENTS.md](../AGENTS.md)); własny moduł to kilkadziesiąt linii zgodnych z resztą kodu.
+- [x] **LLM-as-judge** (`judge.py`, Ragas) – `answer_correctness` i `faithfulness` na zapisanym
+      przebiegu: `rag rejudge <wynik.json>` albo `rag eval --generate --judge`; model w `JUDGE_MODEL`;
+      zgodność z oceną ręczną liczona automatycznie, gdy obok leży wypełniony arkusz
+      ([opis](ewaluacja.md#sędzia-llm-ragas)).
+- [x] Kalibracja sędziego na 40 odpowiedziach E5: `9b-mlx` zgodny z człowiekiem w 0.80, `4b-mlx`
+      w 0.51 ([wyniki](ewaluacja.md#kalibracja-2026-12-16)).
+- [ ] Sędzia `9b-mlx` na pełnych arkuszach (E5, E5_test, E1_test; ok. 1–2 min na pytanie).
+- [ ] Zapis ocen sędziego po każdym pytaniu i wznawianie przerwanego `rejudge`.
 - [x] **Złoty zbiór** (`eval/*.jsonl`, `source_ids` w formacie `scenariusz#sN`) –
       [opis](zloty_zbior.md):
   - [x] format (`pytania_ministranci.jsonl` → `convert_questions.py` → `pytania.jsonl`),
@@ -208,10 +292,9 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 
 - [x] `prepare_data.py`: audyt danych osobowych (wzorce, kod wyjścia 1 przy trafieniach), raport
       (`tests/test_prepare_data.py`).
-- [x] `ingest`: ścieżka plików `.jsonl` → `prepared.load_prepared` (bez normalizacji i chunkingu
-      startera) – `tests/test_ingest.py`.
-- [x] Skrócony arkusz oceny: fragmenty scen i przenoszenie ocen do pełnych arkuszy
-      (`tests/test_ocena_priorytet.py`).
+- [x] `ingest`: ścieżka plików `.jsonl` → `prepared.load_prepared` – `tests/test_ingest.py`.
+- [x] Agent, modele LangChain i sędzia Ragas na atrapach LLM (`tests/test_agent.py`,
+      `test_llm.py`, `test_judge.py`).
 
 ## Do potwierdzenia z produkcją
 
@@ -221,6 +304,13 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 
 ## Zrobione
 
+- [x] LangChain zamiast bezpośredniego SDK `openai` (`llm.py`, `embeddings.py`, `structured.py`,
+      `agent.py`, `query_rewrite.py`) i `Document` zamiast własnej klasy `Chunk` (2026-12-16).
+      Sprawdzone na konfiguracji hybrid + `pin` + `premise` bez rerankingu: ten sam ranking na 120
+      pytaniach dev i te same odpowiedzi na 12 pytań co przed zmianą
+      (w powtórkach 1–2 odpowiedzi różnią się między uruchomieniami, także na starym kodzie).
+- [x] Usunięty nieużywany kod startera: loadery PDF/MD/TXT, `normalize.py`, `chunking.py`, tryb
+      `STRUCTURED_OUTPUT=tool`, dane przykładowe, przyczyna `blad_cypher`, `ocena_priorytet.py`.
 - [x] Parsowanie scenariusza w `src/rag/screenplay.py` (testy: `tests/test_screenplay.py`).
       Naprawione rozpoznawanie scen `117*` i `117**` (wcześniej doklejane do 117A) –
       140 chunków zamiast 138.

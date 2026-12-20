@@ -103,6 +103,9 @@ jedyne źródło wiedzy systemu i złotego zbioru.
   poprawna korekta („Filip nie pali, pali Kurczak”) liczy się jako odpowiedź, a odmowa jako
   `false_refusal`. Grupa trudności `brak` łączy te 5 pytań z 15 odmowami – recall dla `brak`
   dotyczy tylko fałszywych przesłanek. O poprawności decyduje ocena ręczna.
+- Zmiany z 2026-12-16 (po pomiarach E1–E5): q064 liczy tylko sceny z indeksu (84 WN, 39 PL,
+  5 mieszanych; wcześniej 88 WN razem z usuniętymi scenami), a q071 pyta wprost o nagłówek, bo
+  scena 116 też dzieje się pod tym blokiem. Zapisane pomiary mają starą treść q071.
 - `count_ok` i `list_*` to heurystyki na tekście odpowiedzi (liczby i numery scen) – wymagają
   potwierdzenia w ocenie ręcznej.
 
@@ -659,6 +662,74 @@ Nieudane pytania (7 z 40):
 
 Zbioru `test` nie używamy do dalszych zmian (tylko raportowanie). Do potwierdzenia ocena ręczna
 `E5_test_ocena.csv`.
+
+## Prompt `notes` (`PROMPT=notes`) – wynik negatywny
+
+Pomiar 2026-12-16, konfiguracja E5, dev (120 pytań). Cel: model ma nie pomijać scen, które są już
+w kontekście (wg przeglądu ocen E5 – 16 z 35 błędów generacji). Przed odpowiedzią wypełnia pole
+`notes`: po jednej notatce do każdego z 5 fragmentów (`generate.NotedAnswer`), zasada `premise`
+zostaje. Punkt odniesienia to powtórka E5 na tym samym kodzie (po przejściu na LangChain).
+
+| metryka | E5 (2026-12-06, przeliczone) | powtórka E5 | `notes` |
+|---|---|---|---|
+| refusal_ok | 0.917 | 0.917 | **0.783** |
+| false_refusal | 0.095 | 0.095 | **0.229** |
+| correct_refusal | 1.0 | 1.0 | 0.867 |
+| citation_hit | 0.848 | 0.838 | 0.752 |
+| count_ok | 0.05 | 0.10 | 0.05 |
+| list_f1 | 0.722 | 0.722 | **0.497** |
+| czas [s/pytanie] | 29.6 | 27.4 | 33.5 |
+
+E5 przeliczone na obecnym złotym zbiorze. Powtórka daje prawie te same metryki, choć tekst odpowiedzi
+jest identyczny tylko w 75 ze 120 pytań – różnice `notes` nie są więc szumem. `count_ok` powtórki
+rośnie przez q071, którego treść zmieniła się po pomiarze E5.
+
+1. **Fałszywe odmowy: 10 → 24 ze 105 pytań.** Błąd przenosi się do notatek: w q034 model uznał
+   wszystkie sceny za „nie dotyczy pytania”, choć cztery zawierały odpowiedź.
+2. **Dobre notatki nie wystarczają**: w q072 model zanotował wszystkie 5 scen z bazą, a potem
+   odmówił podania ich liczby.
+3. **Nie zawsze powstaje komplet notatek**: w 33 ze 120 pytań było ich mniej niż 5.
+4. `list_f1` jest trochę zaniżone: model czasem podaje numer fragmentu zamiast numeru sceny (q082).
+5. Wstępny przegląd odpowiedzi (bez oceny ręcznej): poprawione względem powtórki E5 q027, q029,
+   q055; zepsute q013, q037, q052, q060, q108, q109.
+
+**Decyzja:** zostaje `premise`; `notes` jest w kodzie tylko do porównań.
+
+## Liczenie scen w kodzie (`SCENE_COUNT=meta`)
+
+Pomiar 2026-12-16, konfiguracja E5 + `SCENE_COUNT=meta`, dev (120 pytań), względem powtórki E5 na
+tym samym modelu. Na pytania „ile scen…” o nagłówki odpowiada kod, nie model
+([opis działania](przeplyw_danych.md#liczenie-scen-w-kodzie-scene_count)).
+
+| metryka | powtórka E5 | `SCENE_COUNT=meta` |
+|---|---|---|
+| count_ok (20 pytań) | 0.10 | **0.80** |
+| refusal_ok | 0.917 | 0.925 |
+| false_refusal | 0.095 | 0.086 |
+| correct_refusal | 1.0 | 1.0 |
+| citation_hit | 0.838 | 0.857 |
+| cited_recall | 0.604 | 0.694 |
+| list_f1 | 0.722 | 0.709 |
+| czas [s/pytanie] | 27.4 | 21.9 |
+
+1. **Kod policzył 16 pytań, wszystkie dobrze**: poprawna liczba i komplet oczekiwanych scen.
+2. **4 pytania o liczbę zostały dla modelu i nadal są błędne**: q067–q069 (kominiarka, koperta,
+   kamerka) pytają o treść scen, a q057 („na dachu bloku”) łączy słowa, których razem nie ma
+   w żadnym nagłówku.
+3. Pozostałe 104 odpowiedzi daje ta sama ścieżka co w E5. Różnice między przebiegami (q076: list_f1
+   0.60 → 0.46, q100: citation_hit na plus) to zmienność modelu, nie skutek zmiany. Część różnicy
+   czasu też może wynikać z obciążenia laptopa.
+4. **Wynik jest optymistyczny**: reguły powstały ze znajomością pytań dev, a wiele z nich podaje
+   wprost słowo z nagłówka. Na zbiorze test nie mierzone.
+
+**Decyzja:** domyślnie `off`, jak pozostałe ustawienia; zalecane razem z konfiguracją E5.
+
+**Zbiór test (pomiar jednorazowy, 2026-12-20):** kod nie policzył żadnego z 40 pytań. Wszystkie
+6 pytań o liczbę w teście (q148–q152, q154) dotyczy treści scen („w ilu scenach pojawia się
+radiowóz”), nie nagłówków, więc poprawnie trafiły do modelu. Metryki są takie same jak w E5_test
+(refusal_ok 0.825, count_ok 0.333, list_f1 0.562, ranking identyczny); wyższy czas (35.3 s wobec
+24.3 s) to praca laptopa na baterii. Test nie potwierdza więc ani nie obala zysku z dev: zmiana
+pomaga tylko pytaniom o nagłówki, a w teście takich nie ma. Ponownie nie mierzymy (test zużyty).
 
 ## Query rewriting (`QUERY_REWRITE`) – wynik negatywny
 

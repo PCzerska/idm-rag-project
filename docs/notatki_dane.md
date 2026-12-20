@@ -73,9 +73,10 @@ Na później:
 
 ## Normalizacja tekstu
 
-README opisuje ścieżkę startera `PDF/MD/TXT → normalizacja → chunking → embedding`. **Chunki
-scenariusza tę normalizację (`src/rag/normalize.py`) omijają** – `ingest.build_chunks` dla plików
-`.jsonl` woła `prepared.load_prepared` i pomija `normalize_blocks` oraz chunking startera.
+README opisuje ścieżkę startera `PDF/MD/TXT → normalizacja → chunking → embedding`. **W projekcie
+tej ścieżki nie ma**: scenariusz dzieli `prepare_data.py`, a ingest wczytuje gotowe chunki
+(`prepared.load_prepared`). Nieużywany kod startera (`normalize.py`, `chunking.py`, loadery) jest
+usunięty 2026-12-16; nazwy funkcji poniżej odnoszą się do historii gita.
 
 Zamiast niej `src/rag/screenplay.py` robi lekką normalizację dopasowaną do scenariusza:
 

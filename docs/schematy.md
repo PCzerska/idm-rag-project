@@ -1,7 +1,7 @@
 # Schematy kolejnych wersji systemu
 
 Jak zmieniał się przepływ pytania przez system „Ministranci” od wersji bazowej (E1) do
-końcowej (E5). Na każdym schemacie **pogrubiona ramka** oznacza to, co doszło w tej wersji.
+końcowej (E6). Na każdym schemacie **pogrubiona ramka** oznacza to, co doszło w tej wersji.
 Wyniki pomiarów: [zestawienie.md](zestawienie.md), szczegóły modułów:
 [przeplyw_danych.md](przeplyw_danych.md).
 
@@ -11,7 +11,8 @@ Wyniki pomiarów: [zestawienie.md](zestawienie.md), szczegóły modułów:
 | [E2](#e1--e2-wersja-bazowa-starter) | większy LLM (`qwen3.5:9b`) | `LLM_MODEL` | 0.575 | 0.683 | 0.800 | 50.1 |
 | [E3](#e3-hybrid-search--filtr-scen) | hybrid (dense + BM25) i filtr scen | `RETRIEVAL=hybrid`, `SCENE_FILTER=pin` | 0.703 | 0.822 | 0.850 | 8.7 |
 | [E4](#e4-reranking-cross-encoderem) | reranking cross-encoderem | `RERANK=cross` | 0.787 | 0.911 | 0.883 | 27.5 |
-| [E5](#e5-prompt-premise-wersja-końcowa) | prompt `premise` | `PROMPT=premise` | 0.787 | 0.911 | 0.917 | 29.6 |
+| [E5](#e5-prompt-premise) | prompt `premise` | `PROMPT=premise` | 0.787 | 0.911 | 0.917 | 29.6 |
+| [E6](#e6-liczenie-scen-w-kodzie-wersja-końcowa) | liczenie scen w kodzie | `SCENE_COUNT=meta` | 0.787 | 0.916 | 0.925 | 21.9 |
 
 Wyniki na 120 pytaniach `dev`; E1 w wierszu to E1mlx (`qwen3.5:4b-mlx`, jak E3–E5), E2 mierzony
 na innym tagu modelu. Na zbiorze `test` (40 pytań): E1 R@5 0.694, E5 0.807
@@ -19,8 +20,7 @@ na innym tagu modelu. Na zbiorze `test` (40 pytań): E1 R@5 0.694, E5 0.807
 
 ## Indeks: wspólny dla wszystkich wersji
 
-Scenariusz jest dzielony na sceny poza starterem; ingest wczytuje gotowe chunki z pominięciem
-normalizacji i chunkingu startera. Od E3 ten sam ingest zapisuje też wektor sparse BM25
+Scenariusz dzieli na sceny `prepare_data.py`; ingest wczytuje gotowe chunki. Od E3 ten sam ingest zapisuje też wektor sparse BM25
 (ponowny ingest z `--recreate`), więc wszystkie wersje działają na jednej kolekcji.
 
 ```mermaid
@@ -29,7 +29,7 @@ flowchart LR
     PREP --> AUD{"audyt danych<br>osobowych"}
     AUD -- "trafienia → kod 1" --> STOP(["popraw dane"])
     AUD -- "czysto" --> JSONL[/"chunks.jsonl<br>140 chunków<br>1 scena = 1 chunk"/]
-    JSONL --> LOAD["ingest.py →<br>prepared.load_prepared<br>(bez normalize / chunking)"]
+    JSONL --> LOAD["ingest.py →<br>prepared.load_prepared"]
     LOAD --> EMB["embed_documents<br>qwen3-embedding:0.6b<br>(Ollama)"]
     LOAD --> BM25["sparse.py<br>BM25: tf z normalizacją<br>długości (od E3)"]
     EMB --> Q[("Qdrant<br>scenariusz_sceny")]
@@ -117,7 +117,7 @@ flowchart LR
 odmowy 0.16 → 0.11. Koszt: +11–19 s na pytanie (CPU). Nowy problem: przy pytaniach bez
 odpowiedzi trafniejszy, „bliski” kontekst kusi model do zmyśleń (correct_refusal 0.93 → 0.87).
 
-## E5: prompt `premise` (wersja końcowa)
+## E5: prompt `premise`
 
 Retrieval jak w E4. Zmienia się prompt: dochodzi zasada o pytaniach z błędnym założeniem
 (najpierw sprostowanie tym, co jest w kontekście). Kod rozpoznający odmowy (`is_refusal`)
@@ -150,10 +150,38 @@ RERANK=cross
 PROMPT=premise
 ```
 
-## Po E5: opcje dostępne, ale wyłączone domyślnie
+## E6: liczenie scen w kodzie (wersja końcowa)
+
+Konfiguracja E5 plus `SCENE_COUNT=meta`. Pytanie „ile scen…” o nagłówki (miejsce, pora dnia,
+wnętrze/plener, litera w numerze) omija retrieval i LLM: kod przegląda metadane wszystkich 140 scen
+i wymienia policzone sceny z cytatami. Pytanie, w którym kod nie rozumie choć jednego słowa
+(np. o treść sceny), idzie ścieżką E5.
+
+```mermaid
+flowchart LR
+    U(["pytanie"]) --> C{"scene_count:<br>„ile scen…”<br>o nagłówki?"}:::nowe
+    C -- "tak" --> M["metadane wszystkich scen<br>obiekt, pora, wn_pl"]:::nowe
+    M --> O1(["liczba + lista scen<br>z cytatami, bez LLM"]):::nowe
+    C -- "nie" --> E5["ścieżka E5:<br>hybrid + pin → rerank<br>→ prompt premise → LLM"]
+    E5 --> O(["odpowiedź z cytatami"])
+    classDef nowe stroke-width:3px
+```
+
+**Efekt** (E5 → E6, dev): `count_ok` 0.10 → 0.80 (16 pytań policzonych przez kod, wszystkie
+poprawne), refusal_ok 0.917 → 0.925, citation_hit 0.838 → 0.857 (względem powtórki E5);
+pozostałe różnice w granicach zmienności modelu. Na zbiorze `test` bez zmian – nie ma tam pytań
+o nagłówki ([zestawienie](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test)).
+
+Włączenie E6 w `.env`: ustawienia E5 oraz
+
+```bash
+SCENE_COUNT=meta
+```
+
+## Po E6: opcje dostępne, ale wyłączone domyślnie
 
 Pełny przepływ `retrieve()` ze wszystkimi przełącznikami. Linie przerywane to opcje, które
-nie weszły do konfiguracji końcowej (query rewriting – wynik negatywny) albo są używane tylko
+nie weszły do konfiguracji końcowej E6 (query rewriting – wynik negatywny) albo są używane tylko
 na żądanie (filtr metadanych z CLI, filtr postaci w agencie).
 
 ```mermaid
@@ -180,5 +208,49 @@ flowchart TB
 |---|---|---|---|
 | query rewriting | `QUERY_REWRITE=rewrite` | wyłączone | R@5 −0.02 (z rerankingiem), gubi słowa kluczowe |
 | HyDE | `QUERY_REWRITE=hyde` | wyłączone | z rerankingiem bez efektu, +1 wywołanie LLM |
+| liczenie scen w kodzie | `SCENE_COUNT=meta` | w E6 | count_ok 0.10 → 0.80 na dev ([opis](zloty_zbior.md#liczenie-scen-w-kodzie-scene_countmeta)) |
 | filtr metadanych | `rag ask --filter pole=wartość` | na żądanie | warunek przed rankingiem (AND), nie mierzony w `eval` |
 | filtr postaci w agencie | `search_docs(postac=…)` | w agencie | nie mierzony w `eval` ([TODO](TODO.md)) |
+
+## Plan: GraphRAG – scenariusz jako graf (niezaczęte)
+
+Największa planowana zmiana po E6, **jeszcze niezbudowana i niezmierzona** (etapy i decyzje
+otwarte: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana)).
+GraphRAG to RAG, w którym obok chunków tekstu jest **graf wiedzy**: punkty (węzły) to sceny,
+postacie, miejsca i przedmioty, a połączenia (krawędzie) mówią, kto występuje w której scenie,
+gdzie pojawia się przedmiot, co następuje po czym. Retrieval nie szuka wtedy tylko scen podobnych
+do pytania, ale idzie po połączeniach – np. zbiera wszystkie sceny z kamerką w kolejności fabuły.
+Celuje to w najsłabsze kategorie E5 (ocena ręczna, dev): śledzenie przedmiotu (0.20), pytania
+o kilka źródeł (0.27) i liczenie scen po treści.
+
+Budowa grafu (raz, przy przygotowaniu danych):
+
+```mermaid
+flowchart LR
+    CH["chunks.jsonl<br>(140 scen)"] --> MD["metadane sceny<br>postacie, obiekt, kolejność"]:::nowe
+    CH --> EX["LLM: encje i relacje<br>z treści sceny<br>(complete_structured)"]:::nowe
+    MD --> GR[("graf<br>Scena, Postać, Miejsce,<br>Przedmiot, Zdarzenie")]:::nowe
+    EX --> GR
+    CH --> QD[("Qdrant<br>dense + bm25")]
+    classDef nowe stroke-width:3px
+```
+
+Odpowiadanie (propozycja; nowa ścieżka włączana flagą, np. `GRAPH=off|expand|only`):
+
+```mermaid
+flowchart LR
+    U(["pytanie"]) --> C{"liczba / lista<br>po treści?"}:::nowe
+    C -- "tak" --> GQ["zapytanie do grafu<br>(kod, bez LLM)"]:::nowe
+    GQ --> O1(["liczba + lista scen<br>z cytatami"]):::nowe
+    C -- "nie" --> EN["encje z pytania<br>(postać, przedmiot)"]:::nowe
+    EN --> NB["sceny powiązane w grafie<br>w kolejności fabuły"]:::nowe
+    U --> E6["ścieżka E6:<br>hybrid + pin → rerank"]
+    NB --> F["połączenie rankingów"]:::nowe
+    E6 --> F
+    F --> G["prompt premise → LLM"]
+    G --> O(["odpowiedź z cytatami"])
+    classDef nowe stroke-width:3px
+```
+
+Pomiar: na `dev` względem E6, osobno dla `ciaglosc_przedmiotu`, `kilka_zrodel` i
+`agregacja_liczenie`, oraz na nowych pytaniach testowych (obecny `test` jest wykorzystany).

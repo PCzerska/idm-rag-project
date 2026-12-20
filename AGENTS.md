@@ -6,7 +6,7 @@ i `docs/` (projekt „Ministranci”).
 
 ## Cel projektu
 
-Starter RAG dla studentów kursu „Inżynieria dużych modeli językowych” (WEiTI PW). Priorytetem jest
+RAG nad scenariuszem filmu na kurs „Inżynieria dużych modeli językowych” (WEiTI PW). Priorytetem jest
 **czytelność dydaktyczna**: student ma zrozumieć cały przepływ, czytając kod. Wybieraj proste,
 jawne rozwiązania zamiast sprytnych abstrakcji. Repo musi działać na laptopach 8–16 GB
 (macOS/Windows/Linux).
@@ -15,31 +15,33 @@ jawne rozwiązania zamiast sprytnych abstrakcji. Repo musi działać na laptopac
 
 Repo to starter z kursu rozwijany w projekt **„Ministranci”**: RAG nad scenariuszem filmu (PDF).
 Scenariusz jest dzielony na sceny poza starterem (`prepare_data.py` → `screenplay.py`,
-1 scena = 1 chunk), a ingest wczytuje gotowe chunki (`prepared.py`) z pominięciem
-`normalize.py` i `chunking.py`. Dokumentacja projektu: `docs/` (przepływ danych, notatki
-o danych, ewaluacja, złoty zbiór, zestawienie pomiarów, schematy wersji E1–E5, TODO).
+1 scena = 1 chunk), a ingest wczytuje gotowe chunki (`prepared.py`). Ścieżka startera
+(loadery PDF/MD/TXT, normalizacja, strategie chunkingu) jest usunięta – README nadal ją opisuje.
+LLM, embeddingi, structured output i agent działają przez **LangChain**, ocena treści odpowiedzi
+przez **Ragas**. Dokumentacja projektu: `docs/` (przepływ danych, notatki
+o danych, ewaluacja, złoty zbiór, zestawienie pomiarów, schematy wersji E1–E6, TODO).
 
 ## Architektura
 
 ```
 prepare_data.py ──► screenplay.py          PDF scenariusza → data/processed/chunks.jsonl
-cli.py ──► ingest.py ──► normalize.py ──► chunking.py ──► embeddings.py ──► store.py (Qdrant)
-   │          └───────► prepared.py (pliki .jsonl: gotowe chunki, bez normalizacji i chunkingu)
+cli.py ──► ingest.py ──► prepared.py (.jsonl → Document) ──► embeddings.py ──► store.py (Qdrant)
    ├─► generate.py ──► retrieve.py ──► embeddings.py, store.py
    │        │              ├─► scenes.py (SCENE_FILTER) ──► query_parse.py, hybrid.py (RETRIEVAL)
    │        │              │                                  └─► sparse.py (BM25), store.py
    │        │              ├─► rerank.py (RERANK, cross-encoder przez fastembed)
    │        │              ├─► query_rewrite.py (QUERY_REWRITE: rewrite / HyDE) ──► llm.py
    │        │              └─► filters.py (rag ask --filter, parametr `postac` agenta)
-   │        └────────► structured.py ──► llm.py (OpenAI SDK, base_url z .env)
-   ├─► agent.py ────► retrieve.py (narzędzie search_docs), llm.py
+   │        ├─► scene_count.py (SCENE_COUNT: „ile scen…” liczy kod po metadanych) ──► store.py
+   │        └────────► structured.py ──► llm.py (ChatOpenAI / OpenAIEmbeddings, base_url z .env)
+   ├─► agent.py ────► create_agent (LangChain), retrieve.py (narzędzie search_docs), llm.py
    ├─► eval.py ─────► retrieve.py, generate.py, store.describe_collection (opis eksperymentu)
+   ├─► judge.py ────► metryki Ragas (rejudge, eval --judge) na structured.py + kalibracja z grade.py
    ├─► grade.py ────► arkusz ręcznej oceny (CSV) → dokładność, przyczyny błędów
    └─► check.py ────► wszystko powyżej (smoke test)
 config.py – jedyne źródło ustawień (dataclass `Settings` z .env)
 scripts/convert_questions.py – eval/pytania_ministranci.jsonl → eval/pytania.jsonl
 scripts/summ.py – zestawienie pomiarów retrievalu z eval/results/ obok siebie
-scripts/ocena_priorytet.py – skrócony arkusz oceny ręcznej (build) i przeniesienie ocen (merge)
 ```
 
 Kluczowe kontrakty:
@@ -68,13 +70,22 @@ Kluczowe kontrakty:
   (LLM przepisuje pytanie do embeddingu/BM25; filtr scen, reranking i generacja dostają
   oryginał). Domyślnie `vector` + `off` + `off` + `off`.
   Wszystkie trafiają do bloku `experiment` wyniku ewaluacji.
+- **Liczenie scen** (`SCENE_COUNT=off|meta`, `scene_count.py`): „ile scen…” o nagłówki liczy kod
+  po payloadzie wszystkich scen, bez LLM (`RagResult.mode` = `count`, `hits` może być więcej niż k).
+  Niezrozumiane słowo w pytaniu = zwykły RAG; nie dopisuj do `_FILLER` słów zmieniających sens.
 - **Cytowania**: model zwraca numery fragmentów kontekstu (`Answer.citations`), mapowanie na źródła
   robi kod (`RagResult.cited_hits`). Nie każ modelowi przepisywać nazw plików.
 - **Odmowę** rozpoznaje kod (`generate.is_refusal`: formuła odmowy w 1. zdaniu albo brak cytatów),
   nie model ani sam brak cytatów – małe modele dopisują `[1][2]` do odmów. Zmiana reguły =
   `rag rescore` pomiaru referencyjnego.
-- **Structured output**: zawsze przez `structured.complete_structured()` (`auto`: native → prompt;
-  `tool` tylko jawnie w `.env`). Nie wywołuj `response_format` bezpośrednio – nie działa na Ollamie z runnerem MLX.
+- **Structured output**: zawsze przez `structured.complete_structured()` (`auto`: native → prompt).
+  Nie wywołuj `with_structured_output` ani `response_format` bezpośrednio – nie działają na Ollamie
+  z runnerem MLX. Dlatego Ragas też dostaje własny adapter (`judge.JudgeLLM`), a nie `llm_factory`.
+- **Sędzia** (`judge.py`): `answer_correctness` i `faithfulness` (Ragas) dopisywane do wierszy
+  zapisanego wyniku, `JUDGE_MODEL` (domyślnie `LLM_MODEL`). Statystyki użycia Ragas są wyłączone
+  (`RAGAS_DO_NOT_TRACK`) – nie włączaj ich. Ragas importuj tylko w `judge.py` (wolny import).
+- **Qdrant** obsługujemy przez `qdrant-client`, nie `langchain-qdrant`: potrzebny jest własny BM25
+  (polskie rdzenie, numery scen), filtr scen i płaski payload, na którym stoją pomiary referencyjne.
 
 ## Komendy
 
@@ -87,6 +98,7 @@ make eval [ARGS=--generate]            # uv run rag eval --golden $(GOLDEN), dom
 uv run python scripts/summ.py [pliki]  # porównanie pomiarów (domyślnie eval/results/*_dev_*.json)
 uv run rag grade <arkusz.csv>          # podsumowanie ręcznej oceny
 uv run rag rescore <wynik.json>        # przelicz heurystyki bez pytania modelu
+uv run rag rejudge <wynik.json>        # oceń odpowiedzi sędzią LLM (Ragas), bez ponownej generacji
 uv run python scripts/convert_questions.py --force   # po zmianie pytania_ministranci.jsonl
 make test                              # pytest, bez sieci – uruchamiaj po każdej zmianie
 make lint                              # ruff check + ruff format --check (src, tests, scripts)
@@ -94,7 +106,7 @@ make lint                              # ruff check + ruff format --check (src, 
 
 Przed zakończeniem pracy: `make lint && make test`. Jeśli zmieniasz retrieval, chunking albo prompt –
 także `make eval` (na `--split dev`) i porównaj z pomiarami referencyjnymi w `eval/baseline/`: E1
-(starter) i E5 (najlepsza konfiguracja; zestawienie: `docs/zestawienie.md`).
+(starter) i E6 (wersja końcowa = E5 + `SCENE_COUNT=meta`; zestawienie: `docs/zestawienie.md`).
 
 ## Konwencje
 
@@ -121,8 +133,8 @@ także `make eval` (na `--split dev`) i porównaj z pomiarami referencyjnymi w `
 
 - **Nie uruchamiaj Ollamy w Dockerze** – na Macu brak dostępu do Metal (GPU). `docker-compose.yml`
   jest tylko dla Qdranta.
-- **Nie dodawaj LangChaina, LlamaIndexa ani innych frameworków RAG/agentowych** – cały sens repo
-  to jawny, zrozumiały kod. LLM i embeddingi wyłącznie przez SDK `openai` z `base_url`.
+- **Nie omijaj `llm.py`** – modele czatu i embeddingów twórz tylko przez `chat_model()` i
+  `embedding_model()` (LangChain). Nie dokładaj drugiego frameworka (np. LlamaIndex).
 - **Nie instaluj niczego globalnie** (`pip install`, `brew install`, `npm -g`) bez pytania użytkownika.
 - **Nie commituj** `.env`, kluczy API, `data/raw/*` (poza `manifest.json`/`.gitkeep`), `eval/results/*`, `.qdrant/`.
 - Nie zmieniaj `EMBED_MODEL` w kodzie ani domyślnych wartości bez ponownego ingestu i aktualizacji `docs/`.

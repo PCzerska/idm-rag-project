@@ -4,11 +4,11 @@ Wszystkie pomiary systemu „Ministranci” w jednym miejscu: tabela wersji, wk�
 (z nim i bez niego, przy tych samych pozostałych ustawieniach), wpływ na kategorie pytań, koszt
 czasowy i porównanie dev ↔ test. Szczegółowe omówienia pojedynczych pomiarów (przykłady pytań,
 przyczyny błędów): [zloty_zbior.md](zloty_zbior.md). Jak mierzymy i co znaczą metryki:
-[ewaluacja.md](ewaluacja.md). Schematy przepływu każdej wersji (E1–E5): [schematy.md](schematy.md).
+[ewaluacja.md](ewaluacja.md). Schematy przepływu każdej wersji (E1–E6): [schematy.md](schematy.md).
 
 ## Warunki porównania
 
-- **Zbiór**: 120 pytań `dev` (q001–q120); zbiór `test` (40 pytań) tylko dla E1 i E5 –
+- **Zbiór**: 120 pytań `dev` (q001–q120); zbiór `test` (40 pytań) tylko dla E1, E5 i E6 –
   [Dev a test](#5-dev-a-test-e1-i-e5-na-zbiorze-test).
 - **Stałe**: kolekcja `scenariusz_sceny` (140 scen, 1 scena = 1 chunk), embeddingi
   `qwen3-embedding:0.6b`, top-k = 5, LLM `qwen3.5:4b-mlx` (temperatura 0, bez thinkingu),
@@ -18,7 +18,7 @@ przyczyny błędów): [zloty_zbior.md](zloty_zbior.md). Jak mierzymy i co znacz�
 - **Szum**: 1 pytanie = 0.8 p.p. w metrykach ogółem, w kategorii 3–20 p.p. (kategorie mają
   5–30 pytań: `falszywa_przeslanka` i `spoza_zakresu` po 5, `kilka_zrodel` 30).
   Różnice ogółem poniżej ~0.02 traktujemy jako brak efektu.
-- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E5, `E1_test`, `E5_test`), pozostałe
+- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E6, `E1_test`, `E5_test`, `E6_test`), pozostałe
   w `eval/results/` (poza gitem) – znacznik czasu w kolumnie „pomiar”. Pomiary z `-dirty`
   w `git_commit` są eksploracyjne (kod niezacommitowany w chwili pomiaru).
 - Porównanie dowolnych plików obok siebie: `uv run python scripts/summ.py <pliki>`.
@@ -86,12 +86,28 @@ Ta sama zmiana zmierzona w różnych konfiguracjach (Δ R@5 / Δ MRR):
 | G7 | E4 | hybrid | pin | cross | base | 0.787 | 0.883 | 0.114 | 0.87 | 0.819 | 0.654 | 0.10 |
 | G8 | `20261207-042856` | vector | pin | cross | premise | 0.718 | 0.883 | 0.114 | 0.87 | 0.848 | 0.553 | 0.05 |
 | G9 | `20261207-021157` | hybrid | off | cross | premise | 0.777 | 0.908 | 0.105 | 1.00 | 0.848 | **0.722** | 0.10 |
-| G10 | **E5** | hybrid | pin | cross | premise | **0.787** | **0.917** | **0.095** | **1.00** | **0.848** | **0.722** | 0.10 |
+| G10 | E5 | hybrid | pin | cross | premise | **0.787** | 0.917 | 0.095 | **1.00** | 0.848 | **0.722** | 0.10 |
+| G11 | `20261216-171119` | hybrid | pin | cross | notes | **0.787** | 0.783 | 0.229 | 0.87 | 0.752 | 0.497 | 0.05 |
+| G12 | **E6** (E5 + `SCENE_COUNT=meta`) | hybrid | pin | cross | premise | **0.787** | **0.925** | **0.086** | **1.00** | **0.857** | 0.709 | **0.80** |
 
 Dodatkowo, sprzed przejścia na `-mlx` (te same 120 pytań, inne tagi modelu – nie porównujemy
 wprost z G1–G10): E1 `qwen3.5:4b` refusal_ok 0.817, citation_hit 0.686, list_f1 0.499, 11.7 s;
 E2 `qwen3.5:9b` refusal_ok 0.800, citation_hit 0.762, list_f1 0.389, 50.1 s
 ([omówienie](zloty_zbior.md#wyniki-e2-qwen359b)).
+
+G11 i G12 zmierzono 2026-12-16, po przejściu na LangChain i Ragas. Powtórka E5 na tym kodzie dała
+prawie te same metryki co G10 (refusal_ok 0.917, false_refusal 0.095, citation_hit 0.838,
+list_f1 0.722), choć identyczny tekst miało tylko 75 ze 120 odpowiedzi – to punkt odniesienia dla
+G11 i G12 ([omówienie](zloty_zbior.md#prompt-notes-promptnotes--wynik-negatywny)).
+
+- **G11, prompt `notes`** (notatka do każdego fragmentu przed odpowiedzią): wynik negatywny,
+  fałszywe odmowy 10 → 24 ze 105 pytań, `list_f1` −0.23.
+- **G12 = E6, liczenie scen w kodzie**: na 16 pytań „ile scen…” o nagłówki odpowiada kod po
+  metadanych wszystkich scen, bez LLM – wszystkie 16 poprawne. `count_ok` 0.10 → 0.80; pozostałe
+  4 pytania o liczbę dotyczą treści scen (kominiarka, koperta, kamerka) albo łączą słowa, których
+  razem nie ma w nagłówku (q057), i zostają dla modelu. Inne różnice (q076 `list_f1`, q100
+  citation_hit) to zmienność modelu między przebiegami. Reguły powstały na pytaniach dev, więc
+  wynik jest optymistyczny ([omówienie](zloty_zbior.md#liczenie-scen-w-kodzie-scene_countmeta)).
 
 ### Wkład składników: E5 bez jednego składnika
 
@@ -122,7 +138,8 @@ Od E5 odejmujemy po jednym składniku, reszta bez zmian (Δ = wynik bez składni
    szczegółów, których nie ma w kontekście” sprawia, że model odmawia przy niepełnym kontekście.
    `partial` (odpowiadaj częściowo) – mniej trafnych cytatów i krótsze listy.
 6. **Ścieżka E1mlx → E5** (G1 → G10): R@5 +0.22, refusal_ok +0.13, false_refusal −0.14
-   (0.238 → 0.095), citation_hit +0.17, list_f1 +0.24. `count_ok` (dokładna liczba w pytaniach
+   (0.238 → 0.095), citation_hit +0.17, list_f1 +0.24. `count_ok` (zawyżone o 0.05, patrz
+   [ewaluacja](ewaluacja.md#metryki); dokładna liczba w pytaniach
    „ile…”) stoi w miejscu (0.05–0.15) – ograniczenie top-k = 5 przy pytaniach o 6–15 scen, nie
    do naprawienia lepszym rankingiem.
 
@@ -168,9 +185,9 @@ Od E5 odejmujemy po jednym składniku, reszta bez zmian (Δ = wynik bez składni
 - **`falszywa_przeslanka` nie drgnęła** (0.20 = 1 z 5 pytań we wszystkich konfiguracjach od
   E3): pytania mają odpowiedź (sprostowanie), a model zaczyna od formuły odmowy („W kontekście
   nie ma informacji o aresztowaniu…”) i dopiero dalej prostuje – `is_refusal` liczy to jako
-  fałszywą odmowę. Część tych odpowiedzi jest merytorycznie dobra (q118, q120), więc to problem
-  zarówno formy odpowiedzi (few-shot na sprostowanie – [TODO](TODO.md)), jak i heurystyki
-  (do potwierdzenia oceną ręczną).
+  fałszywą odmowę. Ocena ręczna uznaje 4 z 5 odpowiedzi E5 (błędna jest q118 – fałszywe
+  sprostowanie), więc to problem zarówno formy odpowiedzi (few-shot na sprostowanie –
+  [TODO](TODO.md)), jak i heurystyki.
 - **`brak_w_dokumentach`**: sam reranking (E4) pogorszył odmowy (0.90 → 0.80) – trafniejszy,
   ale „bliski” kontekst kusi model do odpowiedzi; `premise` to naprawia (1.00). Bez hybrid
   problem wraca nawet z `premise`.
@@ -188,6 +205,7 @@ Od E5 odejmujemy po jednym składniku, reszta bez zmian (Δ = wynik bez składni
 | E3 + `premise` | 10.2 | +1.5 s – dłuższy prompt i dłuższe odpowiedzi |
 | E4 (+ reranking) | 27.5 | **+19 s – cross-encoder na 20 kandydatach, CPU** (bez obciążenia laptopa ~11–16 s) |
 | E5 (+ `premise`) | 29.6 | +2 s |
+| E6 (+ liczenie scen w kodzie) | 21.9 | 16 pytań bez retrievalu i LLM (~0 s); część różnicy to mniejsze obciążenie laptopa |
 | query rewriting | – | +~2 s (`rewrite`) / ~5 s (`hyde`) na pytanie, +1 wywołanie LLM |
 | E2 (`9b` zamiast `4b`) | 50.1 | 4× wolniej niż E1 |
 
@@ -235,9 +253,32 @@ Na teście E5 jest lepsze w 10 pytaniach, gorsze w 2 (recall@5); refusal_ok: 3 l
 4. Mała próba: 1 pytanie testowe = 2.5 p.p., kategorie po 1–10 pytań – różnice w kategoriach
    testu traktujemy jako orientacyjne.
 
-### Ocena ręczna skróconego arkusza (2026-12-12)
+**E6 na zbiorze test** (`eval/baseline/E6_test.*`, 2026-12-20): metryki identyczne z E5_test
+(R@5 0.807, refusal_ok 0.825, false_refusal 0.194, `count_ok` 0.333, `list_f1` 0.562, ten sam
+ranking). Kod nie policzył żadnego pytania: wszystkie 6 pytań testowych o liczbę (q148–q152, q154)
+dotyczy treści scen, nie nagłówków, i poprawnie trafiło do modelu. Test nie potwierdza więc ani
+nie obala zysku z dev – w teście nie ma pytań, których dotyczy zmiana. Czas 35.3 s na pytanie
+(laptop na baterii) nie nadaje się do porównań.
 
-Ocena ręczna skróconego arkusza (38 odpowiedzi): na zbiorze test E1 i E5 mają tę samą dokładność na ocenionych pytaniach (8/18, 0,44). Różni się przyczyna błędów: w E1 przeważa brak oczekiwanej sceny w kontekście (5 z 10 błędów), w E5 odmowa mimo sceny w kontekście (4 z 10). Poprawa retrievalu nie przekłada się na test, bo prompt E5 częściej odmawia. Odmowę bez sprostowania przy fałszywej przesłance liczymy jako poprawną odmowę (fałszywa przesłanka na dev: 0,75).
+### Ocena ręczna pełnych arkuszy (2026-12-16)
+
+Wszystkie 200 odpowiedzi ocenione ręcznie i sprawdzone z tekstem scenariusza (zastępuje ocenę
+skróconego arkusza z 2026-12-12):
+
+| pomiar | poprawne | dokładność | `brak_fragmentu` | `blad_ekstrakcji` | `zla_odmowa` | `halucynacja` |
+|---|---|---|---|---|---|---|
+| E1_test | 20/40 | 0.50 | 11 | 8 | 1 | 0 |
+| E5_test | 20/40 | 0.50 | 6 | 10 | 4 | 0 |
+| E5 (dev) | 55/120 | 0.46 | 30 | 28 | 2 | 5 |
+
+- **Na teście E1 i E5 mają tę samą dokładność.** E5 naprawia 5 pytań (q123, q144, q149, q154,
+  q155) i psuje 5 innych (q125, q128, q131, q133, q140).
+- **Zmienia się przyczyna błędów**: lepszy retrieval zmniejsza `brak_fragmentu` (11 → 6), ale
+  przybywa błędów ekstrakcji (8 → 10) i odmów mimo sceny w kontekście (1 → 4).
+- **Dev, E5**: bardzo dobre fakty z jednej sceny (0.95) i pytania bez odpowiedzi w dokumentach
+  (1.00); najsłabsze liczenie scen (0.05), `ciaglosc_przedmiotu` (0.20) i `kilka_zrodel` (0.27).
+- Odmowę bez sprostowania przy fałszywej przesłance liczymy jako poprawną odmowę (fałszywa
+  przesłanka na dev: 0.80, 4 z 5 pytań).
 
 ## Podsumowanie
 
@@ -247,12 +288,35 @@ Ocena ręczna skróconego arkusza (38 odpowiedzi): na zbiorze test E1 i E5 mają
 | reranking (cross-encoder) | **duży** (+0.08–0.13 R@5, +0.09–0.18 MRR) | **największy** (false_refusal, listy) | +19 s/pytanie | w E5 |
 | filtr scen `pin` | mały, po rerankingu ~0 | ~0 | 0 | w E5 (nie szkodzi) |
 | prompt `premise` | – | średni (odmowy, błędna przesłanka) na dev, ~0 na teście | +2 s | w E5 |
-| prompty `strict`, `detail`, `partial` | – | ujemny (fałszywe odmowy) | – | odrzucone |
+| liczenie scen w kodzie (`SCENE_COUNT=meta`) | – | **duży** dla pytań o nagłówki (`count_ok` 0.10 → 0.80 na dev), w teście brak takich pytań | ~0 (mniej wywołań LLM) | w E6 |
+| prompty `strict`, `detail`, `partial`, `notes` | – | ujemny (fałszywe odmowy) | – | odrzucone |
 | query rewriting `rewrite` / `hyde` | ujemny / zerowy | – | +1 wywołanie LLM | odrzucone |
 | większy LLM (`9b`) | – | cytowania lepsze, listy gorsze | 4× wolniej | odrzucone |
+| GraphRAG (scenariusz jako graf) | niezmierzone | niezmierzone | ekstrakcja grafu: 140 wywołań LLM (raz) | planowane |
 
-Najwięcej dał **retrieval** (hybrid + reranking): jego poprawa przekłada się na odpowiedzi
-i utrzymuje się na zbiorze testowym. Zmiany po stronie generacji (prompt) dały mniej
-i na teście się nie potwierdziły. Największe otwarte problemy: pytania z fałszywą przesłanką
-(refusal_ok 0.20) i liczenie scen (`count_ok` ≤ 0.15) – ograniczenie top-k i małego modelu,
-a nie rankingu ([TODO](TODO.md)).
+Najwięcej dał **retrieval** (hybrid + reranking): wyższy recall utrzymuje się na zbiorze
+testowym (R@5 +0.11), a błędów z braku sceny w kontekście jest tam mniej (11 → 6).
+**Dokładność odpowiedzi na teście jednak nie wzrosła**: w ocenie ręcznej E1 i E5 mają po 20/40,
+bo model częściej źle odczytuje sceny, które dostał, albo odmawia mimo ich obecności. Zysk
+z dev w automatycznych metrykach odmów też się na teście nie potwierdził. Przy 40 pytaniach
+to wynik orientacyjny.
+
+Wersja końcowa to **E6** = E5 + liczenie scen w kodzie. Na dev rozwiązuje ona pytania „ile scen…”
+o nagłówki (0.05 w ocenie ręcznej E5), których nie naprawiał lepszy ranking – ograniczeniem był
+top-k i mały model. Arkusze `E6_ocena.csv` i `E6_test_ocena.csv` nie są jeszcze ocenione ręcznie.
+
+Największe otwarte problemy (ocena ręczna E5, dev): liczenie scen po treści („w ilu scenach
+pojawia się…” – w teście to wszystkie pytania o liczbę), śledzenie przedmiotu (0.20) i pytania
+o kilka źródeł (0.27). Fałszywa przesłanka wypada dobrze (0.80) – niskie refusal_ok (0.20) to
+głównie skutek heurystyki odmów ([TODO](TODO.md)).
+
+**Dalszy rozwój: GraphRAG** (planowane, bez pomiarów). Otwarte problemy łączy to, że odpowiedź
+jest rozłożona na wiele scen, a retrieval „1 scena = 1 chunk, top-k = 5” podaje modelowi tylko
+kilka z nich. W GraphRAG scenariusz jest dodatkowo zapisany jako graf: sceny, postacie, miejsca
+i przedmioty połączone relacjami (kto występuje gdzie, gdzie pojawia się przedmiot, co następuje
+po czym). Pytania o liczbę i listy po treści może wtedy rozwiązać zapytanie do grafu (jak
+`SCENE_COUNT=meta` dla nagłówków), a pytania o ciągłość dostają wszystkie powiązane sceny
+w kolejności fabuły. Schemat: [schematy.md](schematy.md#plan-graphrag--scenariusz-jako-graf-niezaczęte),
+etapy: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana). Pozostałe
+propozycje poprawek generacji (osobne pytanie do każdej sceny, kontekst w kolejności scen, druga
+próba po odmowie): [TODO](TODO.md#propozycje-poprawek-generacji-niezaczęte).

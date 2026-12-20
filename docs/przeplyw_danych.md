@@ -19,7 +19,7 @@ data/raw/scenariusz.pdf
 data/processed/chunks.jsonl  (+ raport.txt)
    │
    │  make ingest DATA=data/processed/chunks.jsonl  ──► src/rag/ingest.py
-   │    6. prepared.load_prepared   rekord JSONL → Chunk (source_ids, etykiety)
+   │    6. prepared.load_prepared   rekord JSONL → Document LangChain (source_ids, etykiety)
    │    7. embeddings.embed_documents
    │    8. store.upsert_chunks      wektory „dense” i „bm25” (sparse) + payload
    ▼
@@ -39,9 +39,8 @@ make ingest DATA=data/processed/chunks.jsonl ARGS="--collection scenariusz_sceny
 
 - `--in` – katalog ze scenariuszem; plik jest wybierany po nazwie (`scenariusz` albo
   `MINISTRANCI…WER`).
-- Ścieżkę do `chunks.jsonl` podawaj w `make ingest` jawnie. Domyślne `DATA_DIR=data` wczytałoby
-  rekurencyjnie cały `data/` – także PDF z `data/raw/` (parserem startera, po stronach) i pliki
-  demo z `data/sample/`.
+- Bez `DATA=...` ingest szuka plików `.jsonl` w `DATA_DIR` (rekurencyjnie). Inne pliki, np.
+  `raport.txt` obok `chunks.jsonl`, są pomijane; podane wprost dają błąd.
 - `--recreate` czyści kolekcję przed zapisem.
 - Kolekcja projektu to `scenariusz_sceny` (140 chunków, `chunking=prepared`). Domyślna kolekcja
   startera (`COLLECTION=docs` w `.env.example`) to inny indeks – pomiar na niej nie jest
@@ -57,7 +56,7 @@ make ingest DATA=data/processed/chunks.jsonl ARGS="--collection scenariusz_sceny
 **Strona 1 (tytułowa, nazwisko reżysera) jest pomijana** (`SKIP_PAGES = 1`) – to element
 anonimizacji.
 
-Pełna normalizacja startera (`src/rag/normalize.py`) nie jest stosowana – uzasadnienie
+Pełna normalizacja startera nie jest stosowana (kod usunięty) – uzasadnienie
 w [notatki_dane.md › Normalizacja tekstu](notatki_dane.md#normalizacja-tekstu).
 
 ## Etap 2: podział na sceny – `group_scenes`
@@ -169,8 +168,8 @@ Rekord w `chunks.jsonl` (jedna linia JSON):
 
 ## Etap 6: adapter – `prepared.load_prepared`
 
-Przy `make ingest` pliki `.jsonl` omijają normalizację i chunking startera (`ingest.build_chunks`).
-Adapter zamienia rekord na `Chunk` i dokłada pola wymagane przez starter:
+Adapter zamienia rekord JSONL na `Document` LangChain (`page_content` + `metadata`) i dokłada pola
+potrzebne dalej w systemie:
 
 | Pole | Wartość | Do czego |
 | --- | --- | --- |
@@ -188,7 +187,8 @@ id, więc recall@k liczy się per scena niezależnie od chunkingu.
 
 ## Etapy 7–8: embedding i zapis
 
-- `embeddings.embed_documents` – wektory z modelu `EMBED_MODEL` (`.env`), w paczkach po 32.
+- `embeddings.embed_documents` – wektory z modelu `EMBED_MODEL` (`.env`) przez `OpenAIEmbeddings`
+  z LangChain (`llm.embedding_model`), w paczkach po 32.
 - `store.upsert_chunks` – punkt z wektorem nazwanym `dense`, wektorem sparse `bm25` i payloadem:
   metadane chunka, `text` i `embed_model`. `retrieve` porównuje `embed_model` z bieżącym ustawieniem i rzuca
   błąd, gdy kolekcję zbudowano innym modelem.
@@ -227,7 +227,7 @@ Pełny payload jednego punktu:
 
 ## Wyszukiwanie: `RETRIEVAL`, `SCENE_FILTER`, `RERANK` i `QUERY_REWRITE`
 
-Schematy przepływu pytania w kolejnych wersjach (E1–E5): [schematy.md](schematy.md).
+Schematy przepływu pytania w kolejnych wersjach (E1–E6): [schematy.md](schematy.md).
 
 `retrieve.retrieve` liczy embedding pytania i woła `scenes.search_with_scenes`. Dwa niezależne
 ustawienia w `.env` (domyślnie `vector` + `off` – zachowanie startera):
@@ -246,6 +246,26 @@ Numery scen z pytania wyciąga `query_parse.extract_scenes` („scena 63”, „
 (jedna sekwencja), ale `13` nie obejmuje `13A` (osobna scena). Pytanie bez numeru albo z numerem
 spoza indeksu – filtr scen nie działa (jak `off`). Filtr scen i `--filter` łączą się ze sobą
 i działają w obu trybach `RETRIEVAL`.
+
+### Liczenie scen w kodzie (`SCENE_COUNT`)
+
+`SCENE_COUNT=meta` (domyślnie `off`): na pytania „ile scen…” o nagłówki odpowiada kod
+(`scene_count.py`), bez retrievalu i LLM. Model widzi tylko top-k scen, więc nie policzy 13 scen
+nocnych; kod przegląda payload wszystkich scen kolekcji (`obiekt`, `pora`, `wn_pl`, `scena`).
+
+| w pytaniu | warunek |
+|---|---|
+| WIELKIE LITERY („nagłówek zawiera POD KOŚCIOŁEM”) | dokładna fraza w nagłówku |
+| miejsce małymi literami („w kancelarii”, „pod kościołem”) | te same słowa w nagłówku, w dowolnej odmianie; „pod kościołem” ≠ „w kościele” |
+| noc, dzień, wieczór, świt | słowo w nagłówku |
+| wnętrza / plenery | podział na WN, PL, mieszane i bez oznaczenia |
+| „z literą w numerze” | sceny typu `13A` |
+
+Każde słowo pytania musi być zrozumiane, inaczej pytanie idzie zwykłą ścieżką RAG. Dotyczy to pytań
+o treść scen („w ilu scenach pojawia się kominiarka”), przeczeń („poza kościołem”) i miejsc, których
+nie ma w nagłówkach. Odpowiedź wymienia policzone sceny ze znacznikami `[n]` (przy ponad 30 scenach
+tylko przykłady). Działa w `rag ask` i `rag eval --generate`, także z `--filter`; agent liczy
+po staremu, przez `search_docs`.
 
 ### Filtr metadanych (`--filter`)
 
@@ -334,7 +354,7 @@ pytanie (~2 s na `4b-mlx`, HyDE ~5 s, bo tekst jest dłuższy).
 - Wynik jest cache'owany w procesie (`lru_cache`): ewaluacja robi retrieval dwa razy na pytanie
   (pomiar + generacja), a LLM pytamy raz. W wierszu wyniku ewaluacji pole `search_query`
   zawiera tekst od LLM.
-- Wariant multi-query (kilka zapytań + fuzja RRF) ze szkieletu startera nie jest zrobiony.
+- Wariant multi-query (kilka zapytań + fuzja RRF) nie jest zrobiony.
 
 Wszystkie cztery ustawienia zapisuje ewaluacja w bloku `experiment` (`docs/ewaluacja.md`),
 a niedomyślne wartości trafiają do nazwy pliku wyniku (`…_hybrid_scen-pin_rerank-cross_qr-rewrite`).
@@ -353,9 +373,8 @@ Bez PDF-a, sieci i Qdranta (`make test`):
   `prepare_data.py` (każdy wzorzec, metadane, brak fałszywych alarmów na typowym tekście
   scenariusza), `chunks.jsonl` + `raport.txt`, kod wyjścia 1 przy trafieniach (parsowanie PDF
   zastąpione atrapą).
-- [tests/test_ingest.py](../tests/test_ingest.py) – pliki `.jsonl` idą przez `load_prepared`
-  z pominięciem normalizacji i chunkingu (także przy innej strategii), pozostałe pliki przez
-  chunking startera; ingest do Qdranta `:memory:` (payload sceny, ponowny ingest bez duplikatów).
+- [tests/test_ingest.py](../tests/test_ingest.py) – z katalogu brane są tylko pliki
+  `.jsonl`, tekst sceny zostaje bez zmian; ingest do Qdranta `:memory:` (payload sceny, ponowny ingest bez duplikatów).
 
 Wyszukiwanie (Qdrant `:memory:`, atrapy embeddingów, LLM i cross-encodera):
 
@@ -369,6 +388,8 @@ Wyszukiwanie (Qdrant `:memory:`, atrapy embeddingów, LLM i cross-encodera):
   oryginał, cache, filtr scen z oryginalnego pytania.
 - [tests/test_filters.py](../tests/test_filters.py) – składnia `--filter`, warunki Qdranta,
   filtr w retrievalu i w narzędziu agenta.
+- [tests/test_agent.py](../tests/test_agent.py) – pętla agenta, limit kroków, schemat narzędzia.
+- [tests/test_llm.py](../tests/test_llm.py) – konfiguracja modeli LangChain, instrukcja zapytania.
 
 ## Ograniczenia
 

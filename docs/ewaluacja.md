@@ -2,8 +2,7 @@
 
 Instrukcja pomiaru jakości systemu RAG „Ministranci”: od złotego zbioru do ręcznej oceny.
 Opis samego zbioru i omówienie wyników: [zloty_zbior.md](zloty_zbior.md). README w korzeniu
-repo to instrukcja startera od prowadzących – opisuje przykładowy zbiór `golden_sample.jsonl`;
-w projekcie obowiązuje to, co poniżej.
+repo to instrukcja startera od prowadzących; w projekcie obowiązuje to, co poniżej.
 
 ## Przegląd
 
@@ -159,7 +158,7 @@ QUERY_REWRITE=rewrite make eval ARGS="--split dev"  # query rewriting: +1 wywoł
 make eval ARGS=--generate                 # + odpowiedzi modelu (~10 s/pytanie przy 4b)
 LLM_MODEL=qwen3.5:9b make eval ARGS=--generate     # inny model bez zmiany .env
 make eval ARGS="--generate --sample 12"   # szybka próba (nie pełny pomiar)
-make eval GOLDEN=eval/golden_sample.jsonl # przykładowy zbiór startera
+make eval ARGS="--generate --judge"       # + ocena treści sędzią LLM (Ragas, niżej)
 ```
 
 `make eval` używa `GOLDEN=eval/pytania.jsonl` (Makefile). Ctrl+C zapisuje wyniki częściowe
@@ -186,7 +185,8 @@ Blok `experiment`:
 | `query_rewrite`, `query_rewrite_model` | query rewriting (`QUERY_REWRITE=off\|rewrite\|hyde`) i LLM, który przepisywał (tylko przy `rewrite`/`hyde`, także bez `--generate`); w nazwie pliku `…_qr-rewrite`; tekst od LLM w polu `search_query` każdego wiersza |
 | `rerank`, `rerank_model`, `rerank_candidates` | reranking (`RERANK=off\|cross`), model i liczba kandydatów (dwa ostatnie tylko przy `cross`); w nazwie pliku `…_rerank-cross` |
 | `llm_model`, `llm_temperature`, `llm_reasoning_effort`, `structured_output` | ustawienia generacji (puste bez `--generate`) |
-| `prompt` | wariant promptu generacji (`PROMPT=base\|detail\|premise\|partial\|strict`, puste bez `--generate`); w nazwie pliku np. `…_prompt-premise`, gdy nie `base` |
+| `prompt` | wariant promptu generacji (`PROMPT=base\|detail\|premise\|partial\|strict\|notes`, puste bez `--generate`); w nazwie pliku np. `…_prompt-premise`, gdy nie `base` |
+| `scene_count` | liczenie scen w kodzie (`SCENE_COUNT=off\|meta`, puste bez `--generate`); w nazwie pliku `…_licz-meta`; odpowiedzi policzone przez kod mają `structured_mode` = `count` |
 | `golden`, `split` | złoty zbiór i jego część |
 | `git_commit` | commit kodu (`-dirty` = niezacommitowane zmiany – takiego pomiaru nie traktuj jako referencyjnego) |
 
@@ -213,12 +213,17 @@ Generacja (`--generate`):
 | `citation_hit` | któryś cytowany chunk jest oczekiwanym źródłem | ↑ |
 | `cited_recall` | część oczekiwanych źródeł zacytowana | ↑ |
 | `inline_cited` | odpowiedź ma znaczniki `[n]` | ↑ |
-| `count_ok` | (typ `liczba`) oczekiwana liczba jest w odpowiedzi – heurystyka | ↑ |
+| `count_ok` | (typ `liczba`) oczekiwana liczba jest w odpowiedzi, numery scen się nie liczą – heurystyka | ↑ |
 | `list_p/r/f1` | (typ `lista` scen) zgodność numerów scen – heurystyka | ↑ |
 | `gen_error` | model nie dał poprawnej odpowiedzi strukturalnej (zepsuty JSON po ponowieniu) | ↓ |
 | `latency_s` | retrieval + generacja | ↓ |
 
-Metryki generacji nie mówią, czy odpowiedź jest **poprawna** – to daje dopiero ocena ręczna.
+Do 2026-12-16 `count_ok` zaliczało też numery scen: w q066 oczekiwane „8” pasowało do „Scena 8”.
+Zapisane pomiary na dev (E1–E5 i warianty) mają przez to `count_ok` zawyżone o 0.05 (1 z 20
+pytań), na teście bez zmian. Plików i tabel nie przeliczano; `rag rescore` daje nowe wartości.
+
+Te metryki nie mówią, czy odpowiedź jest **poprawna** – to daje ocena ręczna, a orientacyjnie
+[sędzia LLM](#sędzia-llm-ragas).
 
 ### Odmowa
 
@@ -284,7 +289,17 @@ Przyczyny błędów:
 | `blad_ekstrakcji` | scena była w kontekście, ale model wyciągnął z niej złą informację |
 | `halucynacja` | odpowiedź zawiera fakty, których nie ma w kontekście |
 | `zla_odmowa` | model odmówił, choć odpowiedź była w kontekście |
-| `blad_cypher` | zarezerwowane na etap z grafem wiedzy (błędne zapytanie Cypher); w RAG-u wektorowym nieużywane |
+
+Gdy pasuje kilka przyczyn, wpisz pierwszą pasującą z tej listy:
+
+1. `halucynacja` – główna treść odpowiedzi jest zmyślona (także gdy brakowało sceny),
+2. `zla_odmowa` – model odmówił, choć kontekst pozwalał odpowiedzieć przynajmniej częściowo
+   (nie dotyczy liczenia: bez kompletu scen policzyć się nie da),
+3. `blad_ekstrakcji` – model źle odczytał lub pominął scenę, którą miał, i to wystarcza, żeby
+   odpowiedź była błędna,
+4. `brak_fragmentu` – o błędzie przesądza brak oczekiwanej sceny w kontekście. Przy liczeniu
+   ma pierwszeństwo przed `blad_ekstrakcji`: bez kompletu scen dobry wynik był nieosiągalny.
+   Przy listach zdecyduj, co bardziej przesądza o błędzie: brak scen czy złe odczytanie.
 
 Podsumowanie:
 
@@ -296,21 +311,60 @@ uv run rag grade eval/baseline/E1_ocena.csv --use-auto   # braki uzupełnia ocen
 `ocena_auto` dla odmów wynika z rozpoznania odmowy w kodzie (patrz [Odmowa](#odmowa)) –
 to heurystyka, więc przy ocenie ręcznej warto ją potwierdzić.
 
-**Skrócony arkusz** – gdy nie ma czasu na pełne arkusze (200 wierszy dla E5, E5_test, E1_test):
-`scripts/ocena_priorytet.py` zbiera odpowiedzi, od których zależą wnioski (lista `PRIORITY`:
-odmowy różniące E1 i E5 na teście, fałszywa przesłanka, cytaty z innych scen), z fragmentem
-oczekiwanej sceny przy każdej. Oceny wpisuje się w ten sam sposób, a `merge` przenosi je do
-pełnych arkuszy (bez nadpisywania istniejących ocen):
-
-```bash
-uv run python scripts/ocena_priorytet.py build   # → eval/baseline/ocena_priorytet.csv
-uv run python scripts/ocena_priorytet.py merge   # oceny → eval/baseline/<pomiar>_ocena.csv
-uv run rag grade eval/baseline/E5_test_ocena.csv --use-auto
-```
+**Skrócony arkusz** `eval/baseline/ocena_priorytet.csv` (38 odpowiedzi, 2026-12-12) to zapis
+pierwszego etapu oceny. Oceny są przeniesione do pełnych arkuszy i tam były później poprawiane;
+skrypt, który go budował, jest usunięty (historia gita: `scripts/ocena_priorytet.py`).
 
 Po poprawce heurystyk (`count_ok`, `list_*`, rozpoznawanie odmów) można przeliczyć zapisany przebieg bez pytania
 modelu: `uv run rag rescore <plik.json>` (tworzy `_rescored.json` i nowy arkusz – ręczne oceny
 trzeba przenieść).
+
+## Sędzia LLM (Ragas)
+
+`src/rag/judge.py` ocenia treść zapisanych odpowiedzi drugim modelem (LLM-as-a-judge, metryki
+[Ragas](https://docs.ragas.io)). Odpowiedzi nie są generowane ponownie.
+
+```bash
+JUDGE_MODEL=qwen3.5:9b-mlx uv run rag rejudge eval/baseline/E5.json            # → E5_judged.json / .md
+JUDGE_MODEL=qwen3.5:9b-mlx uv run rag rejudge eval/baseline/E5.json --limit 5  # szybka próba
+make eval ARGS="--generate --judge --split dev"                                # pomiar + sędzia
+```
+
+| metryka | co sprawdza |
+|---|---|
+| `answer_correctness` | zgodność z odpowiedzią wzorcową: F1 na twierdzeniach wspólnych, zmyślonych i pominiętych (bez podobieństwa embeddingów) |
+| `faithfulness` | jaka część twierdzeń odpowiedzi wynika z **zacytowanych** scen |
+
+- Wzorce pochodzą z bieżącego złotego zbioru (`--golden`), teksty scen z `DATA_DIR`.
+- Błąd generacji = 0 bez pytania sędziego; pytania spoza dokumentów nie są oceniane.
+- Zły JSON sędziego zostawia pustą ocenę i opis w `judge_error`; 3 takie wiersze na początku
+  przerywają przebieg. Odpowiedź sędziego jest ograniczona do 4096 tokenów (4b potrafi się zapętlić).
+- Gdy obok wyniku leży wypełniony `<wynik>_ocena.csv`, komenda wypisuje zgodność z oceną ręczną
+  (`answer_correctness` ≥ 0.5 = „poprawna”).
+- Wynik zapisuje się dopiero po ostatnim pytaniu – przerwany przebieg trzeba powtórzyć.
+
+### Kalibracja (2026-12-16)
+
+Co trzecie pytanie dev z E5 (40 odpowiedzi, z czego 35 z oceną `poprawna` / `bledna`), ten sam prompt:
+
+| sędzia | zgodność z człowiekiem | wykryte błędne | odrzucone poprawne |
+|---|---|---|---|
+| `qwen3.5:4b-mlx` (model, który pisał odpowiedzi) | 18/35 (0.51) | 8/23 | 2/12 |
+| **`qwen3.5:9b-mlx`** | **28/35 (0.80)** | 17/23 | 1/12 |
+| odniesienie: wszystko „błędna” | 23/35 (0.66) | 23/23 | 12/12 |
+
+- **Sędzią powinien być `qwen3.5:9b-mlx`.** 4b nie odróżnia odpowiedzi dobrych od złych: średnie
+  `answer_correctness` to 0.53 dla poprawnych i 0.52 dla błędnych (9b: 0.63 i 0.33).
+- Czy 4b zawyża oceny dlatego, że ocenia sam siebie, czy dlatego, że jest za mały – ta próba tego
+  nie rozdziela.
+- `answer_correctness` około 0.5 znaczy „niepewne”: 4 z 7 pomyłek 9b mają dokładnie 0.50, ale tyle
+  samo mają dwie poprawne odpowiedzi (q016, q037).
+- `faithfulness` nie mierzy poprawności: niepełna lista scen bywa w całości zgodna z cytatami.
+- Przy liczeniu scen ważniejsze jest `count_ok`.
+- Próba jest mała, a oba modele są z jednej rodziny. Sędzia to metryka pomocnicza, główną miarą
+  zostaje ocena ręczna. Koszt 9b: ok. 1–2 min na pytanie.
+- Przebieg był dzielony: po poprawkach obsługi złego JSON-a i limitu długości dogrywane były tylko
+  brakujące pytania (4b: 13, 9b: 4).
 
 ## Krok 4: pomiar referencyjny i porównania
 
