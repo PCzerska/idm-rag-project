@@ -34,7 +34,8 @@ cli.py ──► ingest.py ──► prepared.py (.jsonl → Document) ──►
    │        │              └─► filters.py (rag ask --filter, parametr `postac` agenta)
    │        ├─► scene_count.py (SCENE_COUNT: „ile scen…” liczy kod po metadanych) ──► store.py
    │        └────────► structured.py ──► llm.py (ChatOpenAI / OpenAIEmbeddings, base_url z .env)
-   ├─► agent.py ────► create_agent (LangChain), retrieve.py (narzędzie search_docs), llm.py
+   ├─► agent.py ────► create_agent (LangChain), narzędzia: search_docs (retrieve.py),
+   │                  get_scene i find_scenes (scene_tools.py), llm.py; `rag eval --agent` (E3)
    ├─► eval.py ─────► retrieve.py, generate.py, store.describe_collection (opis eksperymentu)
    ├─► judge.py ────► metryki Ragas (rejudge, eval --judge) na structured.py + kalibracja z grade.py
    ├─► grade.py ────► arkusz ręcznej oceny (CSV) → dokładność, przyczyny błędów

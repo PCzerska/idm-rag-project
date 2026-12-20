@@ -43,6 +43,10 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 
 ## Najbliższe kroki
 
+0. **E3 z kursu (agent, termin 21.12)**: pomiar agenta (`rag eval --agent`, gałąź
+   `agent-narzedzia`, narzędzia `get_scene` i `find_scenes`) na dev i raz na teście, porównanie
+   z E5/E6 (`scripts/porownaj.py`, `scripts/bledy_agenta.py`) – [opis](ewaluacja.md#tryb-agenta---agent-e3-z-kursu).
+
 1. Commit zmian z gałęzi `po-e5-rewrite-filtr-zestawienie` (wersja E6 i dokumentacja).
 2. Decyzje: usunąć gałąź `e2-filtr-scen` z GitHuba (duplikuje gałęzie etapów; nazwa myląca –
    E2 w dokumentacji to `qwen3.5:9b`)? Wpisać `ipykernel` do zależności deweloperskich

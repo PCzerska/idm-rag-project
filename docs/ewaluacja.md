@@ -261,6 +261,26 @@ patrz AGENTS.md o MLX), w którym częściej psuje JSON. Dlatego `experiment.str
 zapisuje, ile odpowiedzi dał każdy tryb; porównując pomiary, sprawdź, czy tryb był ten sam.
 `make reset-cache` wymusza ponowne wykrycie.
 
+### Tryb agenta (`--agent`, E3 z kursu)
+
+```bash
+RETRIEVAL=hybrid SCENE_FILTER=pin RERANK=cross make eval ARGS="--agent --split dev"
+RETRIEVAL=hybrid SCENE_FILTER=pin RERANK=cross make eval ARGS="--agent --split dev --judge"
+uv run python scripts/porownaj.py eval/baseline/E5.json eval/results/<wynik_agenta>.json
+uv run python scripts/bledy_agenta.py eval/results/<wynik_agenta>.json eval/baseline/E5.json
+```
+
+Zamiast potoku RAG odpowiada agent (`agent.py`, LangChain `create_agent`) z narzędziami
+`search_docs` (retrieval z `.env` – ustaw ten sam co w porównywanym pomiarze, E5/E6),
+`get_scene` (scena po numerze) i `find_scenes` (wszystkie sceny z frazą / postacią / WN-PL /
+porą, z liczbą scen; przy odmianie słów – dopasowanie po rdzeniach) – `scene_tools.py`.
+Cytaty to sceny wymienione w odpowiedzi („(scena 42)”), które agent dostał z narzędzi, więc
+`refusal_ok`, `citation_hit`, `count_ok`, `list_f1` i sędzia (`--judge`) są porównywalne
+z potokiem RAG. Dodatkowe pola: `agent_recall` (część oczekiwanych scen wśród zwróconych przez
+narzędzia), `agent_steps`, `tool_calls` (ślad), `agent_scenes` (w arkuszu: `znalezione_sceny`).
+`PROMPT` i `SCENE_COUNT` agenta nie dotyczą (ma własny prompt). Na Windowsie (`cmd`) wariant
+promptu RAG ustawiaj przez `set RAG_PROMPT=premise` – `PROMPT` to tam znak zachęty (`$P$G`).
+
 ## Krok 3: ocena ręczna
 
 Arkusz `_ocena.csv`: średnik, UTF-8 z BOM. Excel/Numbers – import z separatorem „;”; pandas:

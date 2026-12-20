@@ -24,3 +24,10 @@ def test_prompt_variant(monkeypatch):
     monkeypatch.setenv("PROMPT", "mocny")
     with pytest.raises(ValueError, match="PROMPT"):
         load_settings(env_file=None)
+
+
+def test_prompt_variant_windows_cmd(monkeypatch):
+    monkeypatch.setenv("PROMPT", "$P$G")  # znak zachęty cmd na Windowsie, nie wariant promptu
+    assert load_settings(env_file=None).prompt == "base"
+    monkeypatch.setenv("RAG_PROMPT", "premise")  # RAG_PROMPT ma pierwszeństwo
+    assert load_settings(env_file=None).prompt == "premise"

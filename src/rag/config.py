@@ -24,6 +24,16 @@ SCENE_COUNT_MODES = ("off", "meta")
 PROMPT_VARIANTS = ("base", "detail", "premise", "partial", "strict", "notes")
 
 
+def _prompt_variant() -> str:
+    """Wariant promptu: `RAG_PROMPT`, a bez niego `PROMPT`.
+
+    W `cmd` na Windowsie `PROMPT` to systemowa zmienna wyglądu znaku zachęty (np. `$P$G`), więc
+    wartość z `$` pomijamy (tak samo jak brak zmiennej). Na Windowsie: `set RAG_PROMPT=premise`.
+    """
+    value = _env("RAG_PROMPT", "") or _env("PROMPT", "base")
+    return "base" if "$" in value else value
+
+
 def _env(name: str, default: str) -> str:
     """Zwraca zmienną środowiskową albo wartość domyślną (pusty string traktujemy jak brak)."""
     value = os.getenv(name)
@@ -144,7 +154,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         rerank=_env("RERANK", "off"),
         rerank_model=_env("RERANK_MODEL", "BAAI/bge-reranker-v2-m3-int8"),
         rerank_candidates=int(_env("RERANK_CANDIDATES", "20")),
-        prompt=_env("PROMPT", "base"),
+        prompt=_prompt_variant(),
         query_rewrite=_env("QUERY_REWRITE", "off"),
         scene_count=_env("SCENE_COUNT", "off"),
         judge_model=_env("JUDGE_MODEL", ""),

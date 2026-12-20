@@ -80,8 +80,8 @@ def cmd_agent(args: argparse.Namespace) -> None:
 
     def show(step: AgentStep) -> None:
         if step.kind == "tool_call":
-            console.print(f"[cyan]🔧 {step.arguments}[/]")
-            console.print(f"[dim]{step.content[:300]}…[/]")
+            console.print(f"[cyan]🔧 {escape(str(step.arguments))}[/]")
+            console.print(f"[dim]{escape(step.content[:300])}…[/]")
         else:
             console.print(Markdown(step.content))
 
@@ -162,6 +162,8 @@ def cmd_eval(args: argparse.Namespace) -> None:
     )
     from rag.store import describe_collection, get_client
 
+    if args.agent:
+        args.generate = True  # agent zawsze generuje odpowiedzi
     if args.judge and not args.generate:
         raise ValueError("--judge ocenia odpowiedzi modelu, więc wymaga też --generate.")
     settings = get_settings()
@@ -175,6 +177,7 @@ def cmd_eval(args: argparse.Namespace) -> None:
         args.golden,
         split=args.split,
         generate=args.generate,
+        agent=args.agent,
     )
     console.print(
         f"[dim]Kolekcja {settings.collection}: {index['points']} chunków · "
@@ -210,6 +213,7 @@ def cmd_eval(args: argparse.Namespace) -> None:
             generate=args.generate,
             collection=args.collection,
             on_row=progress,
+            agent=args.agent,
         )
     except (KeyboardInterrupt, Exception) as err:
         # Ctrl+C albo awaria (np. Ollama przestała odpowiadać): zapisz to, co już policzone.
@@ -457,7 +461,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.set_defaults(func=cmd_ask)
 
-    p = sub.add_parser("agent", help="agent z narzędziem search_docs")
+    p = sub.add_parser("agent", help="agent z narzędziami search_docs, get_scene, find_scenes")
     p.add_argument("question", nargs="?")
     p.set_defaults(func=cmd_agent)
 
@@ -465,6 +469,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--golden", default="eval/pytania.jsonl", help="złoty zbiór (JSONL)")
     p.add_argument("--split", help="tylko pytania z tej części zbioru (np. dev, test)")
     p.add_argument("--generate", action="store_true", help="oceniaj też odpowiedzi (wolniej)")
+    p.add_argument(
+        "--agent", action="store_true", help="odpowiedzi daje agent z narzędziami (E3, wolniej)"
+    )
     p.add_argument(
         "--judge",
         action="store_true",
