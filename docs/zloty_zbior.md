@@ -873,6 +873,38 @@ Rozbite zostały wszystkie 22 pytania (10 `kilka_zrodel`, 8 `ciaglosc_przedmiotu
 pytań idzie starą ścieżką, więc zysk w średnich będzie ~5× mniejszy (refusal_ok ok. +0.01).
 Pełny dev – przy pomiarze wszystkich opcji razem; test – raz, dla gotowej wersji.
 
+## Druga próba po odmowie (`REFUSAL_RETRY=top`) – wynik zerowy
+
+Pomiar 2026-12-28 na dev, tylko 24 pytania, na które E6 odpowiedziało odmową (`rag eval --ids`,
+`eval/baseline/E6_retry.*`), konfiguracja E6 + `REFUSAL_RETRY=top` (próg 1.0, 2 sceny). Gdy model
+odmówi, a najlepsza scena ma score cross-encodera ≥ 1.0, pytamy jeszcze raz tylko z 2 najlepszymi
+scenami; drugą odpowiedź przyjmujemy, gdy nie jest odmową
+([opis działania](przeplyw_danych.md#poprawki-zwykłej-ścieżki-generacji-context_order-refusal_retry-split_questions)).
+
+| metryka | E6 | `REFUSAL_RETRY=top` |
+|---|---|---|
+| false_refusal ↓ (9 pytań z odpowiedzią) | 1.000 | 0.889 |
+| correct_refusal (15 pytań bez odpowiedzi) | 1.000 | 1.000 |
+| refusal_ok (24) | 0.625 | 0.667 |
+| citation_hit / cited_recall (9) | 0 / 0 | 0 / 0 |
+| czas [s/pytanie] | 28.2 | 27.6 |
+
+- **Druga próba ruszyła w 8 pytaniach** (score najlepszej sceny ≥ 1.0): q033, q114, q115,
+  q117–q120. W 7 model odmówił ponownie, więc została pierwsza odpowiedź.
+- **Przyjęta tylko w q117** (fałszywa przesłanka „Gucci wyjmuje pieniądze z sejfu”): „W scenie 27
+  Gucci opisuje plan… ale nie wyjmuje ich tam [1]” – częściowe sprostowanie, bez oczekiwanej
+  sceny 33 (Mały Kurczak bierze pieniądze), więc citation_hit dalej 0.
+- **Poprawne odmowy nie ucierpiały**: q114 i q115 (score 1.01 i 1.76) przy drugiej próbie znowu
+  odmówiły – obawa o zmyślenia się nie potwierdziła.
+- **Pozostałe fałszywe odmowy poza zasięgiem**: q036, q038, q039, q094 mają najlepszą scenę ze
+  score od −0.36 do −2.28 – odpowiedzi nie ma w kontekście, krótszy kontekst nic nie zmieni
+  (q094 naprawia `SPLIT_QUESTIONS`). Obniżenie progu objęłoby głównie poprawne odmowy (q110:
+  −0.36).
+
+**Wniosek:** model 4b nie odmawia przez nadmiar kontekstu, tylko przez brak właściwej sceny
+(`kilka_zrodel`) albo formułę odmowy przy fałszywej przesłance – oba przypadki druga próba
+z tymi samymi scenami omija. **Decyzja:** `off`, odrzucone (kod zostaje jako flaga).
+
 ## Query rewriting (`QUERY_REWRITE`) – wynik negatywny
 
 Pomiar 2026-12-06, sam retrieval na dev, konfiguracja E3 (hybrid / `pin`, bez rerankingu);

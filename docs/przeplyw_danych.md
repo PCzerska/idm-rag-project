@@ -319,6 +319,9 @@ pytanie ─► [SPLIT_QUESTIONS=llm i pytanie dwuczęściowe] ─► LLM: 2–3 
   uruchomi). Ryzyko: poprawne odmowy. W E6 na dev próg 1.0 obejmuje 6 fałszywych odmów (q033,
   q117–q120 – fałszywa przesłanka, q039 ma score −0.90, więc nie) i 2 poprawne odmowy (q114 1.01,
   q115 1.76) – pilnować `correct_refusal`. Koszt: +1 wywołanie LLM, tylko przy odmowach.
+  Pomiar na 24 pytaniach z odmową (`eval/baseline/E6_retry.*`): efekt zerowy – 7 z 8 drugich prób
+  to znowu odmowa, poprawne odmowy bez zmian; odrzucone
+  ([omówienie](zloty_zbior.md#druga-próba-po-odmowie-refusal_retrytop--wynik-zerowy)).
 - **`SPLIT_QUESTIONS=off|llm`** – pytanie z drugą częścią („…i co się z nią dzieje”, „…i kto je
   nosi”, dwa znaki „?”; `scene_list.has_second_part`) LLM rozbija na 2–3 samodzielne podpytania
   (`decompose.py`, `SubQuestions`). Model 4b mimo instrukcji zostawia zaimki („Co się z nią
