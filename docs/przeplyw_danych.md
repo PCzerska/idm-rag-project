@@ -267,6 +267,30 @@ nie ma w nagłówkach. Odpowiedź wymienia policzone sceny ze znacznikami `[n]` 
 tylko przykłady). Działa w `rag ask` i `rag eval --generate`, także z `--filter`; agent liczy
 po staremu, przez `search_docs`.
 
+### Listy scen: osobne pytanie do każdej sceny (`LIST_MODE`)
+
+`LIST_MODE=per_scene` (domyślnie `off`): na pytania, których całą odpowiedzią jest zbiór scen
+(„W których scenach…”, „Ile scen…”, „W ilu scenach…”), model nie dostaje wszystkich scen naraz.
+Najczęstszy błąd generacji to pomijanie scen, które są w kontekście (q151 na teście: 5 scen
+z pimpkiem w kontekście, model wymienił 3), a z jedną sceną mały model radzi sobie dobrze.
+Kroki (`scene_list.py`):
+
+1. `is_scene_list_question` – pytanie zaczyna się od zbioru scen i nie ma drugiej części
+   („…i co się z nim dzieje”, „…i kto je nosi” – sama lista by ją zgubiła);
+2. retrieval jak zwykle, ale `LIST_CANDIDATES` scen (domyślnie 10) zamiast top-k;
+3. dla każdej sceny osobne, krótkie wywołanie modelu: scena + oryginalne pytanie → `SceneVerdict`
+   (`pasuje`, `cytat`; zepsuty JSON = nie pasuje);
+4. kod składa odpowiedź: „Odpowiedź: 2 sceny. Sceny: 50 [1], 78 [2].” i pod spodem cytaty.
+
+Pytania o nagłówki najpierw obsługuje `SCENE_COUNT=meta` (bez LLM). Gdy żadna scena nie pasuje,
+odpowiada zwykła ścieżka, żeby tryb nie dokładał fałszywych odmów. Wynik obejmuje tylko sceny
+z retrievalu – sceny spoza `LIST_CANDIDATES` nie zostaną policzone. Koszt: +1 krótkie wywołanie
+LLM na scenę, tylko dla tych pytań.
+
+Pomiar na dev (2026-12-28, `eval/baseline/E6_lista.*`): `count_ok` 0.80 → 0.85, `list_f1`
+0.709 → 0.725, odmowy bez zmian; najwięcej zyskuje liczenie po treści (q067 kominiarka: 4 → 10
+scen, poprawnie). Omówienie: [zloty_zbior.md](zloty_zbior.md#osobne-pytanie-do-każdej-sceny-list_modeper_scene).
+
 ### Filtr metadanych (`--filter`)
 
 Niezależnie od ustawień w `.env` można zawęzić wyszukiwanie do chunków o podanych metadanych
@@ -421,6 +445,8 @@ Wyszukiwanie (Qdrant `:memory:`, atrapy embeddingów, LLM i cross-encodera):
   `rag eval --agent` na atrapie modelu.
 - [tests/test_scene_tools.py](../tests/test_scene_tools.py) – `get_scene` (117 → 117*, 117**),
   `find_scenes` (fraza dokładnie i po rdzeniach, sekcja „dodatkowo”, warunki metadanych).
+- [tests/test_scene_list.py](../tests/test_scene_list.py) – `LIST_MODE`: wykrywanie pytań, składanie
+  odpowiedzi czytelnej dla `count_ok` / `list_f1`, powrót do zwykłej ścieżki.
 - [tests/test_llm.py](../tests/test_llm.py) – konfiguracja modeli LangChain, instrukcja zapytania.
 
 ## Ograniczenia

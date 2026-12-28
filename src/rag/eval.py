@@ -658,6 +658,12 @@ def describe_experiment(
         "structured_output": settings.structured_output if generate else None,
         "prompt": ("agent" if agent else settings.prompt) if generate else None,
         "scene_count": settings.scene_count if generate and not agent else None,
+        "list_mode": settings.list_mode if generate and not agent else None,
+        "list_candidates": (
+            settings.list_candidates
+            if generate and not agent and settings.list_mode != "off"
+            else None
+        ),
         "agent": "search_docs+get_scene+find_scenes" if agent else None,
         "git_commit": git_commit(),
     }
@@ -703,6 +709,8 @@ def experiment_label(experiment: dict[str, Any], golden: str) -> str:
         parts.append(f"prompt-{experiment['prompt']}")
     if (experiment.get("scene_count") or "off") != "off":
         parts.append(f"licz-{experiment['scene_count']}")
+    if (experiment.get("list_mode") or "off") != "off":
+        parts.append(f"lista-{experiment['list_mode']}")
     return "_".join(slug(p) for p in parts)
 
 
@@ -732,6 +740,8 @@ def experiment_markdown(experiment: dict[str, Any]) -> str:
         "prompt": "prompt (PROMPT)",
         "agent": "agent – narzędzia",
         "scene_count": "liczenie scen (SCENE_COUNT)",
+        "list_mode": "listy scen (LIST_MODE)",
+        "list_candidates": "kandydaci dla LIST_MODE",
         "judge_model": "model sędziego (Ragas)",
         "structured_modes": "użyte tryby structured output",
         "git_commit": "commit",

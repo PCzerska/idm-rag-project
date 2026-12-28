@@ -33,6 +33,7 @@ cli.py ──► ingest.py ──► prepared.py (.jsonl → Document) ──►
    │        │              ├─► query_rewrite.py (QUERY_REWRITE: rewrite / HyDE) ──► llm.py
    │        │              └─► filters.py (rag ask --filter, parametr `postac` agenta)
    │        ├─► scene_count.py (SCENE_COUNT: „ile scen…” liczy kod po metadanych) ──► store.py
+   │        ├─► scene_list.py (LIST_MODE: „w których scenach…” – model ocenia każdą scenę osobno)
    │        └────────► structured.py ──► llm.py (ChatOpenAI / OpenAIEmbeddings, base_url z .env)
    ├─► agent.py ────► create_agent (LangChain), narzędzia: search_docs (retrieve.py),
    │                  get_scene i find_scenes (scene_tools.py), llm.py; `rag eval --agent` (etap E3 kursu)
@@ -75,6 +76,10 @@ Kluczowe kontrakty:
 - **Liczenie scen** (`SCENE_COUNT=off|meta`, `scene_count.py`): „ile scen…” o nagłówki liczy kod
   po payloadzie wszystkich scen, bez LLM (`RagResult.mode` = `count`, `hits` może być więcej niż k).
   Niezrozumiane słowo w pytaniu = zwykły RAG; nie dopisuj do `_FILLER` słów zmieniających sens.
+- **Listy scen** (`LIST_MODE=off|per_scene`, `scene_list.py`): na pytania, których całą odpowiedzią
+  jest zbiór scen, model ocenia osobno każdą z `LIST_CANDIDATES` scen (TAK/NIE + cytat), listę
+  i liczbę składa kod (`RagResult.mode` = `per_scene`). Brak pasujących scen = zwykły RAG.
+  Pierwsza linia odpowiedzi ma tylko liczbę i numery scen – czytają ją `count_ok` i `list_f1`.
 - **Cytowania**: model zwraca numery fragmentów kontekstu (`Answer.citations`), mapowanie na źródła
   robi kod (`RagResult.cited_hits`). Nie każ modelowi przepisywać nazw plików.
 - **Odmowę** rozpoznaje kod (`generate.is_refusal`: formuła odmowy w 1. zdaniu albo brak cytatów),

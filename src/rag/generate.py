@@ -20,6 +20,7 @@ from rag.config import Settings
 from rag.llm import chat_model
 from rag.retrieve import Hit, retrieve
 from rag.scene_count import count_scenes
+from rag.scene_list import answer_by_scenes, is_scene_list_question
 from rag.structured import complete_structured
 
 SYSTEM_PROMPT = """Jesteś asystentem odpowiadającym na pytania WYŁĄCZNIE na podstawie podanego kontekstu.
@@ -285,6 +286,9 @@ def answer_question(
 
     Przy `SCENE_COUNT=meta` na pytania „ile scen…” o nagłówki odpowiada kod (`scene_count.py`):
     bez retrievalu i LLM, `mode` = "count", a `hits` to policzone sceny (może ich być więcej niż k).
+    Przy `LIST_MODE=per_scene` na pytania o listę / liczbę scen model ocenia osobno każdą
+    z `LIST_CANDIDATES` scen, a odpowiedź składa kod (`scene_list.py`, `mode` = "per_scene");
+    gdy żadna scena nie pasuje, odpowiada zwykła ścieżka.
     """
     t0 = time.perf_counter()
     if settings.scene_count == "meta":
@@ -294,6 +298,19 @@ def answer_question(
             answer = Answer(answer=text, citations=list(range(1, len(scenes) + 1)))
             elapsed = round(time.perf_counter() - t0, 2)
             return RagResult(question, answer, scenes, "count", elapsed, 0.0)
+    if settings.list_mode == "per_scene" and is_scene_list_question(question):
+        candidates = retrieve(
+            question, settings, k=settings.list_candidates, collection=collection, filters=filters
+        )
+        t1 = time.perf_counter()
+        listed = answer_by_scenes(question, candidates, settings)
+        if listed is not None:
+            text, cited = listed
+            t2 = time.perf_counter()
+            answer = Answer(answer=text, citations=cited)
+            return RagResult(
+                question, answer, candidates, "per_scene", round(t1 - t0, 2), round(t2 - t1, 2)
+            )
     hits = retrieve(question, settings, k=k, collection=collection, filters=filters)
     t1 = time.perf_counter()
     messages = build_messages(question, hits, settings.prompt)

@@ -187,6 +187,7 @@ Blok `experiment`:
 | `llm_model`, `llm_temperature`, `llm_reasoning_effort`, `structured_output` | ustawienia generacji (puste bez `--generate`) |
 | `prompt` | wariant promptu generacji (`PROMPT=base\|detail\|premise\|partial\|strict\|notes`, puste bez `--generate`); w nazwie pliku np. `…_prompt-premise`, gdy nie `base` |
 | `scene_count` | liczenie scen w kodzie (`SCENE_COUNT=off\|meta`, puste bez `--generate`); w nazwie pliku `…_licz-meta`; odpowiedzi policzone przez kod mają `structured_mode` = `count` |
+| `list_mode`, `list_candidates` | listy scen ocenianych po jednej (`LIST_MODE=off\|per_scene`, `LIST_CANDIDATES`; puste bez `--generate`); w nazwie pliku `…_lista-per_scene`; takie odpowiedzi mają `structured_mode` = `per_scene` |
 | `golden`, `split` | złoty zbiór i jego część |
 | `git_commit` | commit kodu (`-dirty` = niezacommitowane zmiany – takiego pomiaru nie traktuj jako referencyjnego) |
 

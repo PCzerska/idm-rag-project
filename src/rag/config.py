@@ -20,6 +20,7 @@ RETRIEVAL_MODES = ("vector", "hybrid")
 RERANK_MODES = ("off", "cross")
 QUERY_REWRITE_MODES = ("off", "rewrite", "hyde")
 SCENE_COUNT_MODES = ("off", "meta")
+LIST_MODES = ("off", "per_scene")
 # = generate.PROMPT_VARIANTS
 PROMPT_VARIANTS = ("base", "detail", "premise", "partial", "strict", "notes")
 
@@ -87,6 +88,10 @@ class Settings:
     query_rewrite: str = "off"
     # Pytania „ile scen…” o nagłówki (rag/scene_count.py): off | meta (liczy kod, bez LLM).
     scene_count: str = "off"
+    # Pytania o listę / liczbę scen (rag/scene_list.py): off | per_scene (model ocenia każdą
+    # scenę osobno, listę i liczbę składa kod) na `list_candidates` kandydatach z retrievalu.
+    list_mode: str = "off"
+    list_candidates: int = 10
     # Model sędziego w metrykach Ragas (rag/judge.py). Pusty string = LLM_MODEL.
     judge_model: str = ""
 
@@ -110,6 +115,10 @@ class Settings:
             )
         if self.scene_count not in SCENE_COUNT_MODES:
             raise ValueError(f"SCENE_COUNT={self.scene_count!r}; dozwolone: {SCENE_COUNT_MODES}")
+        if self.list_mode not in LIST_MODES:
+            raise ValueError(f"LIST_MODE={self.list_mode!r}; dozwolone: {LIST_MODES}")
+        if self.list_candidates < 1:
+            raise ValueError("LIST_CANDIDATES musi być dodatnie (np. 10)")
         if self.rerank_candidates < 1:
             raise ValueError("RERANK_CANDIDATES musi być dodatnie (np. 20)")
 
@@ -157,6 +166,8 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         prompt=_prompt_variant(),
         query_rewrite=_env("QUERY_REWRITE", "off"),
         scene_count=_env("SCENE_COUNT", "off"),
+        list_mode=_env("LIST_MODE", "off"),
+        list_candidates=int(_env("LIST_CANDIDATES", "10")),
         judge_model=_env("JUDGE_MODEL", ""),
     )
     settings.validate()
