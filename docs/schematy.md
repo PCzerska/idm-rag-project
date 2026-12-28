@@ -196,7 +196,7 @@ flowchart TB
     S --> Q
     U -- "numer sceny<br>z oryginału" --> Q
     FLT["rag ask --filter<br>postacie=FILIP, strona=40..60,<br>scena=43,44 (filters.py)"] -.-> Q
-    AG["agent: search_docs(postac=…)"] -.-> Q
+    AG["agent: search_docs(postac=…)<br>(opis niżej)"] -.-> Q
     Q --> X["cross-encoder<br>(ocenia oryginalne pytanie)"]
     U --> X
     X --> G["prompt premise → LLM → Answer<br>→ is_refusal → cited_hits"]
@@ -210,7 +210,34 @@ flowchart TB
 | HyDE | `QUERY_REWRITE=hyde` | wyłączone | z rerankingiem bez efektu, +1 wywołanie LLM |
 | liczenie scen w kodzie | `SCENE_COUNT=meta` | w E6 | count_ok 0.10 → 0.80 na dev ([opis](zloty_zbior.md#liczenie-scen-w-kodzie-scene_countmeta)) |
 | filtr metadanych | `rag ask --filter pole=wartość` | na żądanie | warunek przed rankingiem (AND), nie mierzony w `eval` |
-| filtr postaci w agencie | `search_docs(postac=…)` | w agencie | nie mierzony w `eval` ([TODO](TODO.md)) |
+| filtr postaci w agencie | `search_docs(postac=…)` | w agencie | mierzony razem z agentem (wiersz niżej) |
+| agent z narzędziami | `rag agent`, `rag eval --agent` | odrzucony przy 4b | refusal_ok 0.925 → 0.742, `count_ok` 0.80 → 0.40 na dev ([opis](#agent-z-narzędziami-etap-e3-kursu-zmierzony-odrzucony-przy-4b)) |
+
+## Agent z narzędziami (etap E3 kursu; zmierzony, odrzucony przy 4b)
+
+Zamiast stałego potoku model sam wybiera narzędzia i może wywołać kilka po kolei (limit 6 wywołań
+modelu). „E3” to etap kursu, nie wersja E3 projektu. Opis narzędzi:
+[przeplyw_danych.md](przeplyw_danych.md#agent-z-narzędziami-rag-agent-rag-eval---agent).
+
+```mermaid
+flowchart LR
+    U(["pytanie"]) --> A{"agent (LLM)<br>wybiera narzędzie"}:::nowe
+    A -->|"ogólne pytanie"| SD["search_docs<br>ścieżka E6: hybrid + pin<br>→ rerank, top-k ≤ 8"]
+    A -->|"numer sceny"| GS["get_scene<br>pełna scena<br>(117 → 117*, 117**)"]:::nowe
+    A -->|"w ilu scenach…"| FS["find_scenes<br>WSZYSTKIE sceny z frazą /<br>postacią / WN-PL / porą"]:::nowe
+    SD --> A
+    GS --> A
+    FS --> A
+    A -->|"koniec"| O(["odpowiedź<br>z numerami scen"])
+    classDef nowe stroke-width:3px
+```
+
+**Efekt** (E6 → agent, dev, `eval/baseline/agent.*`): refusal_ok 0.925 → 0.742, false_refusal
+0.086 → 0.276, `count_ok` 0.80 → 0.40, `list_f1` 0.71 → 0.31, 21.9 → 26.4 s na pytanie; lepiej
+tylko przy fałszywej przesłance (0.20 → 0.60). Agent zwykle kończy po jednym wywołaniu,
+a `find_scenes` przy frazie spoza tekstu zwraca 0 scen
+([omówienie](zloty_zbior.md#agent-z-narzędziami-rag-eval---agent--wynik-negatywny-przy-4b)).
+E6 zostaje wersją końcową.
 
 ## Plan: GraphRAG – scenariusz jako graf (niezaczęte)
 

@@ -294,7 +294,8 @@ make ask Q="..." ARGS="--filter wn_pl=PL"
 - `postacie` to postacie mówiące (z kwestii) – postać bez dialogu (np. Błażejek) filtrem jej
   nie znajdziemy ([TODO](TODO.md)).
 - Agent ma ten sam filtr jako parametr `postac` narzędzia `search_docs` – model może zawęzić
-  wyszukiwanie do scen danej postaci.
+  wyszukiwanie do scen danej postaci; `find_scenes` używa go do warunków `postac`, `wn_pl`, `pora`
+  ([agent](#agent-z-narzędziami-rag-agent-rag-eval---agent)).
 - Indeksy payloadu (`store.PAYLOAD_INDEXES`) przyspieszają filtrowanie; `ensure_collection`
   zakłada brakujące także w istniejącej kolekcji, więc wystarczy zwykły `make ingest`
   (bez `--recreate`). W trybie lokalnym (`:memory:`, testy) Qdrant filtruje bez indeksów.
@@ -359,6 +360,34 @@ pytanie (~2 s na `4b-mlx`, HyDE ~5 s, bo tekst jest dłuższy).
 Wszystkie cztery ustawienia zapisuje ewaluacja w bloku `experiment` (`docs/ewaluacja.md`),
 a niedomyślne wartości trafiają do nazwy pliku wyniku (`…_hybrid_scen-pin_rerank-cross_qr-rewrite`).
 
+### Agent z narzędziami (`rag agent`, `rag eval --agent`)
+
+Zamiast stałego potoku (retrieval → jedna odpowiedź) model sam wybiera narzędzia i może wywołać
+kilka po kolei (`agent.py`, LangChain `create_agent`, limit `max_steps=6` wywołań modelu na
+pytanie). Narzędzia to czyste funkcje w `scene_tools.py`, opakowane w `@tool` w `agent.py`:
+
+| narzędzie | co zwraca | do jakich pytań |
+|---|---|---|
+| `search_docs(query, k, postac)` | top-k scen z `retrieve()` – retrieval z `.env` (hybrid, filtr scen, reranking); `k` ≤ 8 (`MAX_SEARCH_K`, okno 16k) | ogólne pytania o treść |
+| `get_scene(numer)` | pełny tekst sceny; numer bez gwiazdki zwraca też warianty (117 → 117, 117*, 117**) | pytania z numerem sceny |
+| `find_scenes(fraza, postac, wn_pl, pora)` | WSZYSTKIE sceny spełniające warunki, z ich liczbą | „w ilu scenach…”, „gdzie pojawia się…” |
+
+`find_scenes` przegląda cały scenariusz (~140 chunków, tanio): warunki metadanych to filtr
+Qdranta (`filters.build_filter`), fraza jest sprawdzana w Pythonie – najpierw dokładnie, a gdy nic
+nie pasuje, po rdzeniach słów (wynik mówi o tym wprost). Przy trafieniach dokładnych i frazie
+z co najmniej 2 rdzeniami dochodzi sekcja „dodatkowo” – sceny z którymkolwiek rdzeniem (do 8
+z fragmentem). Przy ponad 30 scenach (`LISTING_LIMIT`) wynik to same numery scen, bez fragmentów.
+
+Każde narzędzie zapisuje, które sceny agent zobaczył; cytaty to sceny wymienione w odpowiedzi
+(„(scena 42)”), które przyszły z narzędzi – na tym liczona jest ewaluacja (`agent_recall`,
+`citation_hit`; [opis](ewaluacja.md#tryb-agenta---agent-etap-e3-kursu)). `PROMPT` i
+`SCENE_COUNT` agenta nie dotyczą – ma własny prompt o wyborze narzędzia.
+
+Pomiar na dev (2026-12-28, `eval/baseline/agent.*`): przy `qwen3.5:4b-mlx` gorzej niż E6 –
+agent zwykle kończy po jednym wywołaniu, `find_scenes` z frazą spoza tekstu zwraca 0 scen,
+a przy długim wyniku narzędzia model odmawia mimo trafnych scen
+([wyniki](zloty_zbior.md#agent-z-narzędziami-rag-eval---agent--wynik-negatywny-przy-4b)).
+
 ## Testy
 
 Bez PDF-a, sieci i Qdranta (`make test`):
@@ -388,7 +417,10 @@ Wyszukiwanie (Qdrant `:memory:`, atrapy embeddingów, LLM i cross-encodera):
   oryginał, cache, filtr scen z oryginalnego pytania.
 - [tests/test_filters.py](../tests/test_filters.py) – składnia `--filter`, warunki Qdranta,
   filtr w retrievalu i w narzędziu agenta.
-- [tests/test_agent.py](../tests/test_agent.py) – pętla agenta, limit kroków, schemat narzędzia.
+- [tests/test_agent.py](../tests/test_agent.py) – pętla agenta, limit kroków, schemat narzędzi,
+  `rag eval --agent` na atrapie modelu.
+- [tests/test_scene_tools.py](../tests/test_scene_tools.py) – `get_scene` (117 → 117*, 117**),
+  `find_scenes` (fraza dokładnie i po rdzeniach, sekcja „dodatkowo”, warunki metadanych).
 - [tests/test_llm.py](../tests/test_llm.py) – konfiguracja modeli LangChain, instrukcja zapytania.
 
 ## Ograniczenia

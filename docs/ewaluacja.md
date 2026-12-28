@@ -261,14 +261,16 @@ patrz AGENTS.md o MLX), w którym częściej psuje JSON. Dlatego `experiment.str
 zapisuje, ile odpowiedzi dał każdy tryb; porównując pomiary, sprawdź, czy tryb był ten sam.
 `make reset-cache` wymusza ponowne wykrycie.
 
-### Tryb agenta (`--agent`, E3 z kursu)
+### Tryb agenta (`--agent`, etap E3 kursu)
 
 ```bash
 RETRIEVAL=hybrid SCENE_FILTER=pin RERANK=cross make eval ARGS="--agent --split dev"
 RETRIEVAL=hybrid SCENE_FILTER=pin RERANK=cross make eval ARGS="--agent --split dev --judge"
-uv run python scripts/porownaj.py eval/baseline/E5.json eval/results/<wynik_agenta>.json
-uv run python scripts/bledy_agenta.py eval/results/<wynik_agenta>.json eval/baseline/E5.json
+uv run python scripts/porownaj.py eval/baseline/E6.json eval/results/<wynik_agenta>.json
+uv run python scripts/bledy_agenta.py eval/results/<wynik_agenta>.json eval/baseline/E6.json
 ```
+
+„E3” to tu etap kursu (agent z narzędziami), nie wersja E3 projektu (hybrid + filtr scen).
 
 Zamiast potoku RAG odpowiada agent (`agent.py`, LangChain `create_agent`) z narzędziami
 `search_docs` (retrieval z `.env` – ustaw ten sam co w porównywanym pomiarze, E5/E6),
@@ -280,6 +282,11 @@ z potokiem RAG. Dodatkowe pola: `agent_recall` (część oczekiwanych scen wśr�
 narzędzia), `agent_steps`, `tool_calls` (ślad), `agent_scenes` (w arkuszu: `znalezione_sceny`).
 `PROMPT` i `SCENE_COUNT` agenta nie dotyczą (ma własny prompt). Na Windowsie (`cmd`) wariant
 promptu RAG ustawiaj przez `set RAG_PROMPT=premise` – `PROMPT` to tam znak zachęty (`$P$G`).
+
+Pomiar referencyjny agenta na dev (2026-12-28, retrieval jak w E6, `qwen3.5:4b-mlx`):
+`eval/baseline/agent.*` – wynik gorszy niż E6 (refusal_ok 0.742 zamiast 0.925, `count_ok` 0.40
+zamiast 0.80); omówienie: [zestawienie](zestawienie.md#2-generacja-pełny-pipeline),
+[złoty zbiór](zloty_zbior.md#agent-z-narzędziami-rag-eval---agent--wynik-negatywny-przy-4b).
 
 ## Krok 3: ocena ręczna
 

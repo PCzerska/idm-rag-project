@@ -46,8 +46,8 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 
 ## Najbliższe kroki
 
-0. **E3 z kursu (agent, termin 21.12)**: pomiar agenta (`rag eval --agent`, narzędzia
-   `get_scene` i `find_scenes`, [opis](ewaluacja.md#tryb-agenta---agent-e3-z-kursu)) na dev
+0. **Etap E3 kursu (agent, termin 21.12)**: pomiar agenta (`rag eval --agent`, narzędzia
+   `get_scene` i `find_scenes`, [opis](ewaluacja.md#tryb-agenta---agent-etap-e3-kursu)) na dev
    **zrobiony 2026-12-28** – gorzej niż E6 (refusal_ok 0.925 → 0.742, count_ok 0.80 → 0.40,
    list_f1 0.71 → 0.31; [wyniki](#agent--wyniki-i-propozycje-poprawek)). Wynik: `eval/baseline/agent.*`.
    Otwarte: decyzja o pomiarze na teście.

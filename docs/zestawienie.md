@@ -111,7 +111,7 @@ G11 i G12 ([omówienie](zloty_zbior.md#prompt-notes-promptnotes--wynik-negatywny
   wynik jest optymistyczny ([omówienie](zloty_zbior.md#liczenie-scen-w-kodzie-scene_countmeta)).
 - **G13, agent z narzędziami** (2026-12-28, `eval/baseline/agent.*`, gałąź `agent-narzedzia`):
   zamiast potoku odpowiada agent (`create_agent`, `qwen3.5:4b-mlx`) z narzędziami `search_docs`
-  (retrieval jak w E5/E6), `get_scene` i `find_scenes` ([opis](ewaluacja.md#tryb-agenta---agent-e3-z-kursu)).
+  (retrieval jak w E5/E6), `get_scene` i `find_scenes` ([opis](ewaluacja.md#tryb-agenta---agent-etap-e3-kursu)).
   \*R@5 to ranking samego retrievalu, taki sam jak w E6 – kontekst agenta zależy od jego wywołań
   narzędzi (`agent_recall` 0.76, średnio 1.24 wywołania na pytanie). Wynik negatywny: gorzej niż
   E6 we wszystkich metrykach oprócz fałszywej przesłanki (refusal_ok 0.20 → 0.60, 5 pytań);

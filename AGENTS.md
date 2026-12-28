@@ -35,7 +35,7 @@ cli.py ──► ingest.py ──► prepared.py (.jsonl → Document) ──►
    │        ├─► scene_count.py (SCENE_COUNT: „ile scen…” liczy kod po metadanych) ──► store.py
    │        └────────► structured.py ──► llm.py (ChatOpenAI / OpenAIEmbeddings, base_url z .env)
    ├─► agent.py ────► create_agent (LangChain), narzędzia: search_docs (retrieve.py),
-   │                  get_scene i find_scenes (scene_tools.py), llm.py; `rag eval --agent` (E3)
+   │                  get_scene i find_scenes (scene_tools.py), llm.py; `rag eval --agent` (etap E3 kursu)
    ├─► eval.py ─────► retrieve.py, generate.py, store.describe_collection (opis eksperymentu)
    ├─► judge.py ────► metryki Ragas (rejudge, eval --judge) na structured.py + kalibracja z grade.py
    ├─► grade.py ────► arkusz ręcznej oceny (CSV) → dokładność, przyczyny błędów
@@ -61,7 +61,8 @@ Kluczowe kontrakty:
   `tags = [kategoria, trudnosc, typ]`, `split` = `dev` | `test` (test tylko do pomiaru końcowego).
 - **Wynik ewaluacji** zaczyna się od bloku `experiment` (chunking i embeddingi odczytane
   z kolekcji, LLM, top-k, commit); każdy wiersz ma `retrieved` (ranking). Pomiary referencyjne
-  leżą w `eval/baseline/` (w gicie), bieżące w `eval/results/` (poza gitem). Szczegóły:
+  leżą w `eval/baseline/` (w gicie; `agent.*` = `rag eval --agent`), bieżące w `eval/results/`
+  (poza gitem). Szczegóły:
   `docs/ewaluacja.md`.
 - **Tryby retrievalu** (`docs/przeplyw_danych.md`): `RETRIEVAL=vector|hybrid` (hybrid = dense +
   BM25 w jednym zapytaniu do Qdranta, fuzja RRF; `Hit.score` to wtedy score RRF, nie cosinus)

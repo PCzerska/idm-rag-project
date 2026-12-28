@@ -97,8 +97,9 @@ jedyne źródło wiedzy systemu i złotego zbioru.
 
 - **17 pytań ma więcej niż 5 oczekiwanych scen** (13 z `agregacja_liczenie`, do 28 scen).
   Przy `TOP_K=5` recall@5 nie może osiągnąć 1, a model nie widzi wszystkich scen – te pytania
-  mierzą ograniczenie top-k, nie jakość embeddingu. Do nich są eksperymenty z filtrami po
-  metadanych i agentem ([TODO](TODO.md#retrieval--eksperymenty-każdy-jako-osobna-kolekcja--flaga-porównanie-z-wynikiem-bazowym)).
+  mierzą ograniczenie top-k, nie jakość embeddingu. Do nich są liczenie scen w kodzie
+  ([E6](#liczenie-scen-w-kodzie-scene_countmeta)) i agent z `find_scenes`
+  ([wynik](#agent-z-narzędziami-rag-eval---agent--wynik-negatywny-przy-4b)).
 - **`falszywa_przeslanka` ma źródła**, więc eval traktuje je jak pytania z odpowiedzią:
   poprawna korekta („Filip nie pali, pali Kurczak”) liczy się jako odpowiedź, a odmowa jako
   `false_refusal`. Grupa trudności `brak` łączy te 5 pytań z 15 odmowami – recall dla `brak`
@@ -490,7 +491,7 @@ ale do szybkich eksperymentów zostaje E3 (`RERANK=off`).
   q111~~ – zasada `detail` dała fałszywe odmowy; q109 i q111 naprawił `premise` (E5).
 - Agregacja wymaga innego podejścia niż top-k: filtr metadanych i parametr `postac` agenta są
   zrobione ([przeplyw_danych.md](przeplyw_danych.md#filtr-metadanych---filter)); pomiar agenta –
-  w [TODO](TODO.md).
+  [wynik negatywny przy 4b](#agent-z-narzędziami-rag-eval---agent--wynik-negatywny-przy-4b).
 
 ## Prompt `strict` (`PROMPT=strict`) – wynik negatywny
 
@@ -730,6 +731,58 @@ radiowóz”), nie nagłówków, więc poprawnie trafiły do modelu. Metryki są
 (refusal_ok 0.825, count_ok 0.333, list_f1 0.562, ranking identyczny); wyższy czas (35.3 s wobec
 24.3 s) to praca laptopa na baterii. Test nie potwierdza więc ani nie obala zysku z dev: zmiana
 pomaga tylko pytaniom o nagłówki, a w teście takich nie ma. Ponownie nie mierzymy (test zużyty).
+
+## Agent z narzędziami (`rag eval --agent`) – wynik negatywny przy 4b
+
+Pomiar 2026-12-28 na dev (120 pytań), `eval/baseline/agent.*`: zamiast potoku E6 odpowiada agent
+z narzędziami `search_docs` (retrieval jak w E6: hybrid + `pin` + reranking), `get_scene`
+i `find_scenes` ([opis](przeplyw_danych.md#agent-z-narzędziami-rag-agent-rag-eval---agent)),
+`qwen3.5:4b-mlx`. Etap E3 kursu – nie mylić z wersją E3 projektu. Porównanie:
+`scripts/porownaj.py`, przyczyny błędów: `scripts/bledy_agenta.py`.
+
+| metryka | E6 | agent |
+|---|---|---|
+| refusal_ok | **0.925** | 0.742 |
+| false_refusal ↓ | **0.086** | 0.276 |
+| correct_refusal | **1.000** | 0.867 |
+| citation_hit | **0.857** | 0.705 |
+| cited_recall | **0.694** | 0.591 |
+| count_ok | **0.800** | 0.400 |
+| list_f1 | **0.709** | 0.309 |
+| czas na pytanie | **21.9 s** | 26.4 s |
+
+R@5 i MRR są takie same jak w E6 (0.787 / 0.916) – to ranking samego retrievalu, a nie kontekst
+agenta. Część oczekiwanych scen zwróconych agentowi przez narzędzia (`agent_recall`): 0.76;
+średnio 1.24 wywołania narzędzi na pytanie.
+
+| kategoria (pytań) | refusal_ok E6 / agent | citation_hit E6 / agent | list_f1 / count_ok E6 / agent |
+|---|---|---|---|
+| agregacja_liczenie (20) | 1.00 / 0.45 | 1.00 / 0.45 | count_ok 0.80 / 0.40 |
+| brak_w_dokumentach (10) | 1.00 / 0.80 | – | – |
+| ciaglosc_przedmiotu (20) | 1.00 / 0.75 | 0.90 / 0.65 | list_f1 0.71 / 0.39 |
+| fakt_jedna_scena (20) | 1.00 / 0.95 | 0.90 / **0.95** | – |
+| falszywa_przeslanka (5) | 0.20 / **0.60** | 0.20 / **0.60** | – |
+| kilka_zrodel (30) | 0.83 / 0.73 | 0.80 / 0.73 | list_f1 0.71 / 0.17 |
+| potoczne_parafrazy (10) | 1.00 / 0.80 | 0.90 / 0.80 | – |
+| spoza_zakresu (5) | 1.00 / 1.00 | – | – |
+
+Hipotezy przyczyn 52 błędnych odpowiedzi (`bledy_agenta.py`, metryki automatyczne – do
+potwierdzenia ręcznie w `agent_ocena.csv`):
+
+- **narzędzia nie dotarły do oczekiwanych scen – 35**: agent kończy po jednym wywołaniu;
+  `find_scenes` z frazą, której nie ma w tekście, zwraca 0 scen (q063, q065, q071, q072, q074),
+  a zbyt ogólna fraza – ponad 100 scen bez fragmentów (q061, q064);
+- **odmowa mimo trafnych scen – 11**: np. q058 i q073 – `find_scenes` zwróciło dokładnie
+  oczekiwane sceny, a model odpisał, że nie ma informacji (długi wynik narzędzia);
+- **limit kroków – 3** (q014, q066, q078: powtarzane `get_scene`);
+- **odpowiedź na pytanie bez odpowiedzi w dokumentach – 2** (q108, q114, po `get_scene`).
+
+**Wnioski.** Przy modelu 4b agent nie zastępuje E6: pytania „ile scen…” o nagłówki E6 liczy
+w kodzie bezbłędnie, a agent musi dobrać frazę i przepisać długą listę. Agent pomaga tylko przy
+fałszywej przesłance (2 pytania lepiej, 5 w kategorii) i lekko przy faktach z jednej sceny
+(`get_scene`). Propozycje poprawek (podpowiedzi przy pustym/za szerokim wyniku, liczba i lista
+scen składane przez kod, więcej kroków, agent tylko dla wybranych typów pytań, `9b`):
+[TODO](TODO.md#agent--wyniki-i-propozycje-poprawek).
 
 ## Query rewriting (`QUERY_REWRITE`) – wynik negatywny
 
