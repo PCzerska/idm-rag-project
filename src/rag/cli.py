@@ -183,6 +183,18 @@ def cmd_eval(args: argparse.Namespace) -> None:
         f"[dim]Kolekcja {settings.collection}: {index['points']} chunków · "
         f"chunking {experiment['chunking']} · embeddingi {experiment['index_embed_model']}[/]"
     )
+    if args.ids:
+        wanted = [i.strip() for i in args.ids.split(",") if i.strip()]
+        missing = sorted(set(wanted) - {item.id for item in items})
+        if missing:
+            raise ValueError(
+                f"Brak pytań {', '.join(missing)} w {args.golden}"
+                + (f" (split={args.split})" if args.split else "")
+                + " – sprawdź identyfikatory albo --split."
+            )
+        items = [item for item in items if item.id in set(wanted)]
+        experiment["ids"] = ",".join(item.id for item in items)
+        console.print(f"[yellow]Tylko wybrane pytania: {len(items)} (nie pełny pomiar).[/]")
     if args.sample and args.sample < len(items):
         # równomiernie rozłożona próbka (zbiór jest uporządkowany od łatwych do trudnych)
         step = len(items) / args.sample
@@ -478,6 +490,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="oceń treść odpowiedzi sędzią LLM (Ragas; z --generate)",
     )
     p.add_argument("--sample", type=int, help="tylko N pytań (równomiernie), do szybkiej próby")
+    p.add_argument("--ids", help="tylko pytania o podanych id, np. q031,q057 (pomiar częściowy)")
     p.add_argument("--collection")
     p.set_defaults(func=cmd_eval)
 

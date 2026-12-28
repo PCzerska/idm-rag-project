@@ -49,6 +49,17 @@ Możesz wołać narzędzia kilka razy. Zasady odpowiedzi:
 - Gdy pytanie zakłada coś, czemu scenariusz przeczy, zacznij od sprostowania ze sceną.
 - Jeśli wyniki narzędzi nie zawierają odpowiedzi, napisz: „W dokumentach nie ma tej informacji.”"""
 
+# `AGENT_HINTS=on`: zasady na błędy z pomiaru agenta (docs/zloty_zbior.md) – agent kończył po
+# jednym wywołaniu mimo pustego wyniku i powtarzał `get_scene` aż do limitu kroków.
+HINT_RULES = """
+- Gdy narzędzie zwróciło 0 scen albo nic pasującego, spróbuj jeszcze raz: innym słowem
+  albo innym narzędziem (np. search_docs). Odmów dopiero po drugiej nieudanej próbie.
+- Nie pobieraj drugi raz tej samej sceny – jej tekst jest już wyżej w rozmowie."""
+REPEAT_MESSAGE = (
+    "Scena {numer} jest już wyżej w rozmowie – nie pobieraj jej ponownie, "
+    "odpowiedz na podstawie wcześniejszego wyniku albo użyj innego narzędzia."
+)
+
 LIMIT_MESSAGE = "Przekroczono limit kroków agenta – nie udało się ustalić odpowiedzi."
 TOOL_NAMES = ("search_docs", "get_scene", "find_scenes")
 
@@ -92,14 +103,28 @@ def search_docs_tool(settings: Settings, seen: list[str] | None = None) -> BaseT
     return run
 
 
+def system_prompt(settings: Settings) -> str:
+    """Prompt agenta; przy `AGENT_HINTS=on` z dodatkowymi zasadami (`HINT_RULES`)."""
+    return SYSTEM_PROMPT + (HINT_RULES if settings.agent_hints == "on" else "")
+
+
 def get_scene_tool(settings: Settings, seen: list[str] | None = None) -> BaseTool:
-    """Narzędzie `get_scene`: pełny tekst sceny o podanym numerze."""
+    """Narzędzie `get_scene`: pełny tekst sceny o podanym numerze.
+
+    Przy `AGENT_HINTS=on` powtórzone wywołanie dla tej samej sceny zwraca tylko przypomnienie
+    (`REPEAT_MESSAGE`), żeby agent nie zużywał kroków na ten sam tekst.
+    """
+    fetched: set[str] = set()
 
     @tool(
         "get_scene",
         description="Zwraca pełny tekst sceny o podanym numerze (np. 12, 75A, 117).",
     )
     def run(numer: Annotated[str, "Numer sceny, np. 75A."]) -> str:
+        key = str(numer).strip().upper()
+        if settings.agent_hints == "on" and key in fetched:
+            return REPEAT_MESSAGE.format(numer=numer)
+        fetched.add(key)
         out = get_scene(settings, numer)
         if seen is not None:
             seen.extend(out.scenes)
@@ -124,7 +149,7 @@ def find_scenes_tool(settings: Settings, seen: list[str] | None = None) -> BaseT
         wn_pl: Annotated[str, "Wnętrze/plener z nagłówka: WN, PL, WN/PL albo PL/WN."] = "",
         pora: Annotated[str, "Pora dnia z nagłówka: DZIEŃ, NOC…"] = "",
     ) -> str:
-        out = find_scenes(settings, fraza, postac, wn_pl, pora)
+        out = find_scenes(settings, fraza, postac, wn_pl, pora, hints=settings.agent_hints == "on")
         if seen is not None:
             seen.extend(out.scenes)
         return out.text
@@ -194,7 +219,7 @@ def run_agent_full(
     agent = create_agent(
         chat_model(settings),
         tools=agent_tools(settings, seen),
-        system_prompt=SYSTEM_PROMPT,
+        system_prompt=system_prompt(settings),
         middleware=[ModelCallLimitMiddleware(run_limit=max_steps, exit_behavior="error")],
     )
 

@@ -369,5 +369,9 @@ po czym). Pytania o liczbę i listy po treści może wtedy rozwiązać zapytanie
 `SCENE_COUNT=meta` dla nagłówków), a pytania o ciągłość dostają wszystkie powiązane sceny
 w kolejności fabuły. Schemat: [schematy.md](schematy.md#plan-graphrag--scenariusz-jako-graf-niezaczęte),
 etapy: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana). Pozostałe
-propozycje poprawek generacji (kontekst w kolejności scen, druga próba po odmowie; osobne
-pytanie do każdej sceny jest już zmierzone jako G14): [TODO](TODO.md#propozycje-poprawek-generacji-niezaczęte).
+propozycje poprawek są już zaimplementowane jako flagi, ale jeszcze niezmierzone (2026-12-28):
+kontekst w kolejności scen (`CONTEXT_ORDER=scene`), druga próba po odmowie (`REFUSAL_RETRY=top`),
+rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`) i podpowiedzi agenta (`AGENT_HINTS=on`);
+zmierzone jest tylko osobne pytanie do każdej sceny (G14). Opis:
+[przeplyw_danych.md](przeplyw_danych.md#poprawki-zwykłej-ścieżki-generacji-context_order-refusal_retry-split_questions),
+plan pomiarów: [TODO](TODO.md#propozycje-poprawek-generacji-zaimplementowane-2026-12-28-do-zmierzenia).

@@ -311,6 +311,11 @@ def evaluate(
             # PROMPT=notes: co model uznał za pasujące; getattr – atrapy wyniku w testach
             if notes := getattr(result, "notes", None):
                 row["notes"] = notes
+            # SPLIT_QUESTIONS / REFUSAL_RETRY: podpytania i czy przyjęto drugą próbę
+            if sub_questions := getattr(result, "sub_questions", None):
+                row["sub_questions"] = sub_questions
+            if getattr(result, "retried", False):
+                row["retried"] = True
             row |= answer_scores(item, row)
             row |= auto_scores(item, result.answer.answer)
         row["ctx_chars"] = sum(len(h.text) for h in hits[: settings.top_k])
@@ -620,6 +625,14 @@ def git_commit() -> str | None:
     return f"{commit}-dirty" if dirty else commit
 
 
+def _option(settings: Settings, name: str, default: str, used: bool) -> str | None:
+    """Wartość ustawienia do bloku `experiment`; None, gdy w tym przebiegu nie ma znaczenia.
+
+    getattr – starsze atrapy ustawień w testach nie mają nowych pól.
+    """
+    return getattr(settings, name, default) if used else None
+
+
 def describe_experiment(
     settings: Settings,
     index: dict[str, Any],
@@ -664,7 +677,21 @@ def describe_experiment(
             if generate and not agent and settings.list_mode != "off"
             else None
         ),
+        "context_order": _option(settings, "context_order", "rank", generate and not agent),
+        "refusal_retry": _option(settings, "refusal_retry", "off", generate and not agent),
+        "refusal_retry_min_score": (
+            settings.refusal_retry_min_score
+            if generate and not agent and getattr(settings, "refusal_retry", "off") != "off"
+            else None
+        ),
+        "refusal_retry_hits": (
+            settings.refusal_retry_hits
+            if generate and not agent and getattr(settings, "refusal_retry", "off") != "off"
+            else None
+        ),
+        "split_questions": _option(settings, "split_questions", "off", generate and not agent),
         "agent": "search_docs+get_scene+find_scenes" if agent else None,
+        "agent_hints": _option(settings, "agent_hints", "off", agent),
         "git_commit": git_commit(),
     }
 
@@ -711,6 +738,16 @@ def experiment_label(experiment: dict[str, Any], golden: str) -> str:
         parts.append(f"licz-{experiment['scene_count']}")
     if (experiment.get("list_mode") or "off") != "off":
         parts.append(f"lista-{experiment['list_mode']}")
+    if (experiment.get("context_order") or "rank") != "rank":
+        parts.append(f"ctx-{experiment['context_order']}")
+    if (experiment.get("refusal_retry") or "off") != "off":
+        parts.append(f"retry-{experiment['refusal_retry']}")
+    if (experiment.get("split_questions") or "off") != "off":
+        parts.append(f"split-{experiment['split_questions']}")
+    if (experiment.get("agent_hints") or "off") != "off":
+        parts.append("hints")
+    if experiment.get("ids"):  # pomiar częściowy (`rag eval --ids`) – nie myli się z pełnym
+        parts.append("wybrane")
     return "_".join(slug(p) for p in parts)
 
 
@@ -742,6 +779,13 @@ def experiment_markdown(experiment: dict[str, Any]) -> str:
         "scene_count": "liczenie scen (SCENE_COUNT)",
         "list_mode": "listy scen (LIST_MODE)",
         "list_candidates": "kandydaci dla LIST_MODE",
+        "context_order": "kolejność kontekstu (CONTEXT_ORDER)",
+        "refusal_retry": "druga próba po odmowie (REFUSAL_RETRY)",
+        "refusal_retry_min_score": "próg score dla REFUSAL_RETRY",
+        "refusal_retry_hits": "sceny w drugiej próbie",
+        "split_questions": "rozbijanie pytań (SPLIT_QUESTIONS)",
+        "agent_hints": "podpowiedzi agenta (AGENT_HINTS)",
+        "ids": "tylko pytania (--ids)",
         "judge_model": "model sędziego (Ragas)",
         "structured_modes": "użyte tryby structured output",
         "git_commit": "commit",

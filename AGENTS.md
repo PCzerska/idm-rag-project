@@ -34,9 +34,11 @@ cli.py ──► ingest.py ──► prepared.py (.jsonl → Document) ──►
    │        │              └─► filters.py (rag ask --filter, parametr `postac` agenta)
    │        ├─► scene_count.py (SCENE_COUNT: „ile scen…” liczy kod po metadanych) ──► store.py
    │        ├─► scene_list.py (LIST_MODE: „w których scenach…” – model ocenia każdą scenę osobno)
+   │        ├─► decompose.py (SPLIT_QUESTIONS: podpytania pytania dwuczęściowego, osobny retrieval)
    │        └────────► structured.py ──► llm.py (ChatOpenAI / OpenAIEmbeddings, base_url z .env)
    ├─► agent.py ────► create_agent (LangChain), narzędzia: search_docs (retrieve.py),
-   │                  get_scene i find_scenes (scene_tools.py), llm.py; `rag eval --agent` (etap E3 kursu)
+   │                  get_scene i find_scenes (scene_tools.py), llm.py; `rag eval --agent` (etap E3 kursu);
+   │                  AGENT_HINTS: podpowiedzi przy pustym / za szerokim wyniku i powtórzonym get_scene
    ├─► eval.py ─────► retrieve.py, generate.py, store.describe_collection (opis eksperymentu)
    ├─► judge.py ────► metryki Ragas (rejudge, eval --judge) na structured.py + kalibracja z grade.py
    ├─► grade.py ────► arkusz ręcznej oceny (CSV) → dokładność, przyczyny błędów
@@ -80,6 +82,12 @@ Kluczowe kontrakty:
   jest zbiór scen, model ocenia osobno każdą z `LIST_CANDIDATES` scen (TAK/NIE + cytat), listę
   i liczbę składa kod (`RagResult.mode` = `per_scene`). Brak pasujących scen = zwykły RAG.
   Pierwsza linia odpowiedzi ma tylko liczbę i numery scen – czytają ją `count_ok` i `list_f1`.
+- **Opcje zwykłej ścieżki** (`generate.py`, każda domyślnie wyłączona): `CONTEXT_ORDER=scene`
+  (kontekst w kolejności scen; [n] odnoszą się do kontekstu po zmianie kolejności),
+  `REFUSAL_RETRY=top` (po odmowie druga próba z `REFUSAL_RETRY_HITS` najlepszymi scenami, gdy
+  score cross-encodera ≥ `REFUSAL_RETRY_MIN_SCORE`; przyjmowana tylko, gdy nie jest odmową)
+  i `SPLIT_QUESTIONS=llm` (`decompose.py`: retrieval osobno dla każdego podpytania, odpowiedź na
+  oryginalne pytanie). Opis i koszty: `docs/przeplyw_danych.md`.
 - **Cytowania**: model zwraca numery fragmentów kontekstu (`Answer.citations`), mapowanie na źródła
   robi kod (`RagResult.cited_hits`). Nie każ modelowi przepisywać nazw plików.
 - **Odmowę** rozpoznaje kod (`generate.is_refusal`: formuła odmowy w 1. zdaniu albo brak cytatów),
@@ -102,6 +110,7 @@ make check                             # smoke test (wymaga Ollamy i Qdranta)
 make ingest [DATA=...] [ARGS=...]      # uv run rag ingest
 make ask Q="..." | make agent Q="..."  # uv run rag ask / agent
 make eval [ARGS=--generate]            # uv run rag eval --golden $(GOLDEN), domyślnie eval/pytania.jsonl
+make eval ARGS="--generate --split dev --ids q031,q057"   # pomiar częściowy (tylko wybrane pytania)
 uv run python scripts/summ.py [pliki]  # porównanie pomiarów (domyślnie eval/results/*_dev_*.json)
 uv run rag grade <arkusz.csv>          # podsumowanie ręcznej oceny
 uv run rag rescore <wynik.json>        # przelicz heurystyki bez pytania modelu

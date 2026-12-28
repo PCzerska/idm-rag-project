@@ -82,10 +82,15 @@ class SceneVerdict(BaseModel):
         return "" if value is None else value
 
 
+def has_second_part(question: str) -> bool:
+    """Czy pytanie ma drugą część („…i co się z nim dzieje”, „…i kto je nosi”) albo dwa znaki „?”."""
+    return bool(_SECOND_PART.search(question.translate(_FOLD))) or question.count("?") > 1
+
+
 def is_scene_list_question(question: str) -> bool:
     """Czy całą odpowiedzią jest lista albo liczba scen („W których scenach…”, „Ile scen…”)."""
     folded = question.translate(_FOLD)
-    return bool(_SCENE_QUESTION.search(folded)) and not _SECOND_PART.search(folded)
+    return bool(_SCENE_QUESTION.search(folded)) and not has_second_part(question)
 
 
 def scene_number(hit: Hit) -> str:

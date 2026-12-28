@@ -25,6 +25,17 @@ from rag.store import get_client
 MAX_SEARCH_K = 8  # więcej pełnych scen nie zmieści się w oknie 16k razem z historią rozmowy
 LISTING_LIMIT = 30  # przy dłuższej liście find_scenes podaje same numery scen (bez fragmentów)
 
+# Podpowiedzi przy `AGENT_HINTS=on` (pomiar agenta: 35 z 52 błędów to puste albo za szerokie
+# wyniki `find_scenes`, po których agent od razu odpowiadał).
+HINT_EMPTY = (
+    "Podpowiedź: tej frazy nie ma w tekście scen. Spróbuj krótszego rdzenia (np. „kominiar”), "
+    "innego słowa o tym samym znaczeniu albo narzędzia search_docs, zanim odpowiesz."
+)
+HINT_TOO_MANY = (
+    "Podpowiedź: fraza jest bardzo ogólna (ponad {limit} scen). Zawęź ją – dłuższe albo bardziej "
+    "konkretne słowo, warunek postac=… – albo użyj search_docs."
+)
+
 
 # --------------------------------------------------------------------------- dane scen
 
@@ -200,6 +211,7 @@ def find_scenes(
     postac: str | None = None,
     wn_pl: str | None = None,
     pora: str | None = None,
+    hints: bool = False,
 ) -> ToolOutput:
     """WSZYSTKIE sceny spełniające warunki: metadane filtrem Qdranta, fraza w tekście w Pythonie.
 
@@ -208,6 +220,7 @@ def find_scenes(
     Przy trafieniach dokładnych i frazie z >= 2 rdzeniami osobna sekcja „dodatkowo” (którykolwiek
     rdzeń, bez dokładnej frazy). Wynik:
     liczba scen, a przy każdej nagłówek i (z frazą) fragment tekstu – albo same numery.
+    `hints=True` (`AGENT_HINTS=on`) – podpowiedź dla agenta przy pustym albo bardzo długim wyniku.
     """
     raw = {"postacie": postac, "wn_pl": wn_pl, "pora": pora}
     conditions = {k: v.strip() for k, v in raw.items() if v and v.strip()}
@@ -234,7 +247,8 @@ def find_scenes(
     scenes = list(by_scene)
     described = ", ".join(f"{k}={v}" for k, v in [("fraza", fraza), *filters.items()] if v)
     if not scenes:
-        return ToolOutput(f"Żadna scena nie spełnia warunków ({described}).")
+        text = f"Żadna scena nie spełnia warunków ({described})."
+        return ToolOutput(f"{text}\n{HINT_EMPTY}" if hints and phrase else text)
     if extras:  # dwie grupy – liczba dotyczy tylko trafień dokładnych
         lines = [f"Warunki: {described}. Liczba scen z dokładną frazą: {len(scenes)}."]
     else:
@@ -246,6 +260,8 @@ def find_scenes(
         )
     if len(scenes) > LISTING_LIMIT:
         lines.append("Sceny: " + ", ".join(scenes))
+        if hints and phrase:
+            lines.append(HINT_TOO_MANY.format(limit=LISTING_LIMIT))
     else:
         for scene, c in by_scene.items():
             line = f"- scena {scene}: {c.heading}"

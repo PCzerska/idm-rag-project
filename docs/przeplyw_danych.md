@@ -291,6 +291,45 @@ Pomiar na dev (2026-12-28, `eval/baseline/E6_lista.*`): `count_ok` 0.80 → 0.85
 0.709 → 0.725, odmowy bez zmian; najwięcej zyskuje liczenie po treści (q067 kominiarka: 4 → 10
 scen, poprawnie). Omówienie: [zloty_zbior.md](zloty_zbior.md#osobne-pytanie-do-każdej-sceny-list_modeper_scene).
 
+### Poprawki zwykłej ścieżki generacji (`CONTEXT_ORDER`, `REFUSAL_RETRY`, `SPLIT_QUESTIONS`)
+
+Trzy niezależne flagi (domyślnie wyłączone) na błędy generacji mimo dobrego kontekstu
+(`blad_ekstrakcji`, `zla_odmowa` w ocenie ręcznej). Działają na pytaniach, których nie obsłużył
+wcześniej `SCENE_COUNT` ani `LIST_MODE`. Kolejność w `generate.answer_question`:
+
+```
+pytanie ─► [SPLIT_QUESTIONS=llm i pytanie dwuczęściowe] ─► LLM: 2–3 podpytania
+   │               └─► retrieval: całe pytanie + każde podpytanie ─► łączenie na zmianę (≤ 8)
+   └─► (inaczej) zwykły retrieval top-k
+        ─► [CONTEXT_ORDER=scene] sortowanie fragmentów w kolejności scen
+        ─► LLM: odpowiedź na ORYGINALNE pytanie
+        ─► [REFUSAL_RETRY=top, odmowa, najlepszy score ≥ próg] ─► LLM jeszcze raz z 1–2 scenami
+```
+
+- **`CONTEXT_ORDER=rank|scene`** – fragmenty w kolejności scenariusza zamiast rankingu
+  (`generate.order_context`). Model widzi przebieg fabuły: „za pierwszym razem…”, co dalej dzieje
+  się z przedmiotem (`ciaglosc_przedmiotu`). Numery [n] i cytowania odnoszą się do kontekstu po
+  zmianie kolejności. Koszt: 0.
+- **`REFUSAL_RETRY=off|top`** – gdy `is_refusal` rozpozna odmowę, a najlepsza scena ma wynik
+  cross-encodera ≥ `REFUSAL_RETRY_MIN_SCORE` (domyślnie 1.0), pytamy jeszcze raz tylko
+  z `REFUSAL_RETRY_HITS` (2) najlepszymi scenami (`generate.retry_hits`). Krótszy kontekst to mniej
+  fałszywych odmów (obserwacja z pomiaru agenta na teście). Drugą odpowiedź przyjmujemy tylko,
+  gdy nie jest odmową; `structured_mode` dostaje wtedy dopisek `+retry`, wiersz wyniku – `retried`.
+  Próg ma sens tylko z `RERANK=cross` (cosinus i RRF są dużo mniejsze, więc druga próba się nie
+  uruchomi). Ryzyko: poprawne odmowy. W E6 na dev próg 1.0 obejmuje 6 fałszywych odmów (q033,
+  q117–q120 – fałszywa przesłanka, q039 ma score −0.90, więc nie) i 2 poprawne odmowy (q114 1.01,
+  q115 1.76) – pilnować `correct_refusal`. Koszt: +1 wywołanie LLM, tylko przy odmowach.
+- **`SPLIT_QUESTIONS=off|llm`** – pytanie z drugą częścią („…i co się z nią dzieje”, „…i kto je
+  nosi”, dwa znaki „?”; `scene_list.has_second_part`) LLM rozbija na 2–3 samodzielne podpytania
+  (`decompose.py`, `SubQuestions`). Model 4b mimo instrukcji zostawia zaimki („Co się z nią
+  dzieje?”), więc takie podpytanie szukamy razem z poprzednim (`decompose.search_queries`).
+  Retrieval idzie osobno dla całego pytania i każdego podpytania,
+  a wyniki łączymy na zmianę (1. z każdej listy, potem 2. …, bez powtórzeń) do 8 fragmentów
+  (`SPLIT_MAX_HITS`). Odpowiedź – na oryginalne pytanie, ze wspólnym kontekstem. Gdy rozbicie się
+  nie uda, zostaje zwykły retrieval. W dev takich pytań jest 22 (10 `kilka_zrodel`,
+  8 `ciaglosc_przedmiotu`). Podpytania trafiają do wiersza wyniku (`sub_questions`). Koszt: +1
+  wywołanie LLM i 2–3 dodatkowe retrievale (z rerankingiem po kilka sekund każdy).
+
 ### Filtr metadanych (`--filter`)
 
 Niezależnie od ustawień w `.env` można zawęzić wyszukiwanie do chunków o podanych metadanych
@@ -412,6 +451,15 @@ agent zwykle kończy po jednym wywołaniu, `find_scenes` z frazą spoza tekstu z
 a przy długim wyniku narzędzia model odmawia mimo trafnych scen
 ([wyniki](zloty_zbior.md#agent-z-narzędziami-rag-eval---agent--wynik-negatywny-przy-4b)).
 
+**`AGENT_HINTS=on`** (domyślnie `off`) – poprawki na te błędy:
+- `find_scenes` bez trafień dla frazy dopisuje podpowiedź (`scene_tools.HINT_EMPTY`: krótszy rdzeń,
+  inne słowo, `search_docs`), a przy ponad 30 scenach – „zawęź frazę” (`HINT_TOO_MANY`);
+- powtórzone `get_scene` dla tej samej sceny zwraca tylko przypomnienie, że tekst jest już
+  w rozmowie (3 pytania kończyły się na limicie kroków przez powtarzanie);
+- prompt agenta dostaje zasady `HINT_RULES`: po pustym wyniku spróbuj innego słowa albo
+  narzędzia, odmawiaj dopiero po drugiej nieudanej próbie.
+Pole `agent_hints` w bloku `experiment`, w nazwie pliku `…_hints`.
+
 ## Testy
 
 Bez PDF-a, sieci i Qdranta (`make test`):
@@ -447,6 +495,10 @@ Wyszukiwanie (Qdrant `:memory:`, atrapy embeddingów, LLM i cross-encodera):
   `find_scenes` (fraza dokładnie i po rdzeniach, sekcja „dodatkowo”, warunki metadanych).
 - [tests/test_scene_list.py](../tests/test_scene_list.py) – `LIST_MODE`: wykrywanie pytań, składanie
   odpowiedzi czytelnej dla `count_ok` / `list_f1`, powrót do zwykłej ścieżki.
+- [tests/test_generation_options.py](../tests/test_generation_options.py) – `CONTEXT_ORDER`
+  (kolejność i cytowania), `REFUSAL_RETRY` (próg, przyjęcie / odrzucenie drugiej próby),
+  `SPLIT_QUESTIONS` (wykrywanie, łączenie wyników, oryginalne pytanie w prompcie, powrót do
+  zwykłej ścieżki), `AGENT_HINTS`, opis eksperymentu i `--ids`.
 - [tests/test_llm.py](../tests/test_llm.py) – konfiguracja modeli LangChain, instrukcja zapytania.
 
 ## Ograniczenia

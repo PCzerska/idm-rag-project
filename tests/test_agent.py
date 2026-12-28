@@ -73,7 +73,9 @@ def scene_settings(settings, monkeypatch):
     monkeypatch.setattr(
         agent_module,
         "find_scenes",
-        lambda s, fraza, postac, wn_pl, pora: ToolOutput(f"Liczba scen: 2 ({fraza})", ["47", "67"]),
+        lambda s, fraza, postac, wn_pl, pora, hints=False: ToolOutput(
+            f"Liczba scen: 2 ({fraza})", ["47", "67"]
+        ),
     )
     return settings
 

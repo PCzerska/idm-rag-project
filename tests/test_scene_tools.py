@@ -178,3 +178,17 @@ def test_scenes_in_text_reads_chunk_headings():
     text = "Źródło: x\nScena 42 | WN. KOŚCIÓŁ. DZIEŃ | s. 1\nTekst\n\nScena 117* | PL. X | s. 2"
     assert scene_tools.scenes_in_text(text) == ["42", "117*"]
     assert scene_tools.scenes_in_text("W Scena 5 | nie na początku linii") == []
+
+
+# ------------------------------------------- find_scenes: podpowiedzi agenta (AGENT_HINTS=on)
+
+
+def test_find_scenes_hints_only_when_enabled(settings, monkeypatch):
+    assert scene_tools.HINT_EMPTY not in scene_tools.find_scenes(settings, fraza="smok").text
+    empty = scene_tools.find_scenes(settings, fraza="smok", hints=True).text
+    assert empty.startswith("Żadna scena") and scene_tools.HINT_EMPTY in empty
+    monkeypatch.setattr(scene_tools, "LISTING_LIMIT", 1)
+    wide = scene_tools.find_scenes(settings, fraza="kominiar", hints=True).text
+    assert "Zawęź" in wide
+    # bez frazy (same metadane) podpowiedź nie ma sensu
+    assert "Zawęź" not in scene_tools.find_scenes(settings, pora="DZIEŃ", hints=True).text

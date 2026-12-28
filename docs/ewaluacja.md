@@ -158,6 +158,7 @@ QUERY_REWRITE=rewrite make eval ARGS="--split dev"  # query rewriting: +1 wywoł
 make eval ARGS=--generate                 # + odpowiedzi modelu (~10 s/pytanie przy 4b)
 LLM_MODEL=qwen3.5:9b make eval ARGS=--generate     # inny model bez zmiany .env
 make eval ARGS="--generate --sample 12"   # szybka próba (nie pełny pomiar)
+make eval ARGS="--generate --split dev --ids q031,q057,q067"  # tylko wybrane pytania
 make eval ARGS="--generate --judge"       # + ocena treści sędzią LLM (Ragas, niżej)
 ```
 
@@ -188,6 +189,11 @@ Blok `experiment`:
 | `prompt` | wariant promptu generacji (`PROMPT=base\|detail\|premise\|partial\|strict\|notes`, puste bez `--generate`); w nazwie pliku np. `…_prompt-premise`, gdy nie `base` |
 | `scene_count` | liczenie scen w kodzie (`SCENE_COUNT=off\|meta`, puste bez `--generate`); w nazwie pliku `…_licz-meta`; odpowiedzi policzone przez kod mają `structured_mode` = `count` |
 | `list_mode`, `list_candidates` | listy scen ocenianych po jednej (`LIST_MODE=off\|per_scene`, `LIST_CANDIDATES`; puste bez `--generate`); w nazwie pliku `…_lista-per_scene`; takie odpowiedzi mają `structured_mode` = `per_scene` |
+| `context_order` | kolejność fragmentów w kontekście (`CONTEXT_ORDER=rank\|scene`; puste bez `--generate` i w trybie agenta); w nazwie pliku `…_ctx-scene` |
+| `refusal_retry`, `refusal_retry_min_score`, `refusal_retry_hits` | druga próba po odmowie (`REFUSAL_RETRY=off\|top`, próg i liczba scen tylko przy `top`); w nazwie pliku `…_retry-top`; przyjęte drugie próby mają `structured_mode` z `+retry` i pole `retried` w wierszu |
+| `split_questions` | rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=off\|llm`); w nazwie pliku `…_split-llm`; podpytania w polu `sub_questions` wiersza |
+| `agent_hints` | podpowiedzi w narzędziach agenta (`AGENT_HINTS=off\|on`, tylko z `--agent`); w nazwie pliku `…_hints` |
+| `ids` | pomiar częściowy (`--ids`): lista pytań; w nazwie pliku `…_wybrane` – nie porównuj średnich z pełnym pomiarem |
 | `golden`, `split` | złoty zbiór i jego część |
 | `git_commit` | commit kodu (`-dirty` = niezacommitowane zmiany – takiego pomiaru nie traktuj jako referencyjnego) |
 
@@ -391,6 +397,9 @@ Co trzecie pytanie dev z E5 (40 odpowiedzi, z czego 35 z oceną `poprawna` / `bl
 - Przy liczeniu scen ważniejsze jest `count_ok`.
 - Próba jest mała, a oba modele są z jednej rodziny. Sędzia to metryka pomocnicza, główną miarą
   zostaje ocena ręczna. Koszt 9b: ok. 1–2 min na pytanie.
+- **Decyzja 2026-12-28: w projekcie zostajemy tylko przy `qwen3.5:4b-mlx`**, także jako sędzi.
+  Wyniki sędziego 4b traktujemy wyłącznie pomocniczo (zgodność 0.51, poniżej odniesienia 0.66);
+  o poprawności odpowiedzi rozstrzyga ocena ręczna.
 - Przebieg był dzielony: po poprawkach obsługi złego JSON-a i limitu długości dogrywane były tylko
   brakujące pytania (4b: 13, 9b: 4).
 

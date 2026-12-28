@@ -210,9 +210,13 @@ flowchart TB
 | HyDE | `QUERY_REWRITE=hyde` | wyłączone | z rerankingiem bez efektu, +1 wywołanie LLM |
 | liczenie scen w kodzie | `SCENE_COUNT=meta` | w E6 | count_ok 0.10 → 0.80 na dev ([opis](zloty_zbior.md#liczenie-scen-w-kodzie-scene_countmeta)) |
 | osobne pytanie do każdej sceny | `LIST_MODE=per_scene` | opcjonalne (E6_lista) | count_ok 0.80 → 0.85, list_f1 0.709 → 0.725 na dev ([opis](zloty_zbior.md#osobne-pytanie-do-każdej-sceny-list_modeper_scene)) |
+| kontekst w kolejności scen | `CONTEXT_ORDER=scene` | zaimplementowane | niezmierzone |
+| druga próba po odmowie | `REFUSAL_RETRY=top` | zaimplementowane | niezmierzone (próg 1.0 na score cross-encodera) |
+| rozbijanie pytań dwuczęściowych | `SPLIT_QUESTIONS=llm` | zaimplementowane | niezmierzone (22 pytania dev) |
 | filtr metadanych | `rag ask --filter pole=wartość` | na żądanie | warunek przed rankingiem (AND), nie mierzony w `eval` |
 | filtr postaci w agencie | `search_docs(postac=…)` | w agencie | mierzony razem z agentem (wiersz niżej) |
 | agent z narzędziami | `rag agent`, `rag eval --agent` | odrzucony przy 4b | refusal_ok 0.925 → 0.742, `count_ok` 0.80 → 0.40 na dev, na teście remis w ocenie ręcznej ([opis](#agent-z-narzędziami-etap-e3-kursu-zmierzony-odrzucony-przy-4b)) |
+| podpowiedzi agenta | `AGENT_HINTS=on` | zaimplementowane | niezmierzone |
 
 ## Agent z narzędziami (etap E3 kursu; zmierzony, odrzucony przy 4b)
 

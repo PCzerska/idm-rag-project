@@ -17,10 +17,12 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator
 
 from rag.config import Settings
+from rag.decompose import retrieve_parts
 from rag.llm import chat_model
 from rag.retrieve import Hit, retrieve
 from rag.scene_count import count_scenes
-from rag.scene_list import answer_by_scenes, is_scene_list_question
+from rag.scene_list import answer_by_scenes, is_scene_list_question, scene_number
+from rag.scene_tools import scene_sort_key
 from rag.structured import complete_structured
 
 SYSTEM_PROMPT = """Jesteś asystentem odpowiadającym na pytania WYŁĄCZNIE na podstawie podanego kontekstu.
@@ -231,6 +233,8 @@ class RagResult:
     retrieve_s: float
     generate_s: float
     notes: list[str] = field(default_factory=list)  # tylko `PROMPT=notes`
+    sub_questions: list[str] = field(default_factory=list)  # tylko `SPLIT_QUESTIONS=llm`
+    retried: bool = False  # `REFUSAL_RETRY=top`: odpowiedź z drugiej próby
 
     @property
     def cited_numbers(self) -> list[int]:
@@ -275,6 +279,43 @@ def build_messages(question: str, hits: list[Hit], variant: str = "base") -> lis
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
+def order_context(hits: list[Hit], settings: Settings) -> list[Hit]:
+    """Kolejność fragmentów w kontekście: ranking (`CONTEXT_ORDER=rank`) albo kolejność scen (`scene`).
+
+    W kolejności scen model widzi przebieg fabuły („za pierwszym razem…”, co dzieje się dalej
+    z przedmiotem). Numery [n] odnoszą się do kontekstu po zmianie kolejności, więc cytowania
+    mapujemy na tę samą listę (`RagResult.hits`).
+    """
+    if settings.context_order == "scene":
+        return sorted(hits, key=lambda h: scene_sort_key(scene_number(h)))
+    return hits
+
+
+def generate_answer(
+    question: str, hits: list[Hit], settings: Settings
+) -> tuple[Answer, str, list[str]]:
+    """Jedno wywołanie modelu: (odpowiedź, tryb structured output, notatki przy `PROMPT=notes`)."""
+    messages = build_messages(question, hits, settings.prompt)
+    if settings.prompt == "notes":
+        llm = chat_model(settings, max_tokens=NOTES_MAX_TOKENS)
+        noted, mode = complete_structured(llm, settings, messages, NotedAnswer)
+        return Answer(answer=noted.answer, citations=noted.citations), mode, noted.notes
+    answer, mode = complete_structured(chat_model(settings), settings, messages, Answer)
+    return answer, mode, []
+
+
+def retry_hits(hits: list[Hit], settings: Settings) -> list[Hit]:
+    """Sceny do drugiej próby po odmowie: `REFUSAL_RETRY_HITS` najlepszych według score.
+
+    Pusta lista = bez drugiej próby: najlepsza scena ma score poniżej `REFUSAL_RETRY_MIN_SCORE`
+    (cross-encoder nie jest pewny, że scena odpowiada na pytanie – odmowa może być poprawna).
+    """
+    best = sorted(hits, key=lambda h: -h.score)[: settings.refusal_retry_hits]
+    if not best or best[0].score < settings.refusal_retry_min_score:
+        return []
+    return best
+
+
 def answer_question(
     question: str,
     settings: Settings,
@@ -289,6 +330,10 @@ def answer_question(
     Przy `LIST_MODE=per_scene` na pytania o listę / liczbę scen model ocenia osobno każdą
     z `LIST_CANDIDATES` scen, a odpowiedź składa kod (`scene_list.py`, `mode` = "per_scene");
     gdy żadna scena nie pasuje, odpowiada zwykła ścieżka.
+    Zwykła ścieżka ma trzy opcje (każda osobną flagą, domyślnie wyłączone):
+    `SPLIT_QUESTIONS=llm` – osobny retrieval dla części pytania dwuczęściowego (`decompose.py`);
+    `CONTEXT_ORDER=scene` – fragmenty w kolejności scen; `REFUSAL_RETRY=top` – po odmowie druga
+    próba z 1–2 najlepszymi scenami (`mode` z dopiskiem "+retry", gdy ją przyjęliśmy).
     """
     t0 = time.perf_counter()
     if settings.scene_count == "meta":
@@ -311,16 +356,35 @@ def answer_question(
             return RagResult(
                 question, answer, candidates, "per_scene", round(t1 - t0, 2), round(t2 - t1, 2)
             )
-    hits = retrieve(question, settings, k=k, collection=collection, filters=filters)
-    t1 = time.perf_counter()
-    messages = build_messages(question, hits, settings.prompt)
-    notes: list[str] = []
-    if settings.prompt == "notes":
-        llm = chat_model(settings, max_tokens=NOTES_MAX_TOKENS)
-        noted, mode = complete_structured(llm, settings, messages, NotedAnswer)
-        notes = noted.notes
-        answer = Answer(answer=noted.answer, citations=noted.citations)
+    sub_questions: list[str] = []
+    split = None
+    if settings.split_questions == "llm":
+        split = retrieve_parts(question, settings, k=k, collection=collection, filters=filters)
+    if split is not None:
+        hits, sub_questions = split
     else:
-        answer, mode = complete_structured(chat_model(settings), settings, messages, Answer)
+        hits = retrieve(question, settings, k=k, collection=collection, filters=filters)
+    hits = order_context(hits, settings)
+    t1 = time.perf_counter()
+    answer, mode, notes = generate_answer(question, hits, settings)
+    retried = False
+    if settings.refusal_retry == "top" and is_refusal(answer.answer):
+        top = retry_hits(hits, settings)
+        if top:
+            second, second_mode, second_notes = generate_answer(question, top, settings)
+            # drugą próbę przyjmujemy tylko wtedy, gdy nie jest znowu odmową
+            if not is_refusal(second.answer):
+                answer, hits, notes, retried = second, top, second_notes, True
+                mode = f"{second_mode}+retry"
     t2 = time.perf_counter()
-    return RagResult(question, answer, hits, mode, round(t1 - t0, 2), round(t2 - t1, 2), notes)
+    return RagResult(
+        question,
+        answer,
+        hits,
+        mode,
+        round(t1 - t0, 2),
+        round(t2 - t1, 2),
+        notes,
+        sub_questions,
+        retried,
+    )
