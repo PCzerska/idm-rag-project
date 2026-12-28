@@ -26,31 +26,34 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   pytanie na CPU, zależnie od obciążenia laptopa).
 - Ocena treści odpowiedzi sędzią LLM (Ragas, `judge.py`, `rag rejudge`): zalecany
   `JUDGE_MODEL=qwen3.5:9b-mlx` (zgodność z oceną ręczną 0.80).
-- `ask` (odpowiedź z cytowaniami, `--filter`) i `agent` (narzędzie `search_docs` z parametrem
-  `postac`) działają na tej kolekcji.
+- `ask` (odpowiedź z cytowaniami, `--filter`) i `agent` działają na tej kolekcji. Agent
+  (`agent.py`, LangChain `create_agent`) ma narzędzia `search_docs` (z parametrem `postac`),
+  `get_scene` i `find_scenes` (`scene_tools.py`); pomiar `rag eval --agent` na dev (2026-12-28)
+  wypada gorzej niż E6 ([wyniki](#agent--wyniki-i-propozycje-poprawek)), więc E6 zostaje wersją
+  końcową.
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` + 40 `test` (zamrożony);
-  pomiary referencyjne E1, E2, E1mlx, E3, E4, E5, E6 (+ `E1_test`, `E5_test`, `E6_test` na
+  pomiary referencyjne E1, E2, E1mlx, E3, E4, E5, E6, agent (+ `E1_test`, `E5_test`, `E6_test` na
   zbiorze test, już wykorzystanym) w `eval/baseline/` – [omówienie](zloty_zbior.md).
 - Repozytorium: etapy na osobnych gałęziach piętrowych (każda zawiera poprzednią), wszystkie na
   GitHubie: `e3-hybrid-filtr-scen` → `e4-reranking` → `e5-prompt-premise` →
   `po-e5-rewrite-filtr-zestawienie` (query rewriting, filtr metadanych, zestawienie, schematy,
-  testy). E1 i E2 są na `main`. Pull requesty pominięte. Na `po-e5-rewrite-filtr-zestawienie`
-  czeka na commit: przejście na LangChain i Ragas, usunięcie nieużywanego kodu startera, sędzia
-  LLM, prompt `notes`, liczenie scen (E6).
+  testy, LangChain i Ragas, sędzia LLM, prompt `notes`, E6 – zacommitowane 2026-12-20).
+  Gałąź `agent-narzedzia` (agent z narzędziami, `rag eval --agent`) wychodzi z E6. E1 i E2 są na
+  `main`. Pull requesty pominięte. Gałąź `e2-filtr-scen` usunięta z GitHuba.
 - Ocena ręczna: arkusze E1_test, E5_test (po 40) i E5 (120) ocenione w całości: 0.50 / 0.50 /
   0.46 ([wyniki](zestawienie.md#ocena-ręczna-pełnych-arkuszy-2026-12-16)). Arkusze E1, E1mlx,
   E2–E4 i E6 (dev, test) bez oceny.
 
 ## Najbliższe kroki
 
-0. **E3 z kursu (agent, termin 21.12)**: pomiar agenta (`rag eval --agent`, gałąź
-   `agent-narzedzia`, narzędzia `get_scene` i `find_scenes`) na dev i raz na teście, porównanie
-   z E5/E6 (`scripts/porownaj.py`, `scripts/bledy_agenta.py`) – [opis](ewaluacja.md#tryb-agenta---agent-e3-z-kursu).
-
-1. Commit zmian z gałęzi `po-e5-rewrite-filtr-zestawienie` (wersja E6 i dokumentacja).
-2. Decyzje: usunąć gałąź `e2-filtr-scen` z GitHuba (duplikuje gałęzie etapów; nazwa myląca –
-   E2 w dokumentacji to `qwen3.5:9b`)? Wpisać `ipykernel` do zależności deweloperskich
-   (`uv add --dev ipykernel`; jest w `.venv`, ale nie w `pyproject.toml`)?
+0. **E3 z kursu (agent, termin 21.12)**: pomiar agenta (`rag eval --agent`, narzędzia
+   `get_scene` i `find_scenes`, [opis](ewaluacja.md#tryb-agenta---agent-e3-z-kursu)) na dev
+   **zrobiony 2026-12-28** – gorzej niż E6 (refusal_ok 0.925 → 0.742, count_ok 0.80 → 0.40,
+   list_f1 0.71 → 0.31; [wyniki](#agent--wyniki-i-propozycje-poprawek)). Wynik: `eval/baseline/agent.*`.
+   Otwarte: decyzja o pomiarze na teście.
+1. ~~Commit zmian E6~~ – zrobione 2026-12-20 (6 commitów na `po-e5-rewrite-filtr-zestawienie`).
+2. Decyzja: wpisać `ipykernel` do zależności deweloperskich (`uv add --dev ipykernel`; jest
+   w `.venv`, ale nie w `pyproject.toml`)? (Gałąź `e2-filtr-scen` już usunięta z GitHuba.)
 3. **Największa planowana zmiana: GraphRAG** – scenariusz jako graf (sceny, postacie, miejsca,
    przedmioty, zdarzenia), opis i etapy w sekcji [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana).
 4. Błędy generacji mimo dobrego kontekstu: `blad_ekstrakcji` i `zla_odmowa` to 14 z 20 błędów
@@ -62,10 +65,11 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 6. Opcjonalnie: few-shot dla fałszywej przesłanki – niski priorytet: ocena ręczna daje 0.80,
    a refusal_ok 0.20 wynika głównie z heurystyki.
 7. Opcjonalnie: sędzia `9b-mlx` na pełnych arkuszach i wznawianie `rejudge` ([opis](#ewaluacja)).
-8. Opcjonalnie: pozostałe eksperymenty retrievalu i pomiar agenta (sekcja
-   [Retrieval](#retrieval--eksperymenty-każdy-jako-osobna-kolekcja--flaga-porównanie-z-wynikiem-bazowym)).
+8. Opcjonalnie: pozostałe eksperymenty retrievalu (sekcja
+   [Retrieval](#retrieval--eksperymenty-każdy-jako-osobna-kolekcja--flaga-porównanie-z-wynikiem-bazowym))
+   i poprawki agenta (sekcja [Agent](#agent--wyniki-i-propozycje-poprawek)).
 
-Na razie (2026-12-20) żadna z tych zmian nie jest zaczęta – lista to plan dalszego rozwoju.
+Na razie (2026-12-28) żadna z poprawek nie jest zaczęta – lista to plan dalszego rozwoju.
 Zbiór `test` jest już wykorzystany: zmiany mierzymy na `dev`, a zysk potwierdzamy ręczną oceną
 zmienionych odpowiedzi (1 pytanie dev = ok. 0.8 p.p.).
 
@@ -123,6 +127,60 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
 - Czy ekstrakcja na `4b-mlx` wystarczy, czy do przygotowania danych (jednorazowo) użyć `9b-mlx`.
 - Dokumentacja: nowy schemat wersji w [schematy.md](schematy.md), opis w
   [przeplyw_danych.md](przeplyw_danych.md), pomiary w [zestawienie.md](zestawienie.md).
+
+## Agent – wyniki i propozycje poprawek
+
+**Pomiar na dev (2026-12-28)**: `RETRIEVAL=hybrid SCENE_FILTER=pin RERANK=cross make eval
+ARGS="--agent --split dev"`, `qwen3.5:4b-mlx`, wynik w `eval/baseline/agent.*`
+(pomiar referencyjny), 102 min na 120 pytań. Porównanie z E6 (`scripts/porownaj.py`):
+
+| metryka | E6 | agent |
+|---|---|---|
+| refusal_ok | 0.925 | 0.742 |
+| false_refusal (niżej = lepiej) | 0.086 | 0.276 |
+| correct_refusal | 1.000 | 0.867 (zmyślone odpowiedzi: q108, q114) |
+| citation_hit | 0.857 | 0.705 |
+| count_ok | 0.800 | 0.400 |
+| list_f1 | 0.709 | 0.309 |
+| czas na pytanie | 21.9 s | 26.4 s |
+
+Agent jest lepszy tylko przy fałszywej przesłance (refusal_ok 0.20 → 0.60, 5 pytań); najwięcej
+traci w `agregacja_liczenie` (13 pytań gorzej, 2 lepiej), `kilka_zrodel` (list_f1 0.71 → 0.17)
+i `ciaglosc_przedmiotu` (0.71 → 0.39). Średnio 1.24 wywołania narzędzi na pytanie,
+`agent_recall` 0.76. Hipotezy przyczyn 52 błędów (`scripts/bledy_agenta.py`, do potwierdzenia
+ręcznie): narzędzia nie dotarły do oczekiwanych scen – 35 (`find_scenes` z frazą, której nie ma
+w tekście, zwraca 0 scen: q063, q065, q071, q072, q074; albo za szeroko – ponad 100 scen: q061,
+q064), odmowa mimo trafnych scen – 11 (q058, q073: `find_scenes` zwróciło dokładnie oczekiwane
+sceny), limit kroków – 3 (powtarzane `get_scene`), odpowiedź na pytanie bez odpowiedzi – 2.
+Wniosek: przy modelu 4b agent nie zastępuje E6.
+
+**Zadania wokół pomiaru.**
+
+- [x] Zapis wyniku jako pomiaru referencyjnego (`eval/baseline/agent.*`) i wpis w
+      [zestawienie.md](zestawienie.md#2-generacja-pełny-pipeline) (G13, koszt czasowy,
+      podsumowanie: „odrzucone przy 4b”).
+- [ ] Decyzja: pomiar agenta na `test` (40 pytań; zbiór wykorzystany przez E6, wynik orientacyjny,
+      porównywalny z `E6_test`).
+- [ ] Opcjonalnie: ręczna ocena arkusza agenta (`_ocena.csv`) – potwierdzenie hipotez przyczyn.
+- [ ] Opcjonalnie: sędzia (`--judge` / `rag rejudge`) na wyniku agenta.
+
+**Propozycje poprawek (niezaczęte)**, w kolejności spodziewanego zysku; pomiar na dev względem
+tego wyniku i E6:
+
+- [ ] Puste i za szerokie wyniki `find_scenes` (35 z 52 błędów): przy 0 trafień albo ponad ~30
+      scenach narzędzie zwraca podpowiedź („spróbuj innego słowa / search_docs”, „zawęź frazę”)
+      zamiast samej listy.
+- [ ] Odmowy mimo trafnych scen (11 pytań): liczbę i listę scen z `find_scenes` składa kod (jak
+      `SCENE_COUNT`), zamiast kazać modelowi przepisywać długi wynik narzędzia.
+- [ ] Za mało kroków (1.24 na pytanie): zasada w prompcie „gdy narzędzie zwróciło 0 scen, spróbuj
+      ponownie innym narzędziem lub słowem”; ograniczenie powtarzania `get_scene` (3 pytania
+      skończyły się na limicie kroków).
+- [ ] Agent jako uzupełnienie E6, nie zamiennik: kod kieruje do agenta tylko pytania o liczenie
+      po treści i śledzenie przedmiotu, resztę obsługuje potok E6.
+- [ ] Agent na `qwen3.5:9b-mlx`: wolniej, ale pokaże, czy ograniczeniem jest model, czy narzędzia.
+- Związek z [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana): `find_scenes`
+  to prosty zalążek wyszukiwania po encjach; graf usuwa jego główną słabość – szukanie po
+  dokładnej frazie, której może nie być w tekście.
 
 ## Ocena ręczna
 
@@ -279,8 +337,9 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
       `strona`, …) zakładane też przy ingeście do istniejącej kolekcji
       ([opis](przeplyw_danych.md#filtr-metadanych---filter)).
 - [x] Filtr `postacie = X` w narzędziu agenta (parametr `postac` w `search_docs`).
-- [ ] Pomiar agenta z `postac` na pytaniach „we wszystkich scenach” (agregacja, ciągłość) –
-      `eval` mierzy dziś tylko `ask`; postacie niemówiące (np. Błażejek) nie są w `postacie`.
+- [x] Pomiar agenta na pytaniach „we wszystkich scenach” (agregacja, ciągłość) – `rag eval
+      --agent` na dev, 2026-12-28 ([wyniki](#agent--wyniki-i-propozycje-poprawek)). Postacie
+      niemówiące (np. Błażejek) nadal nie są w `postacie`.
 - [ ] Sekwencje wielu scen (np. 117 / 117* / 117**): większe k albo dołączanie sąsiednich scen.
 - [x] Query rewriting (`QUERY_REWRITE=rewrite|hyde`, `query_rewrite.py`) – wynik negatywny na E3:
       R@5 0.703 → 0.680 / 0.693, MRR 0.822 → 0.779 / 0.749

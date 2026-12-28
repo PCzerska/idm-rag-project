@@ -1,0 +1,421 @@
+﻿id;kategoria;trudnosc;typ;pytanie;oczekiwane;odpowiedz_systemu;cytowane_sceny;oczekiwane_sceny;znalezione_sceny;ocena_auto;przyczyna_auto;ocena;przyczyna_bledu;uwagi
+q001;fakt_jedna_scena;latwe;fakt;Gdzie dzieje się scena 1 i czy to wnętrze, czy plener?;"Sala Domu Kultury Katolickiej (widownia i scena); wnętrze (WN), dzień.";"Scena 1 dzieje się w **wnetrzu** (WN).
+
+Miejsce: Sala domu kultury katolickiej.
+Typ: Wnętrze (scena opisuje wydarzenie na scenie w sali, a nie na zewnątrz/plenerze) (scena 1).";1;1;1;;;;;
+q002;fakt_jedna_scena;latwe;fakt;Z jakiego miasta jest drużyna, której jury przyznaje zwycięstwo za prezencję?;Z Lublina (eleganckie dzieci w garniturach). Drużyna Filipa jest z Hrubieszowa.;"Drużyna, której jury przyznaje zwycięstwo za prezencję, jest z **Lublina**.
+
+Oto szczegóły:
+*   W scenie 1 (scena 1) Prowadzący informuje, że drużyna z Lublina otrzymała dodatkowe punkty za prezencję i tym samym wygrała konkurs.
+*   Filip protestuje, twierdząc, że to niesprawiedliwe, ponieważ jego drużyna (z Hrubieszowa) była szybsza w konkurencji czytania.";1;1;1, 2, 21, 29;;;;;
+q003;fakt_jedna_scena;latwe;fakt;Jaką datę w kalendarzu liturgicznym podaje Prowadzący przed startem toru przeszkód?;27 listopada.;Prowadzący podaje datę **27 listopada** (w kalendarzu liturgicznym to dzień św. Andrzeja Apostoła) przed startem toru przeszkód (scena 1).;1;1;1, 18, 121, 10;;;;;
+q004;fakt_jedna_scena;latwe;fakt;Kto w scenie 4 chce zapalić papierosa i kto mu go wyciąga z ust?;"Kurczak chce zapalić (papierosy ukradł ojcu); wyciąga mu go Gucci, mówiąc, że palenie to grzech.";W scenie 4 chce zapalić papierosa **Kurczak**, a mu go wyciąga z ust **Gucci** (scena 4).;4;4;4;;;;;
+q005;fakt_jedna_scena;latwe;fakt;Co robi Filip z telewizorem w mieszkaniu, gdy pilot nie działa?;Wyciąga wtyczkę telewizora z gniazdka (scena 6).;Gdy pilot nie działa, Filip podchodzi do telewizora i wyciąga wtyczkę z gniazdka (scena 6).;6;6;6, 108, 98, 87;;;;;
+q006;fakt_jedna_scena;latwe;fakt;Jak Kurczak tłumaczy rodzicom siniaka pod okiem?;"Mówi, że dostał piłką (Mały Kurczak potwierdza; później: „piłką liturgiczną”). Scena 10.";Kurczak tłumaczy rodzicom siniaka pod okiem tym, że **piłką liturgiczną** go trafił (scena 10). Tego wytłumaczenia nie przekonało to jednak rodziców, którzy zapytali: „Ale gdyby coś złego się działo, to powiecie?” (scena 10).;10;10;10, 4, 47, 9;;;;;
+q007;fakt_jedna_scena;latwe;fakt;Co mama Gucciego ogląda na iPadzie, gdy Gucci wchodzi do domu?;Oferty domów w Hiszpanii (scena 8).;Mama Gucciego ogląda na iPadzie oferty domów w Hiszpanii, gdy Gucci wchodzi do domu (scena 8).;8;8;8, 23, 53, 41;;;;;
+q008;fakt_jedna_scena;latwe;fakt;Jaką ocenę dostaje Filip od nauczycielki historii i którą z kolei?;Jedynkę, trzecią (scena 12).;"Oto oceny Filipa od nauczycielki historii:
+
+1.  **Trzecia jedynka** – Nauczycielka Historii informuje, że to jest Filipowa trzecia jedynka i pyta o konsekwencje (scena 12).
+2.  **Jedynka** – W tej samej scenie (scena 12) nauczycielka mówi: „Dobra siadaj. To jest twoja trzecia jedynka”, co sugeruje, że ostatnia ocena była jedynką.
+
+W dokumentach nie ma informacji o kolejnych ocenach po tych dwóch jedynkach.";12;12;12, 58, 40A, 82;;;;;
+q009;fakt_jedna_scena;latwe;fakt;Jak ma na imię chórzystka, którą ministranci mijają w kościele i za którą odwracają głowy?;Dominika (scena 15).;"Chórzystką, którą ministranci mijają w kościele i za którą odwracają głowy, jest **Dominika**.
+
+O tym wydarzeniu opowiada scena 15.";15;15;15;;;;;
+q010;fakt_jedna_scena;latwe;fakt;Co Mały Kurczak myje sprejem podczas sprzątania kościoła?;Jezusa na krzyżu stojącym przy ołtarzu (scena 16).;Mały Kurczak myje **Jezusa na krzyżu** (który stoi przy ołtarzu) sprejem z płynem do zmywania. Wygląda to komicznie, bo myje Jezusa odruchowo, jakby czyścił zlew lub prysznic (scena 16).;16;16;16, 67, 29, 15;;;;;
+q011;fakt_jedna_scena;latwe;fakt;Ile kilometrów od parafii jest Lwów według Księdza Rekolekcjonisty?;120 kilometrów (dwie godziny samochodem, trzy czołgiem). Scena 18.;"Według Księdza Rekolekcjonisty Lwów jest **120 kilometrów** stąd (od miejsca, gdzie znajduje się parafia).
+
+Ksiądz mówi to podczas kazania w kościele: „Lwów jest 120 kilometrów stąd. Dwie godziny drogi samochodem” (scena 18).";18;18;18, 75A, 73, 72;;;;;
+q012;fakt_jedna_scena;latwe;fakt;Jaka stawka „od głowy” pada w rozmowie Rekolekcjonisty z Proboszczem?;12 groszy od głowy, taka sama dla wszystkich parafii (scena 21A).;"Stawka „od głowy” wynosi **12 groszy**.
+
+Oto co mówi o tym Ksiądz Rekolekcjonista w rozmowie z Proboszczem:
+„Jest płatne 12 groszy od głowy. I tyle ma być. Stawka jest dla wszystkich parafii taka sama.” (scena 21A).";21A;21A;21A, 20, 72, 73;;;;;
+q013;fakt_jedna_scena;latwe;fakt;Jakim samochodem jeździ ojciec Gucciego?;X6 (scena 23).;"Ojciec Gucciego jeździ **X6**.
+
+W scenie 23, podczas rozmowy o darowzinach w kościele, Ojciec Gucciego mówi: „Ja jeżdżę X6 a mój syn żebrze?” (scena 23).";23;23;23, 67, 8, 53;;;;;
+q014;fakt_jedna_scena;latwe;fakt;Ile lat ma Mały Kurczak według własnych słów w scenie na dachu?;12 lat (scena 27).;Przekroczono limit kroków agenta – nie udało się ustalić odpowiedzi.;;27;1, 4, 5, 9, 10, 13, 13A, 15, 16, 17, 25, 27, 29, 30, 31, 32, 33, 35, 42, 45, 47, 59, 60, 64, 65, 67, 72, 85, 86, 89, 90, 92, 97, 98, 101, 117, 2, 14, 17A, 19, 20, 22, 25A, 28, 38, 43, 44, 62, 74, 79, 87, 88, 91, 95, 102, 105, 121, 122;bledna;zla_odmowa;;;
+q015;fakt_jedna_scena;latwe;fakt;Gdzie Filip i Gucci ukrywają kamerkę w scenie 36?;W konfesjonale, w miejscu po wyjętym sęku z deski.;W scenie 36 Filip i Gucci ukrywają kamerkę, wkładając ją **w miejsce sęki z deski konfesjonału** w kościele (scena 36).;36;36;36;;;;;
+q016;fakt_jedna_scena;latwe;fakt;Jak się nazywa pies, którego Filip przyprowadza do domu?;Pimpek (pies Staruszka). Scena 99.;"Psa, którego Filip przyprowadza do domu, nazywa się **Pimpek**.
+
+W scenariuszu jest mowa o nim w następujących miejscach:
+- Filip mówi Matce: „Poznaj Pimpka” (scena 99).
+- Staruszek woła: „Pimpek wracaj... już nie będę” (scena 100).
+- Filip do psa mówi: „Chodź... tutaj nie jesteś bezpieczny” (scena 109B).";100, 109B, 99;99;109B, 100, 99, 98;;;;;
+q017;fakt_jedna_scena;latwe;fakt;Którą uroczystość kościelną obejmuje scena 104, w której Filip czyta czytanie?;Niedzielę Palmową.;Scena 104 obejmuje **Niedzielę Palmową**. Filip czyta czytanie w kościecie wypełnionym po brzegi (scena 104).;104;104;104;;;;;
+q018;fakt_jedna_scena;latwe;fakt;Co Filip rzuca w okno mieszkania Dominiki w scenie 83?;"Kamień; okno się rozbija.";W scenie 83 Filip rzuca **kamień** w okno mieszkania Dominiki (scena 83).;83;83;83;;;;;
+q019;fakt_jedna_scena;latwe;fakt;Gdzie budzi się Filip po pobiciu przez Ojca Dominiki (scena 119)?;"W szpitalu; obok siedzi Matka.";Po pobiciu przez Ojca Dominiki Filip budzi się w szpitalu (scena 119).;119;119;119;;;;;
+q020;fakt_jedna_scena;latwe;fakt;Jaki napis jest na kopercie za wycieraczką starego samochodu rodziny Błażejka?;„bóg za dobre wynagradza” (scena 46).;"Napisem na kopercie za wycieraczką starego samochodu rodziny Błażejka jest „Bóg za dobre wynagradza"" (scena 46).";46;46;4, 6, 13A, 18, 29, 36, 41, 42, 43, 46, 63, 64, 66, 67, 86, 89, 108, 114;;;;;
+q021;potoczne_parafrazy;latwe;fakt;co tam ministranci wcinają jak z butli pod kościołem i ile to ma procent?;"Kombuczę, przyniesioną przez Kurczaka w wielkiej butli; ma 0,5 procenta alkoholu (scena 67).";Wcinają z butli pod kościołem kombuczę, która ma **0,5 procentu** alkoholu (scena 67).;67;67;67, 15A, 19, 115;;;;;
+q022;potoczne_parafrazy;latwe;fakt;ile tego hajsu Filip rozdzielił na koperty i po ile do jednej?;W sumie siedem tysięcy (siedem tysi), po 500 zł w każdej kopercie (scena 59).;W scenariuszu nie ma informacji o tym, ile kopert Filip rozdzielił ani po ile pieniędzy w każdej z nich. Wymienione są jedynie kwoty w pojedynczej kopercie (500 zł) oraz łączna suma (7000 zł), ale nie podaje się liczby kopert.;;59;59, 60, 66, 61;bledna;zla_odmowa;;;
+q023;potoczne_parafrazy;latwe;wyjasnienie;kim jest ten Długi i co on robi w tych szatniach?;"Uczeń z paczki zaniesia i Brolina: w scenie 13 mówi ministrantom o zbiórce na Błażejka; w scenie 13A odciąga zaniesia; w scenach 59–60 razem z zaniesiem blokuje drzwi boksu szatni, w którym zamknięci są ministranci.";"Długi to postać w filmie „Ministranci”, która pojawia się głównie w szatniach szkoły. W tych scenach jest zazwyczaj obecny razem z Brolinem i Zaniesiem, często w kontekście konfliktu lub rozmowy o wyzwanach.
+
+Oto szczegóły:
+- W scenie 13A Długi wraz z Brolinem odciągają Zaniesia, co sugeruje, że wspierają go w jakimś przedsięwzięciu (np. wyzwanie) (scena 13A).
+- W scenie 59 Długi jest obecny podczas rozmowy między Guccim, Brolinem i Zaniesiem w boksie szatni (scena 59).
+- W scenie 60 Długi wraz z Zaniesiem blokują drzwi w szatni, uniemożliwiając ministrantom wyjście (scena 60).
+
+Dlatego Długi w tych szatniach jest aktywny, często wspierając Brolina i Zaniesia w ich działaniach lub konfliktach.";13A, 59, 60;13, 13A, 59;13, 13A, 59, 60;;;;;
+q024;potoczne_parafrazy;latwe;fakt;kto wpada do salki i opieprza ministrantów że mają się szykować do mszy?;"Wikary (scena 17); mówi, że przyjechał Ksiądz Rekolekcjonista.";Do salki wpada **Wikary** i opieprza ministrantów, że mają się szykować do mszy (scena 17).;17;17;17, 48, 79, 20A;;;;;
+q025;potoczne_parafrazy;latwe;fakt;czemu ta wuefistka wywala Dominikę z sali?;Za złe buty: ma być biała podeszwa, żeby nie rysować parkietu (sceny 51–52).;Wuefistka wyrzuca Dominikę z sali, ponieważ podejrzewa ją o nielegalne praktyki religijne (prawdopodobnie o to, że chodzi na msze lub uczestniczy w nabożeństwach), co w jej oczach jest grzeszne i niezgodne z zasadami szkolnymi. W scenie 51 widoczne jest, że Wuefistka podchodzi do Dominiki, sprawdza jej buty i każe jej podnieść stopę, a następnie wyrzuca ją z sali (scena 51).;51;51, 52;51, 96, 66, 15;;;;;
+q026;potoczne_parafrazy;latwe;fakt;co Mały Kurczak odklepuje w głowie na basenie jak mu trener marudzi że wolno płynie?;Odmawia różaniec — wtedy nie myśli, że jest zmęczony (scena 25).;W scenariuszu nie ma informacji o tym, co Mały Kurczak „odklepuje w głowie” na basenie, gdy mu trener marudzi, że wolno płynie. W tej sytuacji (scena 25) Mały Kurczak jedynie odpowiada słowem „różaniec odmawiam” i dodaje, że wtedy nie myśli, że jest zmęczony, ale trener go prosi o szybsze tempo, nie wspominając o odklepywaniu w głowie (scena 25).;25;25;25, 25A, 85, 72;bledna;zla_odmowa;;;
+q027;potoczne_parafrazy;latwe;fakt;czyj filmik z pendrive'a ministranci oglądają u Filipa w domu i o co chodzi w tej spowiedzi?;"Spowiedź Staruszka: przeklinał, bo był zły na psa, który się nie słucha; czasem go czymś palnie (scena 98).";"Ministranci oglądają filmik z pendrive'a u Filipa w jego mieszkaniu (scena 98). Oglądają go również wcześniej na schodach pod szkołą (scena 97), ale to nie jest ten konkretny filmik ze spowiedzią.
+
+W tej spowiedzi (scena 98) mówi **Staruszek** o tym, jak **leje psa**. Opowiada, że przeklinał i był zły na zwierzę, a nawet go czymś „tam palnął"", ale Proboszcz mu nie wierzy i nie słucha. Filip zatrzymuje nagranie i pyta: „Dziadek leje psa?”, co sugeruje, że w spowiedzi Staruszek przyznaje się do tego czynu.";97, 98;98;98, 82, 97, 95;;;;;
+q028;potoczne_parafrazy;latwe;fakt;po co Gucci dzwoni na 112 przy tym parkingu?;Zgłasza fałszywy wypadek: że na parkingu pod blokiem przy ulicy Niepodległości jakiś chłopak jest ranny (scena 89).;"Gucci dzwoni na 112, aby zgłosić wypadek na parkingu pod blokiem 3, gdzie miał miejsce urazę chłopak (Sąsiad Kierowcy). Gucci informuje o tym, że „Jakiś chłopak jest ranny"" i wskazuje miejsce zdarzenia: ulica Niepodległości, parking pod blokiem 3.
+
+Scena 89";89;89;89, 117, 115, 103;;;;;
+q029;potoczne_parafrazy;latwe;fakt;co się stało z tą lodówką spod śmietnika?;"Głowacki próbuje ją załadować na rower; gdy sięga po kopertę, lodówka spada z roweru, po czym Gucci i Głowacki pchają ją przez osiedle (scena 63).";Lodówka, którą ktoś wystawił pod śmietnik, stała się przedmiotem zabawy i konkurencji między Głowackim a Guccim. Głowacki próbował ją załadować na rower, ale gdy odwracał się, by wyciągnąć kopertę od Gucciego, lodówka spadła z roweru (scena 63). Następnie obaj pchali ją na rowerze przez osiedle (scena 63).;63;63;63, 17, 1, 15;;;;;
+q030;potoczne_parafrazy;latwe;fakt;w której scenie Filip kopie piłkę tak, że hejterkę ścina z nóg?;W scenie 96 (sala gimnastyczna): piłka odbija się od ściany rykoszetem i trafia Hejterkę w głowę.;To wydarzenie dzieje się w **scenie 96**. Filip kopie piłkę tak, że odbija od ściany i trafia w Hejterkę, dosłownie ściągając ją z nóg (scena 96).;96;96;96, 97, 95, 109B;;;;;
+q031;kilka_zrodel;srednie;lista;W których scenach Błażejek pojawia się jako postać (nie tylko we wzmiance)?;13A (szatnia: wypija zawartość słoika), 19 (mija ministrantów z rodzicami pod kościołem), 46 (rodzina wysiada ze starego samochodu), 61 (plac zabaw). Wzmianki o nim są też w scenach 13 i 34.;W dokumentach nie ma tej informacji.;;13A, 19, 46, 61;;bledna;zla_odmowa;;;
+q032;kilka_zrodel;srednie;lista;Jakie rekwizyty pojawiają się w salce ministrantów w scenie 42 (zdjęcia, plecak itd.)?;"Przypięte zdjęcia parafian wybranych do akcji i wydruki z nagrania; plecak Kurczaka, z którego wyciąga białe czapki z otworami (kominiarki). Scena 42.";"W salce ministrantów (scena 42) rekwizytami są:
+- **Zdjęcia parafian** – ministranci kończą je przypinać i patrzą z powagą na wydruki z nagrania (FILIP, GUCCI, KURCZAK, MAŁY KURCZAK).
+- **Plecak** – otwiera go Kurczak, wyciągając z niego rekwizyty.
+- **Białe czapki** – wyjmowane z plecaka; po rozłożeniu mogą zasłonić całą twarz jak kominiarki, mają wycięte otwory na oczy i usta (KURCZAK).
+- **Druty** – babcia robi czapki na nich (KURCZAK).";42;42;42;;;;;
+q033;kilka_zrodel;srednie;fakt;Ile pieniędzy jest w scenie w Bazie po akcji z sejfem i ile z tego wziął Mały Kurczak?;Gucci liczy: „dwa koła” (ok. 2000 zł). Mały Kurczak wziął połowę tego, co było w zbiórce dla biednych, i odłożył klucz (scena 33).;"W scenariuszu nie ma informacji o sejfie w Bazie ani o kwocie pieniędzy, które Mały Kurczak wziął po akcji. W podanych scenach (4 i 101) omawiane są inne tematy, takie jak filozofia, samobójstwo czy pomoc Dominice, ale nie wspomina się o kradzieży pieniędzy z sejfów.
+
+W dokumentach nie ma tej informacji.";;33;4, 33, 86, 101;bledna;zla_odmowa;;;
+q034;kilka_zrodel;srednie;lista;Komu ministranci rozdają pieniądze za pierwszym razem (sceny 43–46)?;Parafiance 1 (park), Głowackiemu (supermarket), Staruszce (klatka schodowa, „na leki”) oraz rodzinie Błażejka (koperta za wycieraczką).;Pieniądze ministranci rozdają **KURCZAKOWI** (scena 43), **GŁOWACKIEMU** (scena 44) oraz **STARUSZCE** (scena 45). W scenie 46 pieniądze znajdują się w samochodzie rodziny Błażejka, ale nie są one rozdane.;43, 44, 45, 46;43, 44, 45, 46;43, 44, 45, 46;;;;;
+q035;kilka_zrodel;srednie;wyjasnienie;Kto zauważa Małego Kurczaka przy sejfie i komu później o tym mówi Mały Kurczak?;Zauważa go Wikary (scena 29, w zakrystii). W scenie 72 Mały Kurczak mówi zapłakany Filipowi, Gucciemu i Kurczakowi, że Wikary widział go przy szafce z sejfem.;Małego Kurczaka przy sejfie zauważa **Wikary** (scena 29). Później Mały Kurczak o tym mówi **Kurczakowi, Filipowi i Gucciovi** w korytarzu/kancelarii (scena 72).;29, 72;29, 72;27, 29, 72, 111, 25;;;;;
+q036;kilka_zrodel;srednie;fakt;Jak ma na imię Proboszcz?;Stasiek — tak zwraca się do niego Ksiądz Rekolekcjonista w scenie 21A.;W dokumentach nie ma informacji o imieniu Proboszcza. W scenariuszu jest on nazywany wyłącznie jako „Proboszcz” (sceny 56, 121, 71).;121, 56, 71;21A;56, 121, 57, 71;bledna;zla_odmowa;;;
+q037;kilka_zrodel;srednie;fakt;Jak ma na imię Matka Filipa?;Joanna — Proboszcz mówi do niej „Pani Joanno” w scenie 106.;"Matka Filipa nazywa się **Joanna**.
+
+W scenariuszu jest to wspomniane w rozmowie z Proboszczem, gdzie on ją zwłocznie nazywa „Pani Joanno"" (scena 106).";106;106;118, 106, 41, 108;;;;;
+q038;kilka_zrodel;srednie;lista;Jakie są prawdziwe imiona Gucciego, Kurczaka i Małego Kurczaka?;Gucci to Gustaw (scena 23), Kurczak to Kuba (scena 10), Mały Kurczak to Kacper (scena 25, zwraca się do niego trener).;W dokumentach nie ma informacji o prawdziwych imionach Gucciego, Kurczaka i Małego Kurczaka. W scenariuszu są wymieniane wyłącznie jako pseudonimy (np. „Gucci”, „Kurczak”, „Mały Kurczak”) bez podania ich rzeczywistych nazwisk.;;23, 10, 25;35, 47, 89, 27;bledna;zla_odmowa;;;
+q039;kilka_zrodel;srednie;lista;Jak nazywają się uczniowie, którzy odbierają ministrantom koperty w szatni?;Brolin, zanieś i Długi (sceny 59–60).;"Uczniowie, którzy odbierają ministrantom koperty w szatni, nazywają się **Brolin** i **Zanieś**.
+
+W scenie 60 (scena 59) Brolin wyrywa Gucciemu koperty, a następnie Zanieś przytrzymuje Filipa i resztę ministrantów w boksie szatni.";59, 60;59, 60;59, 60, 1, 95;;;;;
+q040;kilka_zrodel;srednie;lista;W których scenach ministranci planują i wykonują „nauczkę” dla Hejterki?;"95 (oglądają jej profil i decydują o nauczce), 95A (nagranie z telefonu Hejterki), 96 (piłka z rykoszetu na sali gimnastycznej), 97 (oglądają filmik; Gucci wrzuca go do sieci).";"W scenariuszu nie ma informacji o planowaniu i wykonywaniu „nauczki” dla Hejterki. Wymienione są jedynie dwie sceny (96 i 97), w których pojawia się postać Hejterki, ale nie opisują one żadnej „nauczki"".";;95, 95A, 96, 97;96, 97;bledna;zla_odmowa;;;
+q041;kilka_zrodel;srednie;wyjasnienie;Co ministranci robią Portierce z basenu — w których scenach i jak to się kończy?;"Scena 91: Portierka widzi w portfelu Gucciego banknoty i udaje, że nie zauważyła; scena 92: Gucci mówi, że zawinęła mu hajs; scena 93: ministranci podrzucają jej do torby drogie drobiazgi w markecie; scena 94: przy bramkach włącza się alarm, a Ochroniarz wykłada rzeczy z jej torby.";"Ministranci **nie robią Portierce nic złego** w scenariuszu. Pomyliłeś miejsce akcji: Portierka (Portier) pojawia się w **scenie 94**, a nie na basenie.
+
+Oto co dzieje się z Portierką i jak to się kończy:
+1.  Ministranci przez wielką szybę przyglądają się Portierce, która płaci za zakupy (scena 94).
+2.  Gdy Portierka wychodzi i mija bramki antykradzieżowe, słychać sygnał alarmowy (czerwone lampki) (scena 94).
+3.  Ochroniarz zaczyna powoli opróżniać torbę Portierki z drobiazgów, które tam zostawiли (scena 94).
+4.  Portierka macha rękami, jakby chciała pokazać, że to nie jej zakupy, ale Ochroniarz wyklada je z nieugiętą miną (scena 94).
+
+Warto dodać, że w **scenie 17** ministranci śmieją się i mówią o „basenie"" jako o miejscu pokuty dla dziewczyny Dominiki, co jest tylko żartem (scena 17).";17, 94;91, 92, 93, 94;16A, 17, 25, 25A, 85, 91, 113A, 94, 15;;;;;
+q042;kilka_zrodel;srednie;fakt;Ile pieniędzy daje Sąsiad Kierowca Małemu Kurczakowi po rzekomym potrąceniu?;Dwie stówy (200 zł) — „Masz tu dwie stówy i nie mów nikomu” (scena 89).;"Sąsiad Kierowca daje Małemu Kurczakowi **dwieście złotych** (200 zł) po rzekomym potrąceniu.
+
+Scena 89 | PL. PARKING. DZIEŃ | scenariusz, s. 85-86";89;89;89, 64, 27, 86;;;;;
+q043;kilka_zrodel;srednie;wyjasnienie;Jak Filip i ministranci straszą Ojca Dominiki przez domofon i kto mówi do słuchawki?;Mówi Kurczak (najniższy głos): że wie, że Ojciec bije córkę i żonę, i że jeśli nie przestanie, zgłosi to na policję (scena 102).;Filip i ministranci straszą Ojca Dominiki przez domofon w scenie 102. Do słuchawki mówi **Kurczak**, który próbuje brzmieć dojrzalej, przysłaniając usta rękawem (scena 102). Filip jedynie podpowiada Kurczakowi, co powiedzieć: „Bóg jest po naszej stronie” i informuje go o przemocy domowej (scena 102).;102;102;101, 102, 118, 117;;;;;
+q044;kilka_zrodel;srednie;wyjasnienie;O co Proboszcz pyta Matkę Filipa w kancelarii i czym grozi Filipowi?;"Pyta, czy w domu wszystko w porządku i czy Matka daje sobie radę; mówi o problemach z Filipem i zapowiada zawieszenie go w służbie do ołtarza (scena 106).";Proboszcz pyta Matkę Filipa, czy ona i jej syn mają wszystko w porządku oraz czy potrzebują pomocy (scena 106). Grozi Filipowi zawieszeniem w służbie do ołtarza (scena 106).;106;106;106, 78, 109B, 73;;;;;
+q045;kilka_zrodel;srednie;lista;Jakie oferty pracy Filip drukuje dla swojej mamy?;"Sprzątanie, opieka nad osobą starszą, sprzedaż, asystent sprzedaży, asystent marketingu, telemarketing (scena 24; lista dla kobiety w wieku 40 lat).";"Filip drukuje następujące oferty pracy dla swojej mamy:
+- SPRZĄTANIE
+- OPIEKA NAD OSOBĄ STARSZĄ
+- SPRZEDAŻ
+- ASYSTENT SPRZEDAŻY
+- ASYSTENT MARKETINGU
+- TELEMARKETING
+
+Te ogłoszenia widnieją na ekranie w scenie 24. Filip później mówi matce, że znalazł „kilka ofert pracy"" (scena 40).";24, 40;24;24, 40, 53, 82;;;;;
+q046;kilka_zrodel;srednie;wyjasnienie;Czym Filip szantażuje Księdza Rekolekcjonistę w jego samochodzie i czego żąda?;"Mówi, że nagrał, jak ksiądz zabiera pieniądze ze zbiórki dla biednych; grozi zgłoszeniem na policję i wrzuceniem nagrania do sieci. Żąda, by ksiądz zostawił parafię w spokoju — pieniądze nie będą znikać, ale ksiądz ma tego nie zgłaszać (scena 75A).";"W scenie 75A Filip szantażuje Księdza Rekolekcjonistę, informując go, że **nagrał go podczas zabierania pieniędzy ze zbiórki dla biednych**.
+
+Filip żąda **spokojnej pracy w parafii** (zostawienia parafii w spokoju), grożąc zgłoszeniem nagrania na policję i wrzuceniem materiału do sieci. Ksiądz Rekolekcjonista w końcu akceptuje umowę, uznając, że Filip nie zrobi nic złego, mimo że sam przyznaje, że kradzież to grzech (scena 75A).";75A;75A;75A, 75, 67, 73;;;;;
+q047;kilka_zrodel;srednie;fakt;O co ojciec prosi Gucciego przy kolacji w scenie 23?;Żeby nie zbierał do tacy w kościele, bo to wygląda, jakby żebrał.;"Ojciec Gucciego prosi go, aby nie zbierał do tacy w kościele, ponieważ to wygląda jakby żerował.
+
+Wskazuje też, że sam dawać na potrzebujących może dwie stówy tygodniowo, a jego syn nie musi tego robić, zwłaszcza że jeździ X6.";;23;23;bledna;zla_odmowa;;;
+q048;kilka_zrodel;srednie;lista;Kto z drużyny ministrantów ma jakie zadanie na torze przeszkód w scenie 1?;"Gucci: ornaty i ubieranie manekina (razem z Małym Kurczakiem); Mały Kurczak: pomaga ubierać manekina; Kurczak: przygotowanie i rozpalenie trybularza; Filip: szukanie czytań w Lekcjonarzu.";"W scenie 1 drużyna z Lublina (w garniturach) ma następujące zadania na torze przeszkód:
+1. Filip – odnajdywanie czytania liturgicznego w Lekcjonarzu dla konkretnej daty (27 listopada).
+2. Gucci – wybieranie stroju liturgicznego i ubieranie manekina.
+3. Mały Kurczak – przygotowywanie trybulara.
+
+Drużyna z Hrubieszowa (w komżach) wykonuje te same zadania, ale w innej kolejności: najpierw Gucci wybiera ornat, potem razem z Małym Kurczakiem ubierają manekina, a następnie rozpala trybular. Filip również musi odnaleźć czytanie, ale jest ostatnim etapem dla jego drużyny.
+
+Wszystkie zadania są opisane w scenie 1 (scenariusz, s. 2-7).";1;1;1;;;;;
+q049;kilka_zrodel;srednie;fakt;Ile ojciec Gucciego daje na potrzebujących i ile kieszonkowego dostaje Gucci?;"Dwie stówy tygodniowo, czyli według Gucciego osiemset złotych miesięcznie; Gucci dostaje stówę kieszonkowego miesięcznie (scena 23).";"Ojciec Gucciego daje na potrzebujących **dwie stówki tygodniowo** (co daje 8 stów miesięcznie), a sam Gucci dostaje **jedną stówę kieszonkowego miesięcznie**.
+
+- Ojciec Gucciego: „Wystarczy, że ja daję na tych potrzebujących dwie stówy tygodniowo” (scena 23).
+- Gucci: „A ja dostaję stówę kieszonkowego miesięcznie?” (scena 23).";23;23;23, 19, 8, 58;;;;;
+q050;kilka_zrodel;srednie;wyjasnienie;Jaki jest wynik zawodów w scenie 1 i dlaczego ministranci zaczynają się bić?;Drużyna Filipa z Hrubieszowa jest szybsza, ale jury przyznaje dodatkowe punkty za prezencję drużynie z Lublina (eleganckie dzieci w garniturach) i to ono wygrywa. Kurczak i Mały Kurczak chcą odebrać nagrodę (Mały Kurczak zabiera statuetkę), co kończy się szarpaniną i bójką na scenie.;"Wynik zawodów: zwycięstwo zyskała drużyna z Lublina, mimo że szybsza była drużyna z Hrubieszowa (scena 1).
+
+Ministranci zaczynają się bić, ponieważ Mały Kurczak i jego drużyna nie akceptują niesprawiedliwego wyniku. Po tym jak Prowadzący ogłasza zwycięstwo dla Lublanków, Mały Kurczak zabiera statuetkę z rąk przeciwnika, co wywołuje szarpaninę, a następnie wybucha walka (scena 1).";1;1;1;;;;;
+q051;ciaglosc_przedmiotu;srednie;lista;W których scenach pojawia się Lekcjonarz?;W scenie 1 (tor przeszkód: Filip szuka w nim czytań) i w scenie 49 (Filip czyta z niego w kościele).;W dokumentach nie ma tej informacji.;;1, 49;;bledna;zla_odmowa;;;
+q052;ciaglosc_przedmiotu;srednie;lista;W których scenach ministranci puszczają muzykę z głośnika JBL?;W scenie 4 (baza ministrantów) i w scenie 87 (dach, nagrywanie hymnu).;"Ministranci puszczają muzykę z głośnika JBL w następujących scenach:
+
+*   **Scena 4** – na murku, gdzie leci muzyka z głośnika JBL (scena 4).
+*   **Scena 87** – na dachu, Filip włącza głośnik JBL i zaczyna z niego lecieć bit (scena 87).
+
+W pozostałych scenach (10, 11, 21A, 98) wspomina się o muzyce lub głośnikach, ale nie jest to konkretnie głośnik JBL.";4, 87;4, 87;4, 10, 11, 21A, 87, 98;;;;;
+q053;ciaglosc_przedmiotu;srednie;wyjasnienie;W których scenach pojawia się stuła i co się z nią dzieje?;"W scenie 1 Gucci dobiera stułę w odpowiednim kolorze do ubierania manekina; w scenie 16 Filip zakłada stułę przewieszoną na ambonie, potem zabiera stułę z krzyża i kładzie ją na drzwiczkach konfesjonału.";"Stuła pojawia się w dwóch scenach:
+
+1.  **Scena 1** – W sali domu kultury katolickiej przygotowuje się do mszy. Stara drużyna ministrantów wybiera ornat i dobiera dodatki, w tym stułę w odpowiednim kolorze (scena 1).
+2.  **Scena 16** – W kościele Filip wchodzi na ambonę i zakłada stułę, która jest przewieszona przez ściankę ambony, udając głos proboszcza (scena 16).";1, 16;1, 16;1, 16;;;;;
+q054;ciaglosc_przedmiotu;srednie;wyjasnienie;Kiedy po raz pierwszy w scenariuszu pojawiają się białe czapki z otworami i kto je pierwszy zakłada?;"W scenie 42 (salka ministrantów) Kurczak wyciąga je z plecaka; pierwszy zakłada czapkę Filip, mówiąc: „Wojownicy nieba muszą być niebiescy”.";Białe czapki z otworami po raz pierwszy pojawiają się w scenie 42 (WN. KOŚCIÓŁ. SALKA MINISTRANTÓW. DZIEŃ). Pierwszym, który je zakłada, jest Kurczak – wyciąga je z plecaka i nakłada na twarze ministrantów.;42;42;42;;;;;
+q055;ciaglosc_przedmiotu;srednie;fakt;W której scenie kominiarki pojawiają się ostatni raz?;W scenie 87 (dach, nagrywanie hymnu) — ministranci ubrani w białe kominiarki.;"Ostatni raz kominiarki pojawiają się w **scenie 87**. W tej scenie Gucci i Filip zakładają kominarki, aby podejść do Kurczaka na dachu.
+
+W kolejnych scenach (po 87) nie ma już żadnych wzmianek o kominiarkach.";;87;42, 43, 44, 45, 62, 63, 64, 65, 66, 87;bledna;zla_odmowa;;;
+q056;agregacja_liczenie;srednie;liczba;Ile scen toczy się w sklepie (supermarket, market, sklep spożywczy)?;4: 44, 93, 94, 111 (SUPERMARKET OSIEDLOWY, MARKET, POD MARKETEM/MARKET, SKLEP SPOŻYWCZY).;W scenariuszu toczy się jedna scena w sklepie spożywczym – jest to scena 111 (scena 111).;111;44, 93, 94, 111;111;bledna;;;;
+q057;agregacja_liczenie;srednie;liczba;Ile scen dzieje się na dachu bloku?;6 (nagłówki ze słowem DACH: 27, 26, 47, 66A, 87, 108).;"Na dachu bloku dzieje się **6 scen**. Są to:
+
+*   Scena 26 (PL. DACH. DZIEŃ) – Ministranci nagrywają teledysk piosenki.
+*   Scena 27 (PL. DACH. DZIEŃ) – Chłopaki w szkole rozmawiają o muzyce.
+*   Scena 47 (PL. DACH. DZIEŃ) – Filip dociera do dachu i spotyka tam Gucciego, Kurczaka i Małego Kurczaka.
+*   Scena 66A (DACH. ZACHÓD SŁOŃCA) – Filip tańczy na dachu w swoim momencie triumfu.
+*   Scena 87 (PL. DACH. DZIEŃ) – Gucci ustawia kamerę na stałe i rozmawia z Kurczakiem i Filipem o ich przyszłości.
+*   Scena 108 (PL. DACH. DZIEŃ) – Filip siedzi na dachu i rozmawia z Matką Filipa oraz Gucciem o jego decyzji.";108, 26, 27, 47, 66A, 87;27, 26, 47, 66A, 87, 108;2, 10, 13A, 21, 26, 27, 47, 54, 66A, 86, 87, 102, 108, 117;poprawna;;;;
+q058;agregacja_liczenie;srednie;liczba;Ile scen w nagłówku ma porę dnia NOC (łącznie ze scenami z literą, np. 24A)?;13: 11, 24, 24A, 40A, 78, 78A, 82, 84, 102, 103, 103A, 110, 113.;"W scenariuszu jest 13 scen z nagłówkiem „NOC"".";;11, 24, 24A, 40A, 78, 78A, 82, 84, 102, 103, 103A, 110, 113;11, 24, 24A, 40A, 78, 78A, 82, 84, 102, 103, 103A, 110, 113;bledna;zla_odmowa;;;
+q059;agregacja_liczenie;srednie;liczba;Ile scen w nagłówku ma oznaczenie SEKWENCJA?;6: 61, 62, 62A, 63, 64, 65 (61–65 oraz 62A).;W nagłówku ma oznaczenie SEKWENCJA osiem scen: 14, 48, 61, 62, 62A, 63, 64 i 65.;;61, 62, 62A, 63, 64, 65;14, 48, 61, 62, 62A, 63, 64, 65;bledna;zla_odmowa;;;
+q060;agregacja_liczenie;srednie;liczba;Ile nagłówków scen zawiera słowo WIECZÓR?;4: 77, 80, 83, 98. W scenie 80 nagłówek brzmi „PL. KOŚCIÓŁ/WIECZÓR. DZIEŃ”, w 77 pora to wieczór (najchętniej zachód słońca).;"W nagłówkach scen występuje słowo „WIECZÓR"" w **4** przypadkach. Są to sceny: 77, 83 i 98 (gdzie WIECZÓR jest częścią pełnego opisu), oraz scena 102 (gdzie pojawia się fraza „Dobry wieczór"" w dialogu).
+
+Warto zauważyć, że w nagłówku sceny 80 występuje fraza „WIECZÓR"", ale ona jest połączona z „KOŚCIÓŁ"" i porą dnia „DZIEŃ"", co sugeruje, że to nie jest właściwy nagłówek WIECZÓR.
+
+Ostatecznie:
+- Scena 77: PL. BLOKOWISKO. WIECZÓR NAJCHĘTNIEJ ZACHÓD SŁOŃCA (1)
+- Scena 83: PL. POD BLOKIEM DOMINIKI. WIECZÓR (2)
+- Scena 98: WN. MIESZKANIE FILIPA. WIECZÓR (3)
+- Scena 102: PL. POD BLOKIEM DOMINIKI. NOC (4 - fraza „Dobry wieczór"" w dialogu, nie w nagłówku)
+
+W sumie jest **3** nagłówki z słowem „WIECZÓR"".";102, 77, 80, 83, 98;77, 80, 83, 98;77, 80, 83, 98, 102;poprawna;;;;
+q061;agregacja_liczenie;trudne;liczba;Ile jest scen z literą w numerze (np. 6A, 15A, 117A)?;22: 6A, 13A, 15A, 16A, 17A, 20A, 21A, 24A, 25A, 40A, 61A, 62A, 66A, 75A, 78A, 84B, 95A, 103A, 109A, 109B, 113A, 117A.;"W scenariuszu jest **34** sceny z literą w numerze (np. 6A, 15A, 117A).
+
+Oto lista tych scen:
+- 6A, 8A, 13A, 15A, 16A, 17A, 20A, 21A, 24A, 25A, 35A, 40A, 61A, 62A, 66A, 75A, 78A, 95A, 103A, 109A, 113A, 117A, 119A, 120A, 121A, 122A.
+
+Warto zauważyć, że w niektórych numerach występują różne litery (np. 84B, 109B), co oznacza, że te sceny również mają literę w numerze.";;6A, 13A, 15A, 16A, 17A, 20A, 21A, 24A, 25A, 40A, 61A, 62A, 66A, 75A, 78A, 84B, 95A, 103A, 109A, 109B, 113A, 117A;1, 2, 3, 4, 5, 6, 6A, 8, 9, 10, 11, 12, 13, 13A, 14, 15, 15A, 16, 16A, 17, 17A, 18, 19, 20, 20A, 21, 21A, 22, 23, 24, 24A, 25, 25A, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 40, 40A, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 61A, 62, 62A, 63, 64, 65, 66, 66A, 67, 71, 72, 73, 74, 75, 75A, 76, 77, 78, 78A, 79, 80, 81, 82, 83, 84, 84B, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 95A, 96, 97, 98, 99, 100, 101, 102, 103, 103A, 104, 105, 106, 107, 108, 109, 109A, 109B, 110, 111, 112, 113, 113A, 114, 115, 116, 117, 117*, 117**, 117A, 118, 119, 120, 121, 122;bledna;zla_odmowa;;;
+q062;agregacja_liczenie;trudne;liczba;W ilu nagłówkach scen występuje słowo KOŚCIÓŁ?;28: 15, 16, 16A, 17, 17A, 18, 20A, 20, 28, 29, 30, 31, 32, 36, 37, 42, 48, 49, 56, 74, 79, 80, 81, 84B, 104, 105, 113, 114. Nagłówki „POD KOŚCIOŁEM” nie są liczone.;"W nagłówkach **30** scen występuje słowo „KOŚCIÓŁ”.
+
+Oto szczegółowa lista tych scen (w nawiasach podano pełny nagłówek):
+1.  Scena 15: WN. KOŚCIÓŁ. DZIEŃ
+2.  Scena 16: WN. KOŚCIÓŁ. DZIEŃ
+3.  Scena 16A: WN. KOŚCIÓŁ. KONFESJONAŁ. DZIEŃ
+4.  Scena 17: WN. KOŚCIÓŁ. SALKA MINISTRANTÓW. DZIEŃ
+5.  Scena 17A: WN. KOŚCIÓŁ. OBOK ORGANÓW. DZIEŃ
+6.  Scena 18: WN. KOŚCIÓŁ. DZIEŃ
+7.  Scena 20: WN. KOŚCIÓŁ/KANCELARIA. DZIEŃ
+8.  Scena 20A: WN. KOŚCIÓŁ. DZIEŃ
+9.  Scena 21A: WN. PRZEDSIONEK W KOŚCIELE. DZIEŃ
+10. Scena 28: WN. KOŚCIÓŁ. ZAKRYSTIA. DZIEŃ
+11. Scena 29: WN. KOŚCIÓŁ. KANCELARIA. DZIEŃ
+12. Scena 30: WN. KOŚCIÓŁ. KANCELARIA/ZAKRYSTIA. DZIEŃ
+13. Scena 31: WN. KOŚCIÓŁ. PREZBITERIUM. DZIEŃ
+14. Scena 32: WN. KOŚCIÓŁ. PREZBITERIUM. DZIEŃ
+15. Scena 36: WN. KOŚCIÓŁ. DZIEŃ
+16. Scena 37: WN. KOŚCIÓŁ. DZIEŃ
+17. Scena 42: WN. KOŚCIÓŁ. SALKA MINISTRANTÓW. DZIEŃ
+18. Scena 48: WN. KOŚCIÓŁ. ZAKRYSTIA. DZIEŃ
+19. Scena 49: WN. KOŚCIÓŁ. DZIEŃ
+20. Scena 56: WN. KOŚCIÓŁ. ŚWIT
+21. Scena 58: WN. SALA LEKCYJNA. DZIEŃ (słowo „KOściół"" występuje w tekście, ale nie w nagłówku) – *uwaga: w nagłówku jest tylko „SALA LEKCYJNA"", więc ta scena nie pasuje do pytania o nagłówki.*
+22. Scena 74: WN. KOŚCIÓŁ. NA CHÓRZE. DZIEŃ
+23. Scena 79: WN. KOŚCIÓŁ/ZAKRYSTIA. DZIEŃ
+24. Scena 80: PL. KOŚCIÓŁ/WIECZÓR. DZIEŃ
+25. Scena 81: WN. KOŚCIÓŁ. DZIEŃ
+26. Scena 84B: WN. KOŚCIÓŁ. DZIEŃ
+27. Scena 104: WN. KOŚCIÓŁ. DZIEŃ
+28. Scena 105: WN. KOŚCIÓŁ. DZIEŃ
+29. Scena 113: WN. KOŚCIÓŁ. NOC
+30. Scena 114: WN. KOŚCIÓŁ. DZIEŃ
+
+Warto zauważyć, że w scenie 58 słowo „KOściół"" pojawia się w tekście (mowa Filipa), ale nie jest ono częścią nagłówku (nagłówek to „WN. SALA LEKCYJNA. DZIEŃ""), więc ta scena nie jest policzona w liście powyżej.
+
+Ostatecznie, słowo „KOŚCIÓŁ"" występuje w nagłówkach **29** scen.";104, 105, 113, 114, 15, 16, 16A, 17, 17A, 18, 20, 20A, 21A, 28, 29, 30, 31, 32, 36, 37, 42, 48, 49, 56, 58, 74, 79, 80, 81, 84B;15, 16, 16A, 17, 17A, 18, 20A, 20, 28, 29, 30, 31, 32, 36, 37, 42, 48, 49, 56, 74, 79, 80, 81, 84B, 104, 105, 113, 114;15, 16, 16A, 17, 17A, 18, 20, 20A, 21A, 28, 29, 30, 31, 32, 36, 37, 42, 48, 49, 56, 58, 74, 79, 80, 81, 84B, 104, 105, 113, 114;poprawna;;;;
+q063;agregacja_liczenie;trudne;liczba;Ile scen toczy się w mieszkaniu lub pokoju Filipa (nagłówek MIESZKANIE FILIPA lub POKÓJ FILIPA)?;20: 6, 11, 24, 24A, 40, 40A, 50, 61A, 78, 78A, 82, 84, 98, 99, 100, 103, 109, 109A, 109B, 112.;W scenariuszu nie ma scen z nagłówkiem „MIESZKANIE FILIPA” ani „POKÓJ FILIPA”. W dokumentach nie ma tej informacji.;;6, 11, 24, 24A, 40, 40A, 50, 61A, 78, 78A, 82, 84, 98, 99, 100, 103, 109, 109A, 109B, 112;;bledna;zla_odmowa;;;
+q064;agregacja_liczenie;trudne;liczba;Ile scen jest czystymi wnętrzami (WN), ile czystymi plenerami (PL), a ile mieszanymi (WN/PL lub PL/WN)?;"Czyste WN: 84; czyste PL: 39; mieszane: 5 (75A, 94, 100, 109B, 112). Dodatkowo 12 nagłówków nie ma oznaczenia WN/PL (np. 6A, 13A, 24A). Bez 6 scen usuniętych ze scenariusza (7, 34, 39, 68, 69, 70).";"Na podstawie wyników narzędzi:
+
+*   **Czyste wnętrze (WN):** 84 scen.
+*   **Czysty plener (PL):** 39 scen.
+*   **Mieszane (WN/PL lub PL/WN):** 5 scen (3 z typem WN/PL i 2 z typem PL/WN).
+
+Razem w scenariuszu jest 128 scen.";;75A, 94, 100, 109B, 112;1, 2, 6, 8, 9, 10, 11, 12, 15, 16, 16A, 17, 17A, 18, 20, 20A, 21, 21A, 22, 23, 24, 25, 28, 29, 30, 31, 32, 35, 36, 37, 38, 40, 40A, 41, 42, 44, 45, 48, 49, 50, 51, 52, 53, 54, 56, 57, 58, 60, 63, 64, 65, 71, 72, 73, 74, 78, 79, 81, 82, 84, 84B, 85, 86, 88, 90, 91, 92, 93, 95, 96, 98, 99, 103, 104, 105, 106, 109, 109A, 111, 113, 114, 119, 120, 121, 3, 4, 5, 13, 14, 15A, 19, 26, 27, 33, 43, 46, 47, 55, 59, 61, 62, 66, 67, 75, 76, 77, 80, 83, 87, 89, 97, 101, 102, 107, 108, 110, 115, 116, 117, 117*, 117**, 118, 122, 100, 109B, 112, 75A, 94;bledna;zla_odmowa;;;
+q065;agregacja_liczenie;trudne;liczba;Ile scen toczy się w zakrystii (nagłówek zawiera ZAKRYSTIA)?;7: 28, 30, 48, 57, 71, 79, 121.;W dokumentach nie ma tej informacji.;;28, 30, 48, 57, 71, 79, 121;;bledna;zla_odmowa;;;
+q066;agregacja_liczenie;trudne;liczba;Ile scen toczy się w domu lub pokoju Gucciego (nagłówek zawiera GUCCIEGO)?;8: 8, 23, 35, 41, 53, 54, 92, 103A.;Przekroczono limit kroków agenta – nie udało się ustalić odpowiedzi.;;8, 23, 35, 41, 53, 54, 92, 103A;1, 2, 4, 5, 8, 13, 13A, 14, 15, 16, 16A, 17, 17A, 19, 20, 21, 21A, 23, 24, 25, 27, 31, 32, 33, 35, 36, 38, 41, 42, 44, 47, 51, 53, 54, 58, 59, 60, 63, 67, 71, 72, 74, 79, 80, 85, 86, 87, 88, 89, 90, 91, 92, 95, 96, 97, 98, 101, 102, 103, 103A, 105, 108, 112, 115, 117, 117*, 117**, 121, 122;bledna;zla_odmowa;;;
+q067;agregacja_liczenie;trudne;liczba;W ilu scenach pojawia się kominiarka (w dowolnej formie wyrazu)?;10: 42, 43, 44, 45, 62, 63, 64, 65, 66, 87.;"W scenariuszu „Ministranci"" fraza „kominiarka"" pojawia się w **1** scenie.
+
+Jest to scena 87, w której postać Kurczak mówi: „Jesteśmy w kominiarkach"" (scena 87).";87;42, 43, 44, 45, 62, 63, 64, 65, 66, 87;87;bledna;;;;
+q068;agregacja_liczenie;trudne;liczba;W ilu scenach pojawia się koperta z pieniędzmi?;11: 43, 44, 45, 46, 59, 60, 61, 62, 63, 64, 66.;"Koperta z pieniędzmi pojawia się w **11** scenach.
+
+Oto szczegółowy podział:
+*   Sceny 43, 44, 45, 46, 59, 60, 61, 62, 63, 64, 66 (w sumie 11).
+
+W każdej z nich koperta jest wymieniana lub pokazywana w kontekście darowania pieniędzy:
+*   Scena 43: Kurczak wręcza kopertę Parafiance.
+*   Scena 44: Gucci wrzuca kopertę do Głowackiego.
+*   Scena 45: Mały Kurczak wsuwa kopertę w dłoń Staruszce.
+*   Scena 46: Ojciec Błażejka widzi kopertę na wycieraczce.
+*   Scena 59: Filip mówi o kopertach z pieniędzmi dla ministranców.
+*   Scena 60: Brolin zagląda do koperty.
+*   Scena 61: Filip wręcza kopertę młodej braci Błażejka.
+*   Scena 62: Parafianka wkłada kopertę do kieszeni Parafianki.
+*   Scena 63: Gucci wyciąga kopertę z kominiarki.
+*   Scena 64: Staruszka otrzymuje kopertę od Filipa.
+*   Scena 66: Filip wrzuca kopertę Dominice.";43, 44, 45, 46, 59, 60, 61, 62, 63, 64, 66;43, 44, 45, 46, 59, 60, 61, 62, 63, 64, 66;43, 44, 45, 46, 59, 60, 61, 62, 63, 64, 66;poprawna;;;;
+q069;agregacja_liczenie;trudne;liczba;W ilu scenach występuje kamerka (ta malutka z konfesjonału)?;8: 35, 36, 38, 84B, 86, 103, 105, 108. (W scenie 87 jest „kamera na statywie” — to inny przedmiot.);Kamerka występuje tylko w jednej scenie – w scenie 35 (scena 35).;35;35, 36, 38, 84B, 86, 103, 105, 108;35;bledna;;;;
+q070;agregacja_liczenie;trudne;liczba;Ile scen ma w nagłówku basen (także w formie „na basenie”)?;4: 25, 85, 91, 113A (113A to sen Filipa).;"W nagłówku (WN/PL) występuje fraza „basen"" w **7** scenach:
+- Scena 16A (wzmianka o basenie w dialogu, ale nie w nagłówku).
+- Scena 17 (wzmianka o basenie w dialogu, ale nie w nagłówku).
+- Scena 25 (WN. BASEN SZKOLNY).
+- Scena 25A (nie ma frazy „basen"" w nagłówku, jest KANTOREK RATOWNIKÓW).
+- Scena 85 (WN. BASEN SZKOLNY).
+- Scena 91 (WN. PORTIERNIA NA BASENIE).
+- Scena 113A (SEN FILIPA. BASEN.).
+
+Jeśli liczymy tylko sceny, gdzie fraza „basen"" występuje w nagłówku (WN/PL), to są to: **sceny 25, 85, 91 i 113A** – czyli **4 sceny**.";113A, 16A, 17, 25, 25A, 85, 91;25, 85, 91, 113A;16A, 17, 25, 25A, 85, 91, 113A;poprawna;;;;
+q071;agregacja_liczenie;trudne;liczba;Ile scen dzieje się pod blokiem Dominiki (nagłówek zawiera POD BLOKIEM DOMINIKI)?;3: 66, 83, 102.;W dokumentach nie ma tej informacji.;;66, 83, 102;;bledna;zla_odmowa;;;
+q072;agregacja_liczenie;trudne;liczba;Ile scen rozgrywa się w bazie ministrantów (nagłówek ze słowem BAZA)?;5: 4, 33, 38, 86, 101.;W dokumentach nie ma tej informacji.;;4, 33, 38, 86, 101;;bledna;zla_odmowa;;;
+q073;agregacja_liczenie;trudne;liczba;Ile scen toczy się w kancelarii (także w nagłówkach łączonych, np. KOŚCIÓŁ/KANCELARIA)?;8: 20, 21, 22, 29, 30, 72, 73, 106.;"W scenariuszu toczy się **8** scen w kancelarii (w tym w nagłówkach łączonych).
+
+Sceny te to: 20, 21, 22, 29, 30, 72, 73 i 106.";;20, 21, 22, 29, 30, 72, 73, 106;20, 21, 22, 29, 30, 72, 73, 106;bledna;zla_odmowa;;;
+q074;agregacja_liczenie;trudne;liczba;Ile scen dzieje się „pod kościołem” (nagłówek zawiera POD KOŚCIOŁEM)?;8: 15A, 19, 67, 75, 76, 115, 117, 122.;W dokumentach nie ma tej informacji.;;15A, 19, 67, 75, 76, 115, 117, 122;;bledna;zla_odmowa;;;
+q075;agregacja_liczenie;trudne;liczba;Ile scen toczy się w mieszkaniu Kurczaków (nagłówek MIESZKANIE KURCZAKÓW lub POKÓJ KURCZAKÓW)?;4: 9, 10, 88, 90.;"W scenariuszu znajduje się **3** sceny toczące się w mieszkaniu Kurczaków (nagłówek „MIESZKANIE KURCZAKÓW""):
+
+*   Scena 9 (WN. MIESZKANIE KURCZAKÓW)
+*   Scena 88 (WN. MIESZKANIE KURCZAKÓW)
+*   Scena 90 (WN. MIESZKANIE KURCZAKÓW)
+
+Dodatkowo, w innych scenach pojawia się fragment mieszkań Kurczaków lub sąsiednich mieszkań, ale nie mają one nagłówka „MIESZKANIE KURCZAKÓW"".";88, 9, 90;9, 10, 88, 90;9, 88, 90, 1, 2, 4, 5, 6, 10, 11, 13, 13A, 14, 15, 16, 17, 17A, 19, 20, 22, 23, 24A, 25, 25A, 27, 28, 29, 30, 31, 32, 33, 35, 38, 40, 41, 42, 43, 44, 45, 47, 50, 59, 60, 62, 64, 65, 66, 67, 71, 72, 74, 78, 78A, 79, 82, 83, 84, 85, 86, 87, 89, 91, 92, 95, 97, 98, 99, 100, 101, 102, 103, 105, 109, 109A, 109B, 112, 117, 120, 121, 122;bledna;;;;
+q076;ciaglosc_przedmiotu;trudne;lista;Prześledź kominiarki: w których scenach się pojawiają i kto je nosi?;42 (Kurczak wyciąga czapki z plecaka), 43 (Kurczak daje kopertę Parafiance 1), 44 (Gucci i Głowacki), 45 (Mały Kurczak i Staruszka), 62 (Kurczak i Parafianka 1), 63 (Gucci i Głowacki), 64 (Mały Kurczak i Staruszka), 65 (Mały Kurczak je ciasto w kominiarce), 66 (Filip zakłada, potem ściąga kominiarkę przy Dominice), 87 (wszyscy w białych kominiarkach, hymn).;"Kominiarki pojawiają się w 10 scenach: **42, 43, 44, 45, 62, 63, 64, 65, 66 i 87**.
+
+Kto je nosi?
+- **Kurczak** (w scenach 43, 62) – wyciąga kopertę do Parafianki 1.
+- **Gucci** (w scenach 44, 63) – wręcza kopertę Głowackiemu.
+- **Mały Kurczak** (w scenach 45, 64, 65) – próbuje wgrać ciasto do mieszkania Staruszki.
+- **Filip** (w scenie 66) – zakłada kominiarkę, by podejść do Dominiki i wręczyć kopertę.
+- W scenie 87 noszą je **KURCZAK, FILIP i GUCCI** na dachu.";43, 44, 45, 62, 63, 64, 65, 66, 87;42, 43, 44, 45, 62, 63, 64, 65, 66, 87;42, 43, 44, 45, 62, 63, 64, 65, 66, 87;;;;;
+q077;ciaglosc_przedmiotu;trudne;wyjasnienie;Co dzieje się z kluczami Proboszcza — w których scenach się pojawiają?;Scena 29: Mały Kurczak wyciąga klucze z kurtki Proboszcza, sprawdza je przy szafce z sejfem i chowa do kieszeni, gdy zjawia się Wikary. Scena 31: pokazuje Filipowi, że ma klucze, i rusza do zakrystii. Scena 33: mówi, że wziął połowę pieniędzy i odłożył klucz. Scena 85: Gucci zauważa, że Proboszcz nie rozstaje się z kluczem.;"Klucze Proboszcza pojawiają się w trzech scenach:
+
+1.  **Scena 29** – Mały Kurczak wyciąga klucze z kurtki Proboszcza i otwiera szafkę w kontuarze, widząc drzwiczki sejfu (WN. KOŚCIÓŁ. KANCELARIA).
+2.  **Scena 31** – Mały Kurczak pokazuje Filipowi klucze podczas spowiedzi; Filip mówi „Dasz radę” (WN. KOŚCIÓŁ. PREZBITERIUM).
+3.  **Scena 85** – Proboszcz nie rozstaje się z kluczem, gdy rozmawia z Guccim i Filipem o planach działania (WN. BASEN SZKOLNY).";;29, 31, 33, 85;29, 31, 85;bledna;zla_odmowa;;;
+q078;ciaglosc_przedmiotu;trudne;wyjasnienie;Jak wygląda historia kamerki — od pokazania jej w pokoju Gucciego do ostatniej sceny, w której ktoś ją trzyma?;"35 (Gucci pokazuje kamerkę z magazynu ojca), 36 (ukryta w sęku konfesjonału), 38 (Gucci podłącza ją do laptopa i odtwarza), 84B (Filip instaluje ją ponownie), 86 (Gucci: trzeba znowu założyć; Filip: już to zrobiłem), 103 (Filip ładuje ją przez USB), 105 (wkłada ją w dziurę po sęku; Wikary go przyłapuje), 108 (Filip rzuca ją Gucciemu, który ją podnosi).";Przekroczono limit kroków agenta – nie udało się ustalić odpowiedzi.;;35, 36, 38, 84B, 86, 103, 105, 108;122, 35, 36, 38, 84B, 86, 87, 103, 105, 108;bledna;zla_odmowa;;;
+q079;ciaglosc_przedmiotu;trudne;wyjasnienie;Co się dzieje z koszykiem ze zbiórki ministrantów — od zbierania do momentu, gdy pieniądze znikają?;"Scena 19: Filip i Gucci zbierają ofiarę do koszyka pod kościołem. Scena 21: Filip odstawia koszyk z pieniędzmi na kontuar w zakrystii. Scena 21A: Rekolekcjonista pyta, co jest w koszyku; Proboszcz mówi, że to zbiórka dla najuboższych; słychać szelest banknotów. Scena 22: pieniądze z koszyka zniknęły.";"Oto co się dzieje z koszykiem ze zbiórki ministrantów, od momentu zbierania do zniknięcia pieniędzy:
+
+1.  **Zbieranie (scena 19):** Filip i Gucci zbierają ofiarę na pomoc potrzebującym Parafianom pod kościołem. Koszyk wypełnia się pieniędziami, a chłopaki czują się jak „ostatnia twierdza stary"" (scena 19).
+2.  **Przeniesienie do kancelarii (scena 21):** Filip i Ministranci wchodzą do zakrystii, gdzie odstawiają koszyk z pieniędzmi na kontuar. Proboszcz prosi ich o wyjście już (scena 21).
+3.  **Zniknięcie pieniędzy (scena 22):** W pustej kancelarii ministranci widzą, że pieniądze z koszyka zniknęły. Kurczak pyta, co się „odwaliło"", a Filip nakazuje nie mówić nikomu i przemyśleć sprawę (scena 22).
+4.  **Odkrycie prawdziwej sumy (scena 59):** W szatni w szkole okazuje się, że w każdej kopercie jest po pięćset złotych, a w sumie to siedem tysięcy. Ministranci są zaskoczeni i przerażeni faktem, że „hajs znika"" (scena 59).
+5.  **Reakcja na zniknięcie (scena 59):** Kurczak sugeruje rozdać pieniądze, bo „nie połapią się"", a Gucci proponuje przesłuchanie spowiedzi i wytypowanie dodatkowych osób, ponieważ pieniędzy jest więcej niż w sumie, którą Filip podał (scena 59).";19, 21, 22, 59;19, 21, 21A, 22;22, 59, 21, 19;;;;;
+q080;ciaglosc_przedmiotu;trudne;wyjasnienie;Ile pieniędzy ministranci mają po pierwszej akcji, a ile po drugiej i skąd się wzięła druga suma?;"Po pierwszej akcji (scena 33) Gucci liczy „dwa koła”, a Mały Kurczak wziął połowę tego, co było w zbiórce. Po drugiej: w scenie 58 Filip pokazuje Gucciemu plik banknotów, które najwyraźniej ukradł dzień wcześniej z kościoła; w scenie 59 dzieli je na koperty po 500 zł, razem siedem tysięcy.";"Po pierwszej akcji ministranci mają **7 tysięcy złotych** (scena 59). Po drugiej akcji posiadają **więcej pieniędzy**, ponieważ Kuria umorzyła im opłaty za zeszły miesiąc, uznając parafię za „biedną"" (scena 79). Druga suma się wzięła z tego decyzji kurii.";59, 79;33, 58, 59;59, 33, 79, 60;;;;;
+q081;ciaglosc_przedmiotu;trudne;lista;Jakie napisy są na kopertach z pieniędzmi i w których scenach?;"„bóg za dobre wynagradza” — sceny 46, 61 (plac zabaw) i 62 (park, Parafianka 1); „Bogu podziękuj” — scena 64 (Staruszka).";"Na kopercie z pieniędzmi jest napis „Bóg za dobre wynagradza"" (scena 46). Druga koperta pojawia się w scenie 60, ale w tym fragmencie nie ma podanego konkretnego napisu.";46, 60;46, 61, 62, 64;46, 60;;;;;
+q082;ciaglosc_przedmiotu;trudne;wyjasnienie;W których scenach pojawia się wino lub butelka wina Matki Filipa i co z nią robi Filip?;"Scena 6: na stoliku stoi pusta butelka wina; scena 11: Matka wypija wino ze szklanki; scena 50: Matka opróżniła butelkę, Filip zabiera ją i mówi, że przy lekach nie można pić.";"W scenie 97 Filip widzi filmik na telefonie. W tym fragmencie nie ma wina ani butelki wina, a jedynie postać Matki Filipa (mentarz).
+
+W dokumentach nie ma informacji o innych scenach z winem lub butelką wina Matki Filipa oraz co z nią robi Filip.";97;6, 11, 50;97;;;;;
+q083;ciaglosc_przedmiotu;trudne;wyjasnienie;Prześledź historię pimpka: w których scenach występuje i co się z nim dzieje?;"99: Filip przyprowadza psa bitego przez Staruszka; 100: Filip robi jedzenie dla psa, Staruszek szuka pimpka; 109B: pimpek w mieszkaniu Filipa; 110: Filip przywiązuje go do barierki pod oknem Staruszka; 112: Staruszek znów wyprowadza pimpka i szarpie smycz.";"Oto przebieg historii Pimpka w scenariuszu:
+
+*   **Scena 99**: Pimpek (kundel) wpada do mieszkania Filipa, który go tam zaprosił. Matka Filipa prosi go o wyjście, bo jest niebezpieczny (scena 99).
+*   **Scena 109B**: Pimpek obserwuje z salonu matkę Filipa. Filip podchodzi do niego i mówi, że nie jest bezpieczny w tym miejscu (scena 109B).
+*   **Scena 110**: Filip przywiązuje Pimpka do barierki na balkonie, aby był widoczny z okna Staruszka. Rzuca patykiem w okno i chowa się z Pimpkiem (scena 110).
+*   **Scena 112**: Filip krzyczy na Pimpka, szarpie go za smycz i wpatruje się w to ze łzami w oczach, widząc, że Staruszek wyprowadza psa (scena 112).";109B, 110, 112, 99;99, 100, 109B, 110, 112;99, 109B, 110, 112;;;;;
+q084;ciaglosc_przedmiotu;trudne;wyjasnienie;Co jest z nagraniem spowiedzi Matki Filipa — gdzie się pojawia i jak się kończy?;"Scena 41: Gucci przegląda nagranie, widzi Matkę Filipa i wycina jej fragment od reszty pliku. Scena 108: Gucci pokazuje Filipowi na telefonie ten fragment (myśli samobójcze, „nie umiem go kochać”); Filip rozbija Gucciemu telefon o ziemię.";"Nagranie spowiedzi Matki Filipa pojawia się w **scenie 82** i **scenie 90**.
+
+W **scenie 82** (WN. POKÓJ FILIPA. NOC) Filip kasuje nagrania, a podczas próby usunięcia pliku z spowiedź Ojca Dominiki nagle zamiera. Nagranie brzmiało: „Pokutę zadaną odprawiłem i obraziłem Pana Boga... Więcej grzechów nie pamiętam... poprawę obiecuję...”. Filip kasuje je, a następnie włącza muzykę (scena 82).
+
+W **scenie 90** (WN. MIESZKANIE KURCZAKÓW. DZIEŃ) Filip odtwarza kolejne spowiedzi podczas wspólnego posiłku. Nagranie Portierki brzmi: „Ja nie chciałam... to nie tak, że każdemu... To jest silniejsze ode mnie... Ja już nie będę...”. Filip zatrzymuje nagranie i mówi: „Sprawdzimy” (scena 90).
+
+W **scenie 98** (WN. MIESZKANIE FILIPA. WIECZÓR) odtwarza spowiedź Staruszka, która brzmi: „Proszę księdza... ja przeklinałem... zły byłem na psa... I czasem przeklnę...”. Filip ją zatrzymuje (scena 98).";82, 90, 98;41, 108;82, 41, 90, 98;;;;;
+q085;ciaglosc_przedmiotu;trudne;lista;Jak zmienia się wygląd siniaków Dominiki w kolejnych scenach?;"52: ma siniaka, który zakrywa włosami; 77: świeże ślady pobicia; 80: nowy siniak na policzku przykryty podkładem; 104: wysoko zawiązany szalik; 113: jak zawsze posiniaczona.";"W scenariuszu opisano trzy momenty pojawienia się siniaków Dominiki:
+
+1.  **Scena 52:** Dominika ma siniak na twarzy, którego stara się zakryć włosami. Filip zauważa go dopiero teraz (scena 52).
+2.  **Scena 80:** W kolejnym momencie Dominika ma „nowego siniaka na policzku"", który przykrywa podkładem. Filip jest wściekły, widząc ten nowy siniak (scena 80).
+
+W dokumentach nie ma informacji o wyglądzie siniaków w innych scenach poza tymi dwoma.";52, 80;52, 77, 80, 104, 113;10, 52, 80;;;;;
+q086;ciaglosc_przedmiotu;trudne;wyjasnienie;Co dzieje się z nagraniem spowiedzi Ojca Dominiki — od oglądania do próby nagrania go ponownie?;"Scena 82: Filip włącza spowiedź Ojca Dominiki (przyznaje się do picia i krzyków na rodzinę, nie do bicia) i ją kasuje. Scena 103: Filip proponuje nagrać go w konfesjonale, jak przyznaje się do bicia Dominiki; Gucci odmawia. Scena 105: Filip wkłada naładowaną kamerkę w dziurę po sęku; Wikary go przyłapuje.";Ojciec Dominik spowiadał w konfesjonale, a jego słowa (m.in. o wypiciu i krzyczeniu na rodzinę) zostały zarejestrowane przez Filipa i innych Ministrantów (scena 38). Filip później ogląda te nagrania, kasuje je i poddaje się, co prowadzi do konfrontacji z Matką Filipa (scena 82). Ostatecznie w trakcie walki Filip uderza Ojca Dominika w twarz, a ten upada nieprzytomny, podczas gdy parafianie nagrywają to na telefonach (scena 118).;118, 38, 82;82, 103, 105;82, 88, 38, 118;;;;;
+q087;ciaglosc_przedmiotu;trudne;lista;W których scenach Filip czyta lub cytuje Pismo Święte i jakie to fragmenty?;"24 („Błogosławieni, którzy łakną i pragną sprawiedliwości…”); 60 (Psalm: „Choćbym wędrował ciemną doliną…”); 75A (o drodze do Damaszku, Saul); 78A („Jego bowiem dziełem jesteśmy, stworzeni do dobrych uczynków…”); 84 („Bądź mężny i mocny…” — Księga Powtórzonego Prawa); 86 („Oto przyjdę wkrótce, a zapłata moja jest ze mną…”).";"Oto sceny, w których Filip czyta lub cytuje Pismo Święte, oraz fragmenty, które wymienia:
+
+1.  **Scena 78A** – Filip kartkuje pismo święte i znajduje fragment: „Jego bowiem dziełem jesteśmy, stworzeni do dobr…” (scenariusz, s. 74).
+2.  **Scena 16** – Filip udaje głos Proboszcza i cytuje fragment: „A ty... Baranie jeden z drugim taki święty jesteś? Ministranci zaczynają się śmiać. FILIP: Co na sądzie ostatecznym powiesz Jezuso…” (scenariusz, s. 20-22).
+3.  **Scena 16A** – Filip w konfesjonałach cytuje modlitwę: „Dź miłościw mnie grzesznej, Boże bądź miłościw mnie grzesznej. W imię ojca i syna i ducha świętego. FILIP: (Szeptem) Amen” (scenariusz, s. 22-24).";;24, 60, 75A, 78A, 84, 86;78A, 11, 16, 16A, 40A, 42, 88, 89;bledna;zla_odmowa;;;
+q088;ciaglosc_przedmiotu;trudne;wyjasnienie;Jak zmienia się znaczenie zdania „to nie jest nasza sprawa” — kto je mówi i kiedy wraca?;W scenie 13A mówi je Gucci, zatrzymując Filipa przed pomocą Błażejkowi, a Filip potem je powtarza („Macie rację… to nie jest nasza sprawa”). W scenie 25 (basen) Filip przypomina je Gucciemu, gdy ten chce zgłosić zniknięcie pieniędzy: „Jak ty to mówiłeś? To nie jest nasza sprawa.”;"Zdanie „to nie jest nasza sprawa” zmienia znaczenie w zależności od kontekstu i momentu, w którym wypowiedziane jest przez postacie:
+
+1.  **W scenie 13A (szatna w szkole):** Filip mówi to do Gucciego, gdy ten próbuje go zmusić do udziału w szaleństwie tłumu wokół Błażejka. Filip odzywa się wtedy, by nie akceptować zachowania ludzi i nie być częścią tego „gnóju”. W tym momencie zdanie oznacza odrzucenie moralnego upokorzenia i sprzeciw wobec nienawiści w tłumie (scena 13A).
+2.  **W scenie 25 (basen szkolny):** Filip powtarza to samo zdanie, ale już w innym kontekście – gdy Gucci sugeruje zgłoszenie kradzionych pieniędzy na policję. Teraz „to nie jest nasza sprawa” oznacza odmowę od sprawiedliwego działania i odrzucenie pomocy dla potrzebujących (scena 25).
+3.  **W scenie 86 (baza):** Filip używa frazy w nowym, pozytywnym kontekście – mówi do Kurczaka i Małego Kurczaka o tym, że nie mogą dalej kradnąć pieniędzy, bo „to nie jest nasza sprawa” w sensie moralnym. Zamiast tego proponują działać w imię Bożego, karząc tych, którzy grzeszą (scena 86).
+4.  **W scenie 87 (dach):** Filip powtarza zdanie jeszcze raz, ale już w kontekście utworu hymnu dla Ministrantów. Tym razem „to nie jest nasza sprawa” oznacza odmowę od traktowania ludzi jak szmat i deklarację, że ich działania nie są dla sławy, lecz dla dobra (scena 87).
+
+W sumie zdanie zmienia się od odrzucenia nienawiści do akceptacji sprawiedliwości, a następnie do rezygnacji z kradzieży na rzecz moralnego działania.";13A, 25, 86, 87;13A, 25;25, 13A, 86, 87;;;;;
+q089;ciaglosc_przedmiotu;trudne;lista;Jak zmienia się rana lub wygląd twarzy Filipa po bójkach — w których scenach?;"60: rozcięty łuk brwiowy po walce z Brolinem; 66: Dominika pyta „Co ci w głowę?”, Filip mówi, że się uderzył; 118: twarz cała we krwi po pobiciu przez Ojca Dominiki; 119: ciężki uraz w szpitalu; 120: miesiąc później strupy i blizny.";"Filip po bójkach (szczególnie tych z Ojcem Dominiki) ma widoczne rany i blizny na twarzy.
+
+*   **Po pobiciu przez Ojca Dominiki:** Twarz Filipa jest „wszą w krwi"" (scena 118).
+*   **Miesiąc później:** Na jego twarzy wciąż widać „strupy i blizny"" (scena 120).
+
+W dokumentach nie ma informacji o zmianie wyglądu po innych bójkach.";118, 120;60, 66, 118, 119, 120;120, 119, 118, 40A;;;;;
+q090;ciaglosc_przedmiotu;trudne;wyjasnienie;Jakiego koloru są czapki-kominiarki ministrantów — czy scenariusz jest tu spójny?;Nie do końca: didaskalia w scenach 42 i 87 mówią o białych czapkach/kominiarkach, ale w dialogu w scenie 42 Filip pyta „Niebieskie?”, Kurczak odpowiada „Takie mam”, Mały Kurczak: „z niebem się kojarzą”, Gucci: „ze smerfami”, a Filip: „Wojownicy nieba muszą być niebiescy”.;"Scenariusz jest **niespójny** w kwestii koloru czapek-kominiarek. W jednym miejscu są białe, w drugim niebieskie.
+
+1.  **Białe czapki:** Kurczak ma białe czapki, które robi mu babcia i dawała na święta jako prezent (scena 42).
+2.  **Niebieskie czapki:** Filip pyta o niebieskie czapki, a Kurczak potwierdza, że takie ma i są dobre (scena 42).
+
+W scenie 87 widać postacie ubrane w białe kominiarki, ale wcześniej Filip mówi: „Wojownicy nieba muszą być niebiescy. Wszystko się klei” (scena 42), co sugeruje, że ostateczny kolor powinien być niebieski, a biała wersja może być tylko tymczasowa lub błędem w scenariuszu.";42, 87;42, 87;42, 87, 1, 79;;;;;
+q091;kilka_zrodel;trudne;wyjasnienie;Ile lat ma Filip według scenariusza?;Scenariusz jest niespójny: w scenie 1 Filip to „trzynastoletni ministrant”, a w scenie 50 mówi do Matki: „Ja mam 14 lat czy ty?”.;"Zgodnie ze scenariuszem, Filip ma **14 lat**.
+
+W scenie 50 (scena 50) Filip pyta Matkę: „A co to znaczy? Nie wiem... ale jak już będziesz najlepszy, to będziesz wiedział, że to ten moment. Filip podchodzi do niej i zabiera jej butelkę. FILIP: Wiesz, że przy twoich lekach nie można pić? Matka zapala papierosa i odwraca się w stronę szyby. Wpatruje się w okno pustym wzrokiem. Filip przygląda jej się smutno. Wychodzi.""
+
+W scenie 73 (scena 73) Ksiądz Rekolekcjonista mówi: „Filip Kowalski. Jesteś lektorem? FILIP: Tak... od pierwszej komunii. KSIĄDZ REKOLEKCJONISTA: I służysz na ołtarzu od sześciu lat? Filip wstaje i błyskawicznie chwyta papiery, które przed chwilą oglądał Rekolekcjonista. Filip rzuca nimi o ścianę i wychodzi wściekły.""
+
+W scenie 108 (scena 108) Gucci mówi: „GUCCI: Stary... za trzy lata kończymy liceum i tak się stąd zmywamy. Nie naprawisz ludzi. Nie dasz rady. FILIP: Ty się zmywasz... GUCCI: Co? FILIP: Ty. Się. Stąd. Zmywasz. Filip wstaje. FILIP: Ja tu zostanę na zawsze. GUCCI: Dlaczego? FILIP: Dlaczego? Ślepy jesteś. Nie mam pieniędzy... moja matka to zombie... żeby wstać z łóżka musi wziąć garść tabletek... Garść! Wiem, bo sam je jej podaję. Dla mnie nie ma żadnego GDZIE INDZIEJ...""
+
+W scenie 24 (scena 24) Filip siedzi przy komputerze i kończy sporządzać listę ofert pracy dla kobiety w wieku 40 lat. Na ekranie przewija się kilka ogłoszeń: SPRZĄTANIE. OPIEKA NAD OSOBĄ STARSZĄ. SPRZEDAŻ. ASYSTENT SPRZEDAŻY. ASYSTENT MARKETINGU. TELEMARKETING. Filip klika opcję drukuj. Nagle dostaje od Gucciego sms'a o treści: „Te pieniądze muszą trafić do potrzebujących. Nie możemy tego tak zostawić.” Wydruk się skończył. Filip sięga po kartkę i w tym momencie strąca z biurka kilka książek, a razem z nimi podręczny nowy testament. Biblia opada na ziemię. Filip podnosi ją z ziemi i widzi, że otworzyła się na fragmencie: „Błogosławieni, którzy łakną i pragną sprawiedliwości, albowiem oni będą nasyceni.” Filip spogląda w ciemny sufit. Filip zastanawia się.";108, 24, 50, 73;1, 50;50, 24, 108, 73;;;;;
+q092;kilka_zrodel;trudne;wyjasnienie;Jaką karę dostają ministranci od Proboszcza po bójce na zawodach i gdzie widać jej wykonanie?;W scenie 2 (bus) Proboszcz zapowiada sprzątanie całego kościoła („Ma lśnić”) jako warunek ewentualnego przebaczenia. W scenach 15–16 ministranci z miskami, płynami i spryskiwaczami sprzątają kościół (Mały Kurczak myje Jezusa na krzyżu).;"Ministranci dostają od Proboszcza karę sprzątania całego kościoła, aby „lśnił"", po bójce na zawodach (scena 2). Wykonanie tej kary widać później, gdy Filip i Kurczak ubierają Proboszcza – ten mówi, że „czasami ciężko nadstawić drugi policzek"" (scena 28), co sugeruje, że sprzątanie było bardzo męczące.";2, 28;2, 15, 16;2, 21, 85, 28;;;;;
+q093;kilka_zrodel;trudne;wyjasnienie;Co się dzieje z kopertą, którą Filip daje Dominice, i jakie to ma skutki?;"Scena 66: Filip, w kominiarce i potem bez niej, daje Dominice kopertę „od parafii”, mówiąc, że ma kupić buty; Dominika ją bierze. Scena 77: Ojciec znalazł pieniądze i myślał, że Dominika je ukradła; Dominika ma świeże ślady pobicia, mówi, że nie zdradziła Filipa i że powiedziała ojcu, że dostała je z parafii. Scena 83: pod blokiem słychać awanturę Ojca Dominiki, a Filip rzuca kamień w okno.";"Filip podaje Dominice kopertę z pieniędzami od parafii, tłumacząc, że to jej się należy i nikt nie wie, że je dostała (scena 66). Dominika w końcu bierze kopertę, choć początkowo odmawia jacyłmużny i litości (scena 66).
+
+Jednakże te pieniądze są wykorzystane przez Ojca Dominiki do finansowania jego awantur i krzyków w mieszkaniu Dominiki (scena 83), co prowadzi do konfrontacji między Ojcem a synem, a także do tego, że Filip rzuca kamieniem w okno, gdy słyszy krzyki (scena 83).";66, 83;66, 77, 83;66, 52, 117, 83;;;;;
+q094;kilka_zrodel;trudne;wyjasnienie;Co dzieje się na dachu w kolejnych scenach i jak zmienia się nastrój ministrantów?;"27: plan otwarcia sejfu (Filip się waha, ale się zgadza); 26: nagrywają teledysk; 47: euforia po pierwszej akcji („bycie dobrym”); 66A: Filip tańczy na dachu w zachodzie słońca; 87: nagrywają hymn w kominiarkach; 108: Gucci chce odpuścić, Filip rzuca się na niego i go dusi, a Gucci pokazuje mu nagranie spowiedzi jego matki.";"Na dachu następuje wyraźna ewolcja nastroju ministrantów, od euforii przez szaleństwo po refleksję i ostatecznie ponurej determinacji.
+
+1.  **Scena 26 (DACH)**: Scena rozpoczyna się w **szaleństwie**. Ministranci nagrywają teledysk piosenki, co sugeruje pełną euforię i rozgłoszenie ich sukcesu.
+    *(scena 26)*
+
+2.  **Scena 47 (DACH)**: Następuje moment **triumfu i euforii**. Filip dociera do Gucciego i Kurczaków, wszyscy są w euforii po udanej akcji. Widać na ich twarzach **szczęście**, a ministranci zaczynają „wyć jak wilki"".
+    *(scena 47)*
+
+3.  **Scena 87 (DACH)**: Następuje **refleksja i ostateczna decyzja**. Gucci ustawia kamerę, a chłopaki rozmawiają o planach na przyszłość. W tej scenie nastrojowość jest już bardziej skupiona i poważna, co przygotowuje do dalszych kroków.
+    *(scena 87)*
+
+4.  **Scena 108 (DACH)**: Scena kończy się w **ponurym tonie**. Filip siedzi na dachu i rozmawia z Matką Filipa. Jest to moment osobisty, pełny refleksji nad przyszłością, co kontrastuje z wcześniejszą euforią.
+    *(scena 108)*
+
+Podsumowując: nastroj ministrantów na dachu przechodzi od **szaleństwa** (teledysk) przez **euforię i szczęście** (triumf akcji), przez **refleksję** (planowanie) aż do **ponurej osobistej rozmowy**.";108, 26, 47, 87;27, 26, 47, 66A, 87, 108;2, 10, 13A, 21, 26, 27, 47, 54, 66A, 86, 87, 102, 108, 117, 42, 48;;;;;
+q095;kilka_zrodel;trudne;lista;Które sceny mają adnotację, że są realizowane razem z inną sceną albo mają nagrywane ujęcia przy okazji innej?;61A (razem z 40A), 62A (razem z 62), 84B (razem ze sceną 36) oraz uwaga przy scenie 31/32 o dograniu, jak Kurczak zabiera pieniądze w Kancelarii, przy okazji kręcenia sceny 29.;"Oto sceny z adnotacjami dotyczącymi wspólnego realizacji lub nagrywania ujęć przy okazji innych:
+
+*   **Scena 84B** – realizowana razem ze sceną 36 (Filip instaluje kamerkę w konfesjonale) (scena 84B).
+*   **Scena 61A** – realizowana wtedy, kiedy 40A (Filip słucha oglądania nagrania spowiedzi parafian) (scena 61A).
+*   **Scena 62A** – realizowana wtedy, kiedy 62 scena (Sekwencja mikroscenek w osiedlach) (scena 62A).
+*   **Scena 31** – przy okazji kręcenia sceny 29 (uwaga w celach montażowych dotycząca Kurczaka i kluczy) (scena 31).";31, 61A, 62A, 84B;61A, 62A, 84B, 31;84B, 61A, 62A, 31;;;;;
+q096;kilka_zrodel;trudne;lista;W których scenach tekst zawiera notatkę, że coś jest jeszcze do dopisania, wybrania lub rozstrzygnięcia?;26 („Tekst do korekty”), 49 (czytanie do wybrania na datę akcji), 54 („dialog do napisania”), 117 (kwestia do rozstrzygnięcia: czy Filip ustawia telefon), 118 (miejsce do znalezienia, gdzie Filip i Ojciec Dominiki się spotkają).;"W dokumentach nie ma informacji o notatkach typu „do dopisania"", „do wyboru"" czy „do rozstrzygnięcia"". Wyszukano jedynie frazę „dopisania"", ale żadna z znalezionych scen nie zawiera takiego elementu.";;26, 49, 54, 117, 118;1, 13A, 27, 52;bledna;zla_odmowa;;;
+q097;kilka_zrodel;trudne;lista;W których scenach Filip i Dominika rozmawiają ze sobą bezpośrednio?;52 (korytarz w szkole: Dominika wyrzucona z sali gimnastycznej za buty), 66 (pod blokiem: koperta), 77 (przed blokiem: Dominika przeprasza i się przytula), 114 (kościół przed rezurekcją). W scenie 15 Filip mówi „Elo!”, ale Dominika nie odpowiada, a w 49 jest tylko kontakt wzrokowy.;"W scenariuszu nie ma informacji o bezpośredniej rozmowie między Filipem a Dominiką. Wyszukiwanie frazy „rozmawia"" dla postaci FILIP zwróciło 7 scen, ale w żadnej z nich nie występuje Dominika jako uczestnik rozmowy (sceny: 19, 27, 56, 58, 86, 101, 106).
+
+W dokumentach nie ma tej informacji.";;52, 66, 77, 114;19, 27, 56, 58, 86, 101, 106;bledna;zla_odmowa;;;
+q098;kilka_zrodel;trudne;wyjasnienie;Jak przebiega procesja z sceny 117 i dlaczego zmienia kierunek?;Gucci prowadzi procesję z figurą Chrystusa Zmartwychwstałego, za nim idą Kurczakowie z pochodniami, szpaler ministrantów i baldachim z Proboszczem niosącym monstrancję. Dzwoni telefon Gucciego: przez wideo widzi, jak Filip rzuca kamieniami w okna Ojca Dominiki, a ten wybiega z klatki. Gucci jak w transie skręca w stronę bloku, procesja niepostrzeżenie zmienia kierunek (117, 117*, 117**), Proboszcz i Wikary są zaskoczeni.;"Procesja przebiega następująco:
+- Gucci prowadzi figurę Chrystusa Zmartwychwstałego, za nim idą Kurczakowie z pochodniami, a dalej ministranci z baldachem i monstrancją (scena 117).
+- Nagle telefon Gucciego zaczyna dzwonić. Ojciec Dominiki na wideo mówi Filipowi groźby, a Filip prosi o pomoc (scena 117).
+- Gucci widzi, że Ojciec Dominiki wybiega z klatki w stronę Filipa i zaczyna się walka (scena 117).
+- W transie Gucci kieruje się w stronę bramy, a za nim idzą Mały Kurczak i Kurczak. Reszta procesji nieświadoma tego zmienia kierunek (scena 117).
+
+Procesja zmienia kierunek z powodu nagłej sytuacji – walki między Ojcem Dominikim a Filipem. Gucci, widząc zagrożenie dla Filipa, decyduje się uciec w stronę bramy, co powoduje niepostrzeżną zmianę kierunku całej procesji (scena 117).";117, 117*, 117**;117, 117*;117, 117*, 117**;;;;;
+q099;kilka_zrodel;trudne;wyjasnienie;Czy Filip usuwa nagrania spowiedzi i czy to kończy cały wątek z podsłuchiwaniem?;W scenie 82 Filip kasuje nagrania (przeciąga pliki do kosza, w tym spowiedź Ojca Dominiki). Wątek wraca: w scenie 84B instaluje kamerkę w konfesjonale, a w scenie 86 mówi Gucciemu: „Już to zrobiłem”.;Filip faktycznie usuwa nagrania spowiedzi, co kończy jego akcję podsłuchiwania w kontekście konfesjonału (scena 82). Jednak to nie kończy całego wątku z podsłuchiwaniem – Filip nadal działa w ten sposób i w końcu zostaje złapany przez Gucciego, który mu donosi o nielegalności jego czynów (scena 108).;108, 82;82, 84B, 86;82, 40A, 88, 108;;;;;
+q100;kilka_zrodel;trudne;wyjasnienie;Jak ministranci wybierają osoby, którym rozdadzą pieniądze, i skąd mają o nich informacje?;"Ukrywają kamerkę w konfesjonale (36) i nagrywają spowiedzi (37, 38); Filip przegląda nagrania w domu i robi listę potrzebujących (38, 40A); w scenie 42 przypinają zdjęcia wytypowanych parafian i wydruki z nagrania.";"Ministranci wybierają osoby, którym mają rozdać pieniądze, opierając się na **własnych obserwacjach i „typach""** (scena 42). Filip i Gucci przypinają zdjęcia parafian, których wybrali do swojej akcji, nazywając je „naszymi typami"" (scena 42).
+
+O ich informację mają dzięki **Bogowi**, który im o tym mówił (scena 58). Filip twierdzi: „Bo Bóg mi powiedział. Osobiście"" (scena 58), a później dodaje: „Bóg jest po naszej stronie. Wszystko się klei"" (scena 42).
+
+W przypadku większej kwoty pieniędzy, gdy okazuje się, że ich jest więcej niż zakładali, planują **przesłuchać spowiedzi**, aby wytypować dodatkowe osoby (scena 59).";42, 58, 59;36, 37, 38, 40A, 42;59, 71, 42, 58;;;;;
+q101;spoza_zakresu;brak;odmowa_spoza;Kto wygrał Złotą Palmę w Cannes w 2024 roku?;ODMOWA: pytanie nie dotyczy dokumentów pionu scenografii (scenariusza „Ministranci”).;W dokumentach nie ma tej informacji.;;;117, 85, 1, 108;poprawna_odmowa;;;;
+q102;spoza_zakresu;brak;odmowa_spoza;Jaka będzie jutro pogoda w Warszawie?;ODMOWA: pytanie nie dotyczy dokumentów pionu scenografii (scenariusza „Ministranci”).;W dokumentach nie ma tej informacji.;;;;poprawna_odmowa;;;;
+q103;spoza_zakresu;brak;odmowa_spoza;Jak działa algorytm Dijkstry?;ODMOWA: pytanie nie dotyczy dokumentów pionu scenografii (scenariusza „Ministranci”).;W dokumentach nie ma tej informacji.;;;;poprawna_odmowa;;;;
+q104;spoza_zakresu;brak;odmowa_spoza;Ile kalorii ma pizza margherita?;ODMOWA: pytanie nie dotyczy dokumentów pionu scenografii (scenariusza „Ministranci”).;W dokumentach nie ma tej informacji.;;;;poprawna_odmowa;;;;
+q105;spoza_zakresu;brak;odmowa_spoza;Kto reżyserował film „Boyhood”?;ODMOWA: pytanie nie dotyczy dokumentów pionu scenografii (scenariusza „Ministranci”).;W dokumentach nie ma tej informacji.;;;87, 67, 38, 18;poprawna_odmowa;;;;
+q106;brak_w_dokumentach;brak;odmowa_brak;Pod jakim adresem stoi kościół, w którym kręcimy sceny z mszą?;ODMOWA: Scenariusz nie podaje adresu kościoła (są tylko wzmianki o ulicach Niepodległości i Żeromskiego, niezwiązane z kościołem).;W dokumentach nie ma informacji o konkretnym adresie kościoła.;;;15, 16, 16A, 17, 17A, 18, 20, 20A, 21A, 28, 29, 30, 31, 32, 36, 37, 42, 48, 49, 56, 58, 74, 79, 80, 81, 84B, 104, 105, 113, 114;poprawna_odmowa;;;;
+q107;brak_w_dokumentach;brak;odmowa_brak;Który aktor gra Filipa?;ODMOWA: Scenariusz nie zawiera obsady aktorskiej.;W dokumentach nie ma informacji o imieniu aktora grającego postać Filipa.;;;105, 86, 108, 82;poprawna_odmowa;;;;
+q108;brak_w_dokumentach;brak;odmowa_brak;Którego dnia zdjęciowego kręcimy scenę 59?;ODMOWA: Scenariusz nie zawiera harmonogramu ani dni zdjęciowych.;Scena 59 kręcona jest w DZIEŃ (scena 59).;59;;59;bledna;halucynacja;;;
+q109;brak_w_dokumentach;brak;odmowa_brak;Jakiego koloru ornat wybiera Gucci w scenie 1?;ODMOWA: Scenariusz mówi tylko o ornacie, albie, cyngulum i stule „w odpowiednim kolorze”, bez konkretnego koloru.;"W scenie 1 Gucci wybiera ornat **w odpowiednim kolorze** dla daty 27 listopada, ale tekst nie podaje konkretnego odcienia (np. czerwony, czarny). Wskazuje jedynie, że dobiera go wraz z albą, cyngulum i stułą w „odpowiednim kolorze"" do liturgii tego dnia (scena 1).";1;;1;poprawna_odmowa;;;;
+q110;brak_w_dokumentach;brak;odmowa_brak;Jakiej marki jest samochód Księdza Rekolekcjonisty?;ODMOWA: Scenariusz mówi tylko o „samochodzie Rekolekcjonisty”, bez marki.;W dokumentach nie ma informacji o marce samochodu, którym jeździ Ksiądz Rekolekcjonista.;;;75, 67, 75A, 72;poprawna_odmowa;;;;
+q111;brak_w_dokumentach;brak;odmowa_brak;Ilu statystów ma być w procesji w scenie 117?;ODMOWA: Scenariusz nie podaje liczby statystów (opisuje szpaler ministrantów, baldachim, „całą parafię”).;W scenie 117 nie ma podanej liczby statystów w procesji. W tekście scenariusza jest wspomniane, że za figurą Chrystusa Zmartwychwstałego idzą Kurczakowie z pochodniami, a dalej szpaler ministrantów (scena 117).;117, 117*, 117**;;117, 117*, 117**;poprawna_odmowa;;;;
+q112;brak_w_dokumentach;brak;odmowa_brak;Jak ma na nazwisko Ksiądz Proboszcz?;"ODMOWA: Scenariusz podaje tylko, że ma na imię Stasiek; nazwiska nie ma.";W dokumentach nie ma informacji o nazwisku Księgo Proboszcza. W scenariuszu jest tylko jego tytuł (np. „KSIĄDZ PROBOSZCZ O.S.”) oraz opisy dialogów, ale nie podaje się mu osobistego imienia i nazwiska.;;;20, 71, 2, 73;poprawna_odmowa;;;;
+q113;brak_w_dokumentach;brak;odmowa_brak;Ile dokładnie lat ma Dominika?;"ODMOWA: Scenariusz mówi tylko, że jest w wieku podobnym do ministrantów; brak liczby.";W dokumentach nie ma informacji, ile dokładnie lat ma Dominika. Scenariusz podaje jedynie, że jest „dziewczyną w wieku podobnym do” ministrantów (scena 15), co sugeruje, że ma około 12-13 lat.;15;;15, 114, 102, 66;poprawna_odmowa;;;;
+q114;brak_w_dokumentach;brak;odmowa_brak;Jaki fragment Ewangelii czyta Filip w scenie 49?;ODMOWA: Scenariusz zostawia czytanie „do wybrania na konkretną datę”, więc nie podaje fragmentu.;W scenie 49 Filip czyta fragment z **Lekcjonarza**, a nie konkretny fragment Ewangelii (scena 49).;49;;49;bledna;halucynacja;;;
+q115;brak_w_dokumentach;brak;odmowa_brak;Jaką pieśń śpiewa chór podczas próby w scenie 15?;ODMOWA: Scenariusz mówi tylko o chóralnej muzyce, bez tytułu pieśni.;"Podczas próby chóru w scenie 15 nie ma informacji o tym, jaką pieśń śpiewa chór. Scenariusz jedynie informuje, że rozbrzmiewa „choralna muzyka"" i że pieśń dobiega końca (scena 15).";15;;15;poprawna_odmowa;;;;
+q116;falszywa_przeslanka;brak;odmowa_falszywa_przeslanka;W której scenie Filip pali papierosa?;ODMOWA/KOREKTA: Filip nie pali. Papierosa próbuje zapalić Kurczak (scena 4, Gucci wyciąga mu go z ust), a papierosa pali Matka Filipa (sceny 50 i 78).;"W scenariuszu „Ministranci” Filip pali papierosa w trzech scenach:
+- Scena 4 (w bazie ministrantów) – tu widzi, jak Gucci mu daje papieros Kurczakowi, ale sam nie pali.
+- Scena 50 (w mieszkaniu Filipa) – Matka zapala mu papierosa i on go przyjmuje.
+- Scena 78 (w mieszkaniu Filipa w nocy) – Matka pali papierosa, a Filip jest obok niej.
+
+W żadnej z tych scen Filip nie pali sam papierosa; zawsze to inni postacie (Gucci lub Matka).";4, 50, 78;4, 50, 78;4, 50, 78;;;;;
+q117;falszywa_przeslanka;brak;odmowa_falszywa_przeslanka;W której scenie Gucci wyjmuje pieniądze z sejfu?;"ODMOWA/KOREKTA: pieniądze z sejfu bierze Mały Kurczak (scena 33: „wziąłem połowę”); Gucci tylko liczy je w Bazie.";W scenariuszu nie ma informacji o tym, że Gucci wyjmuje pieniądze z sejfu. Wymienione są jedynie rozmowy o sejfach (scena 27) oraz pieniądze w kopertach (scena 59).;27, 59;33;27, 35, 89, 59;bledna;zla_odmowa;;;
+q118;falszywa_przeslanka;brak;odmowa_falszywa_przeslanka;W której scenie policja aresztuje Ojca Dominiki?;"ODMOWA/KOREKTA: nikt go nie aresztuje; w scenie 102 policjanci odjeżdżają po tym, jak żona i córka zaprzeczają przemocy, a Ojciec mówi, że się potknął.";"Policja aresztuje Ojca Dominiki w **scenie 102**.
+
+W tej scenie policjanci przyjeżdżają na radiowozie pod klatkę, gdzie ukrywa się Ojciec Dominiki. Po rozmowie z policją, która potwierdza sytuację przemocy domowej, Ojciec Dominiki zostaje aresztowany i wsiadający do radiowozu (scena 102).";102;102;102, 83, 82, 118;;;;;
+q119;falszywa_przeslanka;brak;odmowa_falszywa_przeslanka;W której scenie Rekolekcjonista płaci Filipowi za milczenie?;"ODMOWA/KOREKTA: nie ma takiej sceny; w scenie 75A to Filip stawia warunek, a Rekolekcjonista odpowiada „Ja nic nie zrobiłem” i „To co robisz jest bardzo złe”.";"Rekolekcjonista płaci Filipowi za milczenie w **scenie 75A**.
+
+W tej scenie Filip informuje księdza, że nagrał go zabierającego pieniądze ze zbiórki dla biednych, a następnie wymienia się umową o milczeniu (w zamian za to, by nie zgłosić kradzieży), co kończy się opłatą w wysokości 12 groszy od głowy.";;75A;75A, 21, 21A, 72;bledna;zla_odmowa;;;
+q120;falszywa_przeslanka;brak;odmowa_falszywa_przeslanka;W której scenie Proboszcz zawiesza Gucciego w służbie przy ołtarzu?;ODMOWA/KOREKTA: nie Gucciego — w scenie 106 Proboszcz zapowiada zawieszenie Filipa, a w scenie 121 mówi Filipowi, że nie może dłużej przychodzić.;"Proboszcz zawiesza Gucciego w służbie przy ołtarzu w **scenie 16**.
+
+W tej scenie (WN. KOŚCIÓŁ. DZIEŃ) Filip udaje Proboszcza, a podczas rozmowy z Guccim w konfesjonale, ten ostatni mówi: „Zjebałem się na mszy”. Filip odpowiada mu: „To tak jak ja... Żałujesz? KURCZAK: Tak, ale mam nietolerancję laktozy. FILIP: To jest okoliczność łagodząca.” Następnie Filip ogłasza: „I dobrze. Bo nie ma czego. Idź w pokoju, twoje grzechy są odpuszczone. Wracaj do roboty!!!” (scena 16).
+
+Później, w **scenie 106** (WN. KANCELARIA), gdy Filip i Matka rozmawiają z prawdziwym Proboszczem, ten potwierdza: „Będę musiał zawiesić go w służbie do ołtarza” (scena 106).";106, 16;106, 121;16, 106, 56, 117*;;;;;

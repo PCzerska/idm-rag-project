@@ -89,6 +89,7 @@ Ta sama zmiana zmierzona w różnych konfiguracjach (Δ R@5 / Δ MRR):
 | G10 | E5 | hybrid | pin | cross | premise | **0.787** | 0.917 | 0.095 | **1.00** | 0.848 | **0.722** | 0.10 |
 | G11 | `20261216-171119` | hybrid | pin | cross | notes | **0.787** | 0.783 | 0.229 | 0.87 | 0.752 | 0.497 | 0.05 |
 | G12 | **E6** (E5 + `SCENE_COUNT=meta`) | hybrid | pin | cross | premise | **0.787** | **0.925** | **0.086** | **1.00** | **0.857** | 0.709 | **0.80** |
+| G13 | agent (`--agent`, narzędzia) | hybrid | pin | cross | prompt agenta | 0.787* | 0.742 | 0.276 | 0.87 | 0.705 | 0.309 | 0.40 |
 
 Dodatkowo, sprzed przejścia na `-mlx` (te same 120 pytań, inne tagi modelu – nie porównujemy
 wprost z G1–G10): E1 `qwen3.5:4b` refusal_ok 0.817, citation_hit 0.686, list_f1 0.499, 11.7 s;
@@ -108,6 +109,18 @@ G11 i G12 ([omówienie](zloty_zbior.md#prompt-notes-promptnotes--wynik-negatywny
   razem nie ma w nagłówku (q057), i zostają dla modelu. Inne różnice (q076 `list_f1`, q100
   citation_hit) to zmienność modelu między przebiegami. Reguły powstały na pytaniach dev, więc
   wynik jest optymistyczny ([omówienie](zloty_zbior.md#liczenie-scen-w-kodzie-scene_countmeta)).
+- **G13, agent z narzędziami** (2026-12-28, `eval/baseline/agent.*`, gałąź `agent-narzedzia`):
+  zamiast potoku odpowiada agent (`create_agent`, `qwen3.5:4b-mlx`) z narzędziami `search_docs`
+  (retrieval jak w E5/E6), `get_scene` i `find_scenes` ([opis](ewaluacja.md#tryb-agenta---agent-e3-z-kursu)).
+  \*R@5 to ranking samego retrievalu, taki sam jak w E6 – kontekst agenta zależy od jego wywołań
+  narzędzi (`agent_recall` 0.76, średnio 1.24 wywołania na pytanie). Wynik negatywny: gorzej niż
+  E6 we wszystkich metrykach oprócz fałszywej przesłanki (refusal_ok 0.20 → 0.60, 5 pytań);
+  najwięcej traci w `agregacja_liczenie` (13 pytań gorzej, 2 lepiej), `kilka_zrodel` (`list_f1`
+  0.71 → 0.17) i `ciaglosc_przedmiotu` (0.71 → 0.39). Hipotezy przyczyn 52 błędów
+  (`scripts/bledy_agenta.py`): narzędzia nie dotarły do oczekiwanych scen – 35 (`find_scenes`
+  z frazą, której nie ma w tekście, zwraca 0 scen, albo zwraca ponad 100), odmowa mimo trafnych
+  scen – 11, limit kroków – 3, odpowiedź na pytanie bez odpowiedzi w dokumentach – 2 (q108, q114).
+  Przy modelu 4b agent nie zastępuje E6; propozycje poprawek: [TODO](TODO.md#agent--wyniki-i-propozycje-poprawek).
 
 ### Wkład składników: E5 bez jednego składnika
 
@@ -206,6 +219,7 @@ Od E5 odejmujemy po jednym składniku, reszta bez zmian (Δ = wynik bez składni
 | E4 (+ reranking) | 27.5 | **+19 s – cross-encoder na 20 kandydatach, CPU** (bez obciążenia laptopa ~11–16 s) |
 | E5 (+ `premise`) | 29.6 | +2 s |
 | E6 (+ liczenie scen w kodzie) | 21.9 | 16 pytań bez retrievalu i LLM (~0 s); część różnicy to mniejsze obciążenie laptopa |
+| agent (narzędzia, `4b-mlx`) | 26.4 | +4.5 s względem E6 – kilka wywołań LLM na pytanie; cały przebieg 102 min (~51 s/pytanie z retrievalem do metryk) |
 | query rewriting | – | +~2 s (`rewrite`) / ~5 s (`hyde`) na pytanie, +1 wywołanie LLM |
 | E2 (`9b` zamiast `4b`) | 50.1 | 4× wolniej niż E1 |
 
@@ -292,6 +306,7 @@ skróconego arkusza z 2026-12-12):
 | prompty `strict`, `detail`, `partial`, `notes` | – | ujemny (fałszywe odmowy) | – | odrzucone |
 | query rewriting `rewrite` / `hyde` | ujemny / zerowy | – | +1 wywołanie LLM | odrzucone |
 | większy LLM (`9b`) | – | cytowania lepsze, listy gorsze | 4× wolniej | odrzucone |
+| agent z narzędziami (`get_scene`, `find_scenes`, `4b`) | – | ujemny (refusal_ok −0.18, `count_ok` −0.40, `list_f1` −0.40), lepszy tylko przy fałszywej przesłance | +4.5 s, kilka wywołań LLM | odrzucone przy 4b |
 | GraphRAG (scenariusz jako graf) | niezmierzone | niezmierzone | ekstrakcja grafu: 140 wywołań LLM (raz) | planowane |
 
 Najwięcej dał **retrieval** (hybrid + reranking): wyższy recall utrzymuje się na zbiorze
