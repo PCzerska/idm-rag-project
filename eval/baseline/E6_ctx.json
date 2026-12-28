@@ -1,0 +1,1832 @@
+{
+  "experiment": {
+    "golden": "eval/pytania.jsonl",
+    "split": "dev",
+    "collection": "scenariusz_sceny",
+    "chunking": "prepared",
+    "chunks": 140,
+    "embed_model": "qwen3-embedding:0.6b",
+    "embed_query_instruction": "Given a question, retrieve passages from the documents that answer it",
+    "index_embed_model": "qwen3-embedding:0.6b",
+    "top_k": 5,
+    "retrieval": "hybrid",
+    "scene_filter": "pin",
+    "rerank": "cross",
+    "rerank_model": "BAAI/bge-reranker-v2-m3-int8",
+    "rerank_candidates": 20,
+    "query_rewrite": "off",
+    "query_rewrite_model": null,
+    "llm_model": "qwen3.5:4b-mlx",
+    "llm_temperature": 0.0,
+    "llm_reasoning_effort": "none",
+    "structured_output": "prompt",
+    "prompt": "premise",
+    "scene_count": "meta",
+    "list_mode": "off",
+    "list_candidates": null,
+    "context_order": "scene",
+    "refusal_retry": "off",
+    "refusal_retry_min_score": null,
+    "refusal_retry_hits": null,
+    "split_questions": "off",
+    "agent": null,
+    "agent_hints": null,
+    "git_commit": "0f68bd4",
+    "ids": "q051,q052,q053,q054,q055,q076,q077,q078,q079,q080,q081,q082,q083,q084,q085,q086,q087,q088,q089,q090",
+    "structured_modes": {
+      "prompt": 20
+    }
+  },
+  "config": {
+    "llm_base_url": "http://localhost:11434/v1",
+    "llm_api_key": "***",
+    "llm_model": "qwen3.5:4b-mlx",
+    "llm_reasoning_effort": "none",
+    "llm_temperature": 0.0,
+    "embed_base_url": "http://localhost:11434/v1",
+    "embed_api_key": "***",
+    "embed_model": "qwen3-embedding:0.6b",
+    "embed_query_instruction": "Given a question, retrieve passages from the documents that answer it",
+    "data_dir": "data/processed",
+    "qdrant_url": "http://localhost:6333",
+    "collection": "scenariusz_sceny",
+    "top_k": 5,
+    "structured_output": "prompt",
+    "scene_filter": "pin",
+    "retrieval": "hybrid",
+    "rerank": "cross",
+    "rerank_model": "BAAI/bge-reranker-v2-m3-int8",
+    "rerank_candidates": 20,
+    "prompt": "premise",
+    "query_rewrite": "off",
+    "scene_count": "meta",
+    "list_mode": "off",
+    "list_candidates": 10,
+    "context_order": "scene",
+    "refusal_retry": "off",
+    "refusal_retry_min_score": 1.0,
+    "refusal_retry_hits": 2,
+    "split_questions": "off",
+    "agent_hints": "off",
+    "judge_model": ""
+  },
+  "rows": [
+    {
+      "id": "q051",
+      "question": "W których scenach pojawia się Lekcjonarz?",
+      "expected": "W scenie 1 (tor przeszkód: Filip szuka w nim czytań) i w scenie 49 (Filip czyta z niego w kościele).",
+      "expected_sources": [
+        "scenariusz#s1",
+        "scenariusz#s49"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "srednie",
+        "lista"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "srednie",
+      "kind": "lista",
+      "split": "dev",
+      "answer": "Lekcjonarz pojawia się w scenie 1 [1] oraz w scenie 49 [4].",
+      "citations": [
+        1,
+        4
+      ],
+      "cited_sources": [
+        "scenariusz#s1",
+        "scenariusz#s49"
+      ],
+      "latency_s": 19.82,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "list_p": 1.0,
+      "list_r": 1.0,
+      "list_f1": 1.0,
+      "ctx_chars": 8517,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s1"
+          ],
+          "score": -0.7944
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s49"
+          ],
+          "score": -0.9491
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s73"
+          ],
+          "score": -3.6086
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s29"
+          ],
+          "score": -5.3475
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s8"
+          ],
+          "score": -5.4734
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q052",
+      "question": "W których scenach ministranci puszczają muzykę z głośnika JBL?",
+      "expected": "W scenie 4 (baza ministrantów) i w scenie 87 (dach, nagrywanie hymnu).",
+      "expected_sources": [
+        "scenariusz#s4",
+        "scenariusz#s87"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "srednie",
+        "lista"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "srednie",
+      "kind": "lista",
+      "split": "dev",
+      "answer": "W scenach 4 i 10 [1][2].",
+      "citations": [
+        1,
+        2
+      ],
+      "cited_sources": [
+        "scenariusz#s10",
+        "scenariusz#s4"
+      ],
+      "latency_s": 18.67,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "list_p": 0.5,
+      "list_r": 0.5,
+      "list_f1": 0.5,
+      "ctx_chars": 4802,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s4"
+          ],
+          "score": 1.14
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s87"
+          ],
+          "score": -1.5266
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s21A"
+          ],
+          "score": -2.6195
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s26"
+          ],
+          "score": -3.2402
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s10"
+          ],
+          "score": -4.0498
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q053",
+      "question": "W których scenach pojawia się stuła i co się z nią dzieje?",
+      "expected": "W scenie 1 Gucci dobiera stułę w odpowiednim kolorze do ubierania manekina; w scenie 16 Filip zakłada stułę przewieszoną na ambonie, potem zabiera stułę z krzyża i kładzie ją na drzwiczkach konfesjonału.",
+      "expected_sources": [
+        "scenariusz#s1",
+        "scenariusz#s16"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "srednie",
+        "wyjasnienie"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "srednie",
+      "kind": "wyjasnienie",
+      "split": "dev",
+      "answer": "Stół nie pojawia się w żadnej z podanych scen. W scenie 29 (scenariusz, s. 37) Mały Kurczak znajduje klucze do sejfu w kancelarii Proboszcza [2], ale nie jest to stół.",
+      "citations": [
+        2
+      ],
+      "cited_sources": [
+        "scenariusz#s29"
+      ],
+      "latency_s": 22.509999999999998,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": false,
+      "cited_recall": 0.0,
+      "ctx_chars": 5410,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s117"
+          ],
+          "score": -5.4008
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s29"
+          ],
+          "score": -5.86
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s104"
+          ],
+          "score": -6.1665
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s51"
+          ],
+          "score": -6.1776
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s13A"
+          ],
+          "score": -6.2197
+        }
+      ],
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "id": "q054",
+      "question": "Kiedy po raz pierwszy w scenariuszu pojawiają się białe czapki z otworami i kto je pierwszy zakłada?",
+      "expected": "W scenie 42 (salka ministrantów) Kurczak wyciąga je z plecaka; pierwszy zakłada czapkę Filip, mówiąc: „Wojownicy nieba muszą być niebiescy”.",
+      "expected_sources": [
+        "scenariusz#s42"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "srednie",
+        "wyjasnienie"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "srednie",
+      "kind": "wyjasnienie",
+      "split": "dev",
+      "answer": "Białe czapki z otworami po raz pierwszy pojawiają się w scenariuszu podczas Sceny 42, gdzie Kurczak je wyciąga ze swojego plecaka [2]. Pierwszą osobą, która je zakłada, jest Filip, który bierze czapkę i nakłada ją na głowę [2].",
+      "citations": [
+        2
+      ],
+      "cited_sources": [
+        "scenariusz#s42"
+      ],
+      "latency_s": 15.239999999999998,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 3903,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s42"
+          ],
+          "score": 0.5643
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s30"
+          ],
+          "score": -4.1994
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s121"
+          ],
+          "score": -4.5425
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s87"
+          ],
+          "score": -5.2598
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s57"
+          ],
+          "score": -5.6365
+        }
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q055",
+      "question": "W której scenie kominiarki pojawiają się ostatni raz?",
+      "expected": "W scenie 87 (dach, nagrywanie hymnu) — ministranci ubrani w białe kominiarki.",
+      "expected_sources": [
+        "scenariusz#s87"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "srednie",
+        "fakt"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "srednie",
+      "kind": "fakt",
+      "split": "dev",
+      "answer": "Kominiarki pojawiają się ostatni raz w scenie 87, gdzie postacie Kurczak, Filip i Gucci rozmawiają o swojej działalności [5].",
+      "citations": [
+        5
+      ],
+      "cited_sources": [
+        "scenariusz#s87"
+      ],
+      "latency_s": 17.49,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 3670,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s87"
+          ],
+          "score": -1.5155
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s45"
+          ],
+          "score": -2.3858
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s43"
+          ],
+          "score": -2.4286
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s65"
+          ],
+          "score": -2.6273
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s66"
+          ],
+          "score": -2.8067
+        }
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q076",
+      "question": "Prześledź kominiarki: w których scenach się pojawiają i kto je nosi?",
+      "expected": "42 (Kurczak wyciąga czapki z plecaka), 43 (Kurczak daje kopertę Parafiance 1), 44 (Gucci i Głowacki), 45 (Mały Kurczak i Staruszka), 62 (Kurczak i Parafianka 1), 63 (Gucci i Głowacki), 64 (Mały Kurczak i Staruszka), 65 (Mały Kurczak je ciasto w kominiarce), 66 (Filip zakłada, potem ściąga kominiarkę przy Dominice), 87 (wszyscy w białych kominiarkach, hymn).",
+      "expected_sources": [
+        "scenariusz#s42",
+        "scenariusz#s43",
+        "scenariusz#s44",
+        "scenariusz#s45",
+        "scenariusz#s62",
+        "scenariusz#s63",
+        "scenariusz#s64",
+        "scenariusz#s65",
+        "scenariusz#s66",
+        "scenariusz#s87"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "lista"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "lista",
+      "split": "dev",
+      "answer": "Kominiarki noszą Kurczak, Mały Kurczak, Filip i Gucci. Kurczak ma kominiarkę od babci [1], a Mały Kurczak wyciął dziury [1]. Filip i Gucci również ubrani są w kominiarki podczas akcji [1] oraz [3].",
+      "citations": [
+        1,
+        3
+      ],
+      "cited_sources": [
+        "scenariusz#s42",
+        "scenariusz#s44"
+      ],
+      "latency_s": 15.98,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.2,
+      "list_p": 0.0,
+      "list_r": 0.0,
+      "list_f1": 0.0,
+      "ctx_chars": 3603,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s87"
+          ],
+          "score": -0.7971
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s44"
+          ],
+          "score": -1.0539
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s43"
+          ],
+          "score": -1.4569
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s42"
+          ],
+          "score": -2.4114
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s65"
+          ],
+          "score": -2.4891
+        }
+      ],
+      "recall@1": 0.1,
+      "recall@3": 0.3,
+      "recall@5": 0.5,
+      "mrr": 1.0
+    },
+    {
+      "id": "q077",
+      "question": "Co dzieje się z kluczami Proboszcza — w których scenach się pojawiają?",
+      "expected": "Scena 29: Mały Kurczak wyciąga klucze z kurtki Proboszcza, sprawdza je przy szafce z sejfem i chowa do kieszeni, gdy zjawia się Wikary. Scena 31: pokazuje Filipowi, że ma klucze, i rusza do zakrystii. Scena 33: mówi, że wziął połowę pieniędzy i odłożył klucz. Scena 85: Gucci zauważa, że Proboszcz nie rozstaje się z kluczem.",
+      "expected_sources": [
+        "scenariusz#s29",
+        "scenariusz#s31",
+        "scenariusz#s33",
+        "scenariusz#s85"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "wyjasnienie"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "wyjasnienie",
+      "split": "dev",
+      "answer": "Klucze Proboszcza pojawiają się w scenie 29, gdzie Mały Kurczak je chowa do kieszeni i idzie do zakrystii [1]. W kolejnej scenie, czyli w scenie 32, nie ma informacji o kluczach; Filip jedynie widzi podniesiony kciuk od kurczaka [2].",
+      "citations": [
+        1,
+        2
+      ],
+      "cited_sources": [
+        "scenariusz#s29",
+        "scenariusz#s32"
+      ],
+      "latency_s": 17.94,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.25,
+      "ctx_chars": 3815,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s29"
+          ],
+          "score": 1.5473
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s121"
+          ],
+          "score": -2.3605
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s32"
+          ],
+          "score": -2.3698
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s117"
+          ],
+          "score": -2.7349
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s56"
+          ],
+          "score": -2.9487
+        }
+      ],
+      "recall@1": 0.25,
+      "recall@3": 0.25,
+      "recall@5": 0.25,
+      "mrr": 1.0
+    },
+    {
+      "id": "q078",
+      "question": "Jak wygląda historia kamerki — od pokazania jej w pokoju Gucciego do ostatniej sceny, w której ktoś ją trzyma?",
+      "expected": "35 (Gucci pokazuje kamerkę z magazynu ojca), 36 (ukryta w sęku konfesjonału), 38 (Gucci podłącza ją do laptopa i odtwarza), 84B (Filip instaluje ją ponownie), 86 (Gucci: trzeba znowu założyć; Filip: już to zrobiłem), 103 (Filip ładuje ją przez USB), 105 (wkłada ją w dziurę po sęku; Wikary go przyłapuje), 108 (Filip rzuca ją Gucciemu, który ją podnosi).",
+      "expected_sources": [
+        "scenariusz#s35",
+        "scenariusz#s36",
+        "scenariusz#s38",
+        "scenariusz#s84B",
+        "scenariusz#s86",
+        "scenariusz#s103",
+        "scenariusz#s105",
+        "scenariusz#s108"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "wyjasnienie"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "wyjasnienie",
+      "split": "dev",
+      "answer": "Kamerka została pokazana w pokoju Gucciego jako urządzenie wielkości guzika, które trzyma 10 godzin na jednym ładowaniu i nagrywa w 4K [1]. Filip przyglądał się jej w domu Gucciego [1], a następnie Gucci i Filip instalowali ją w konfesjonalu kościoła, gdzie nagraли spowiedź [2]. Kamerkę wkładano do portu USB laptopa Gucciego, aby odtwarzać nagrania [3]. W późniejszych scenach kamera była używana do monitorowania ojca Dominiki i matki Filipa [4], a na końcu Filip ją rzuca w Gucciego, po czym Gucci ją podnosi z ziemi [5].",
+      "citations": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "cited_sources": [
+        "scenariusz#s103",
+        "scenariusz#s108",
+        "scenariusz#s35",
+        "scenariusz#s36",
+        "scenariusz#s38"
+      ],
+      "latency_s": 29.24,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.625,
+      "ctx_chars": 6848,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s35"
+          ],
+          "score": 0.6662
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s38"
+          ],
+          "score": -1.6692
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s103"
+          ],
+          "score": -2.1976
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s108"
+          ],
+          "score": -2.3244
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s36"
+          ],
+          "score": -2.4517
+        }
+      ],
+      "recall@1": 0.125,
+      "recall@3": 0.375,
+      "recall@5": 0.625,
+      "mrr": 1.0
+    },
+    {
+      "id": "q079",
+      "question": "Co się dzieje z koszykiem ze zbiórki ministrantów — od zbierania do momentu, gdy pieniądze znikają?",
+      "expected": "Scena 19: Filip i Gucci zbierają ofiarę do koszyka pod kościołem. Scena 21: Filip odstawia koszyk z pieniędzmi na kontuar w zakrystii. Scena 21A: Rekolekcjonista pyta, co jest w koszyku; Proboszcz mówi, że to zbiórka dla najuboższych; słychać szelest banknotów. Scena 22: pieniądze z koszyka zniknęły.",
+      "expected_sources": [
+        "scenariusz#s19",
+        "scenariusz#s21",
+        "scenariusz#s21A",
+        "scenariusz#s22"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "wyjasnienie"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "wyjasnienie",
+      "split": "dev",
+      "answer": "Ministranci zbierali pieniądze pod kościołem, a Filip i Gucci zebrali całkiem sporo [1]. Pieniądze odstawiono na kontuar w zakrystii [2], gdzie PROBOSZCZ potwierdził, że to zbiórka dla najuboższych [3]. Następnie pieniądze zniknęły z koszyka w pustej Kancelarii [4]. W szatni Filip ujawnił, że w każdej kopercie jest po 500 złotych, a suma wynosi 7 tysięcy [5]. Kurczak sugerował rozdać hajs i niepołapać się, podczas gdy Gucci proponował przesłuchania spowiedzi i wytypowanie dodatkowych osób ze względu na większą sumę pieniędzy [5].",
+      "citations": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "cited_sources": [
+        "scenariusz#s19",
+        "scenariusz#s21",
+        "scenariusz#s21A",
+        "scenariusz#s22",
+        "scenariusz#s59"
+      ],
+      "latency_s": 25.25,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 4194,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s22"
+          ],
+          "score": -0.7341
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s21A"
+          ],
+          "score": -1.7318
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s19"
+          ],
+          "score": -1.932
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s21"
+          ],
+          "score": -2.2981
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s59"
+          ],
+          "score": -3.1166
+        }
+      ],
+      "recall@1": 0.25,
+      "recall@3": 0.75,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q080",
+      "question": "Ile pieniędzy ministranci mają po pierwszej akcji, a ile po drugiej i skąd się wzięła druga suma?",
+      "expected": "Po pierwszej akcji (scena 33) Gucci liczy „dwa koła”, a Mały Kurczak wziął połowę tego, co było w zbiórce. Po drugiej: w scenie 58 Filip pokazuje Gucciemu plik banknotów, które najwyraźniej ukradł dzień wcześniej z kościoła; w scenie 59 dzieli je na koperty po 500 zł, razem siedem tysięcy.",
+      "expected_sources": [
+        "scenariusz#s33",
+        "scenariusz#s58",
+        "scenariusz#s59"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "wyjasnienie"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "wyjasnienie",
+      "split": "dev",
+      "answer": "Po pierwszej akcji ministranci mają 12 groszy od głowy (zbiórka dla najuboższych) [1]. Po drugiej akcji posiadają 7 tysięcy złotych w kopertach, które Filip podzielił między nich [3]. Druga suma się wzięła z nieznanej wcześniej zbiórki, o której nikt nie wiedział, a Filip sam ją zorganizował [3].",
+      "citations": [
+        1,
+        3
+      ],
+      "cited_sources": [
+        "scenariusz#s21A",
+        "scenariusz#s59"
+      ],
+      "latency_s": 24.34,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.333,
+      "ctx_chars": 5392,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s59"
+          ],
+          "score": -3.1152
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s33"
+          ],
+          "score": -3.6327
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s21A"
+          ],
+          "score": -4.3284
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s60"
+          ],
+          "score": -4.7993
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s79"
+          ],
+          "score": -4.9173
+        }
+      ],
+      "recall@1": 0.3333333333333333,
+      "recall@3": 0.6666666666666666,
+      "recall@5": 0.6666666666666666,
+      "mrr": 1.0
+    },
+    {
+      "id": "q081",
+      "question": "Jakie napisy są na kopertach z pieniędzmi i w których scenach?",
+      "expected": "„bóg za dobre wynagradza” — sceny 46, 61 (plac zabaw) i 62 (park, Parafianka 1); „Bogu podziękuj” — scena 64 (Staruszka).",
+      "expected_sources": [
+        "scenariusz#s46",
+        "scenariusz#s61",
+        "scenariusz#s62",
+        "scenariusz#s64"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "lista"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "lista",
+      "split": "dev",
+      "answer": "Na kopertach występują napisy: \"Bóg za dobre wynagradza\" (sceny 46, 59, 61, 62) oraz \"Bogu podziękuj\" (scena 64). [1][2][3][4][5]",
+      "citations": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "cited_sources": [
+        "scenariusz#s46",
+        "scenariusz#s59",
+        "scenariusz#s61",
+        "scenariusz#s62",
+        "scenariusz#s64"
+      ],
+      "latency_s": 24.78,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "list_p": 0.8,
+      "list_r": 1.0,
+      "list_f1": 0.889,
+      "ctx_chars": 2727,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s64"
+          ],
+          "score": -1.669
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s46"
+          ],
+          "score": -1.7473
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s61"
+          ],
+          "score": -2.9945
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s62"
+          ],
+          "score": -3.305
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s59"
+          ],
+          "score": -5.0477
+        }
+      ],
+      "recall@1": 0.25,
+      "recall@3": 0.75,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q082",
+      "question": "W których scenach pojawia się wino lub butelka wina Matki Filipa i co z nią robi Filip?",
+      "expected": "Scena 6: na stoliku stoi pusta butelka wina; scena 11: Matka wypija wino ze szklanki; scena 50: Matka opróżniła butelkę, Filip zabiera ją i mówi, że przy lekach nie można pić.",
+      "expected_sources": [
+        "scenariusz#s6",
+        "scenariusz#s11",
+        "scenariusz#s50"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "wyjasnienie"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "wyjasnienie",
+      "split": "dev",
+      "answer": "Wina i butelka wina Matki Filipa pojawiają się w scenach 6, 11 i 50. W scenie 6 [1] Filip widzi opróżnioną butelkę na stoliku i przykrywa Matkę kocem. W scenie 11 [2] Matka wypija wino ze szklanki i zaczyna tańczyć, podczas gdy Filip wpatruje się w nią. W scenie 50 [3] Filip widzi opróżnioną butelkę, zabiera ją Matce i mówi jej, że przy jej lekach nie można pić.",
+      "citations": [
+        1,
+        2,
+        3
+      ],
+      "cited_sources": [
+        "scenariusz#s11",
+        "scenariusz#s50",
+        "scenariusz#s6"
+      ],
+      "latency_s": 25.83,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 1.0,
+      "ctx_chars": 3889,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s50"
+          ],
+          "score": 3.4111
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s6"
+          ],
+          "score": 3.0021
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s11"
+          ],
+          "score": 1.2778
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s78"
+          ],
+          "score": 0.9349
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s109B"
+          ],
+          "score": 0.5869
+        }
+      ],
+      "recall@1": 0.3333333333333333,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q083",
+      "question": "Prześledź historię pimpka: w których scenach występuje i co się z nim dzieje?",
+      "expected": "99: Filip przyprowadza psa bitego przez Staruszka; 100: Filip robi jedzenie dla psa, Staruszek szuka pimpka; 109B: pimpek w mieszkaniu Filipa; 110: Filip przywiązuje go do barierki pod oknem Staruszka; 112: Staruszek znów wyprowadza pimpka i szarpie smycz.",
+      "expected_sources": [
+        "scenariusz#s99",
+        "scenariusz#s100",
+        "scenariusz#s109B",
+        "scenariusz#s110",
+        "scenariusz#s112"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "wyjasnienie"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "wyjasnienie",
+      "split": "dev",
+      "answer": "Pimpek występuje w scenie 99, gdzie wpada do mieszkania Filipa i kładzie się obok matki [1]. W scenie 109B jest widoczny na balkonie, gdy Filip nakrywa matkę kocem, a Filip mu mówi, że tam nie jest bezpieczny [2]. Następnie w scenie 110 Filip przywiązuje Pimpka do barierki, żeby był widoczny z okna, podczas gdy Staruszek go szuka [3]. Wreszcie w scenie 112 Filip zauważa, że Staruszek wyprowadza Pimpka i krzyczy na niego ze łzami w oczach [4].",
+      "citations": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "cited_sources": [
+        "scenariusz#s109B",
+        "scenariusz#s110",
+        "scenariusz#s112",
+        "scenariusz#s99"
+      ],
+      "latency_s": 24.83,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.8,
+      "ctx_chars": 2290,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s99"
+          ],
+          "score": -2.1001
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s112"
+          ],
+          "score": -2.125
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s110"
+          ],
+          "score": -2.7575
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s109B"
+          ],
+          "score": -2.7938
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s117**"
+          ],
+          "score": -6.7117
+        }
+      ],
+      "recall@1": 0.2,
+      "recall@3": 0.6,
+      "recall@5": 0.8,
+      "mrr": 1.0
+    },
+    {
+      "id": "q084",
+      "question": "Co jest z nagraniem spowiedzi Matki Filipa — gdzie się pojawia i jak się kończy?",
+      "expected": "Scena 41: Gucci przegląda nagranie, widzi Matkę Filipa i wycina jej fragment od reszty pliku. Scena 108: Gucci pokazuje Filipowi na telefonie ten fragment (myśli samobójcze, „nie umiem go kochać”); Filip rozbija Gucciemu telefon o ziemię.",
+      "expected_sources": [
+        "scenariusz#s41",
+        "scenariusz#s108"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "wyjasnienie"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "wyjasnienie",
+      "split": "dev",
+      "answer": "Nagrany fragment spowiedzi Matki Filipa pojawia się w pokoju Gucciego podczas oglądania pliku przez niego [3]. Nagranie kończy się słowami: '...pokutę zadaną odprawiłam i obraziłam Pana Boga...', po czym Gucci wycina ten fragment z reszty pliku, zostawiając zapauzowaną twarz Matki Filipa [3].",
+      "citations": [
+        3
+      ],
+      "cited_sources": [
+        "scenariusz#s41"
+      ],
+      "latency_s": 24.82,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "ctx_chars": 5305,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s41"
+          ],
+          "score": 2.1399
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s82"
+          ],
+          "score": 0.6289
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s38"
+          ],
+          "score": -0.463
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s98"
+          ],
+          "score": -0.7552
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s40A"
+          ],
+          "score": -0.973
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 0.5,
+      "recall@5": 0.5,
+      "mrr": 1.0
+    },
+    {
+      "id": "q085",
+      "question": "Jak zmienia się wygląd siniaków Dominiki w kolejnych scenach?",
+      "expected": "52: ma siniaka, który zakrywa włosami; 77: świeże ślady pobicia; 80: nowy siniak na policzku przykryty podkładem; 104: wysoko zawiązany szalik; 113: jak zawsze posiniaczona.",
+      "expected_sources": [
+        "scenariusz#s52",
+        "scenariusz#s77",
+        "scenariusz#s80",
+        "scenariusz#s104",
+        "scenariusz#s113"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "lista"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "lista",
+      "split": "dev",
+      "answer": "W scenie 52 Dominika ma siniaka, którego stara się zakryć włosami [1]. W scenie 80 widoczny jest nowy siniak na policzku, który przykrywa podkładem [3].",
+      "citations": [
+        1,
+        3
+      ],
+      "cited_sources": [
+        "scenariusz#s52",
+        "scenariusz#s80"
+      ],
+      "latency_s": 29.52,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.4,
+      "list_p": 1.0,
+      "list_r": 0.4,
+      "list_f1": 0.571,
+      "ctx_chars": 7300,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s52"
+          ],
+          "score": -1.8817
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s80"
+          ],
+          "score": -1.942
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s102"
+          ],
+          "score": -3.8022
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s66"
+          ],
+          "score": -3.8123
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s117"
+          ],
+          "score": -4.2035
+        }
+      ],
+      "recall@1": 0.2,
+      "recall@3": 0.4,
+      "recall@5": 0.4,
+      "mrr": 1.0
+    },
+    {
+      "id": "q086",
+      "question": "Co dzieje się z nagraniem spowiedzi Ojca Dominiki — od oglądania do próby nagrania go ponownie?",
+      "expected": "Scena 82: Filip włącza spowiedź Ojca Dominiki (przyznaje się do picia i krzyków na rodzinę, nie do bicia) i ją kasuje. Scena 103: Filip proponuje nagrać go w konfesjonale, jak przyznaje się do bicia Dominiki; Gucci odmawia. Scena 105: Filip wkłada naładowaną kamerkę w dziurę po sęku; Wikary go przyłapuje.",
+      "expected_sources": [
+        "scenariusz#s82",
+        "scenariusz#s103",
+        "scenariusz#s105"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "wyjasnienie"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "wyjasnienie",
+      "split": "dev",
+      "answer": "Filip ogląda spowiedź Ojca Dominiki w pokoju, kasuje ją i słucha rozmowy z matką [1]. Następnie w mieszkaniu Kurczaków Filip stopuje nagranie spowiedzi Sądziego Kierowcy, a nie samego Ojca Dominiki [2]. W kościele Filip widzi Ojca Dominiki stojącego w kolejce do spowiedzi, ale nie próbuje go ponownie nagrać; zamiast tego rzuca kamieniami w okna Ojca Dominiki podczas procesji [3][4].",
+      "citations": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "cited_sources": [
+        "scenariusz#s104",
+        "scenariusz#s117",
+        "scenariusz#s82",
+        "scenariusz#s88"
+      ],
+      "latency_s": 23.79,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.333,
+      "ctx_chars": 5657,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s82"
+          ],
+          "score": -0.607
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s88"
+          ],
+          "score": -3.1258
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s118"
+          ],
+          "score": -3.2077
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s117"
+          ],
+          "score": -3.931
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s104"
+          ],
+          "score": -4.0709
+        }
+      ],
+      "recall@1": 0.3333333333333333,
+      "recall@3": 0.3333333333333333,
+      "recall@5": 0.3333333333333333,
+      "mrr": 1.0
+    },
+    {
+      "id": "q087",
+      "question": "W których scenach Filip czyta lub cytuje Pismo Święte i jakie to fragmenty?",
+      "expected": "24 („Błogosławieni, którzy łakną i pragną sprawiedliwości…”); 60 (Psalm: „Choćbym wędrował ciemną doliną…”); 75A (o drodze do Damaszku, Saul); 78A („Jego bowiem dziełem jesteśmy, stworzeni do dobrych uczynków…”); 84 („Bądź mężny i mocny…” — Księga Powtórzonego Prawa); 86 („Oto przyjdę wkrótce, a zapłata moja jest ze mną…”).",
+      "expected_sources": [
+        "scenariusz#s24",
+        "scenariusz#s60",
+        "scenariusz#s75A",
+        "scenariusz#s78A",
+        "scenariusz#s84",
+        "scenariusz#s86"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "lista"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "lista",
+      "split": "dev",
+      "answer": "Filip czyta lub cytuje Pismo Święte w trzech scenach: w scenie 24 [1] strąca i podnosi Nowy Testament, widząc fragment o łaknących sprawiedliwości; w scenie 78A [3] kartkuje pismo święte i znajduje fragment o dobrych uczynkach; w scenie 84 [4] leży na łóżku, bierze katechizm i czyta fragment z Księgi Powtórzonego Prawa.",
+      "citations": [
+        1,
+        3,
+        4
+      ],
+      "cited_sources": [
+        "scenariusz#s24",
+        "scenariusz#s78A",
+        "scenariusz#s84"
+      ],
+      "latency_s": 22.23,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "list_p": 1.0,
+      "list_r": 0.5,
+      "list_f1": 0.667,
+      "ctx_chars": 2641,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s78A"
+          ],
+          "score": 2.0278
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s104"
+          ],
+          "score": 1.174
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s84"
+          ],
+          "score": 1.1248
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s49"
+          ],
+          "score": 0.2306
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s24"
+          ],
+          "score": -0.1592
+        }
+      ],
+      "recall@1": 0.16666666666666666,
+      "recall@3": 0.3333333333333333,
+      "recall@5": 0.5,
+      "mrr": 1.0
+    },
+    {
+      "id": "q088",
+      "question": "Jak zmienia się znaczenie zdania „to nie jest nasza sprawa” — kto je mówi i kiedy wraca?",
+      "expected": "W scenie 13A mówi je Gucci, zatrzymując Filipa przed pomocą Błażejkowi, a Filip potem je powtarza („Macie rację… to nie jest nasza sprawa”). W scenie 25 (basen) Filip przypomina je Gucciemu, gdy ten chce zgłosić zniknięcie pieniędzy: „Jak ty to mówiłeś? To nie jest nasza sprawa.”",
+      "expected_sources": [
+        "scenariusz#s13A",
+        "scenariusz#s25"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "wyjasnienie"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "wyjasnienie",
+      "split": "dev",
+      "answer": "Zdanie „to nie jest nasza sprawa” mówi Filip w scenie szkolnej, gdy tłum entuzjastycznie dopinguje Błażejka do wypijania słoika z żółtą cieczą [1]. W późniejszym czasie, podczas rozmowy z Guccim w sali lekcyjnej, Filip wraca do tego zdania, ale zmienia jego znaczenie: zamiast odrzucenia działania, tłumaczy, że nie chodzi o ich prywatną sprawę, lecz o to, że muszą działać w imię Boga i karzyć tych, którzy obiecują poprawę, a nie spełniają jej [4].",
+      "citations": [
+        1,
+        4
+      ],
+      "cited_sources": [
+        "scenariusz#s13A",
+        "scenariusz#s58"
+      ],
+      "latency_s": 33.92,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "ctx_chars": 7168,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s25"
+          ],
+          "score": -1.8455
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s13A"
+          ],
+          "score": -3.8221
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s58"
+          ],
+          "score": -6.3985
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s86"
+          ],
+          "score": -7.4554
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s50"
+          ],
+          "score": -7.7543
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "id": "q089",
+      "question": "Jak zmienia się rana lub wygląd twarzy Filipa po bójkach — w których scenach?",
+      "expected": "60: rozcięty łuk brwiowy po walce z Brolinem; 66: Dominika pyta „Co ci w głowę?”, Filip mówi, że się uderzył; 118: twarz cała we krwi po pobiciu przez Ojca Dominiki; 119: ciężki uraz w szpitalu; 120: miesiąc później strupy i blizny.",
+      "expected_sources": [
+        "scenariusz#s60",
+        "scenariusz#s66",
+        "scenariusz#s118",
+        "scenariusz#s119",
+        "scenariusz#s120"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "lista"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "lista",
+      "split": "dev",
+      "answer": "Rany i blizny na twarzy Filipa widoczne są w scenie 120, gdzie słychać, że ma strupy i blizny [5]. Wcześniej, po bójkach z Brolinem i Ojcem Dominiki, jego twarz była cała we krwi i miał rozcięty łuk brwiowy [2], [3].",
+      "citations": [
+        2,
+        3,
+        5
+      ],
+      "cited_sources": [
+        "scenariusz#s118",
+        "scenariusz#s120",
+        "scenariusz#s60"
+      ],
+      "latency_s": 21.22,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.6,
+      "list_p": 1.0,
+      "list_r": 0.2,
+      "list_f1": 0.333,
+      "ctx_chars": 4377,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s120"
+          ],
+          "score": -0.8769
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s119"
+          ],
+          "score": -1.759
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s118"
+          ],
+          "score": -2.2764
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s60"
+          ],
+          "score": -3.4316
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s40A"
+          ],
+          "score": -3.5936
+        }
+      ],
+      "recall@1": 0.2,
+      "recall@3": 0.6,
+      "recall@5": 0.8,
+      "mrr": 1.0
+    },
+    {
+      "id": "q090",
+      "question": "Jakiego koloru są czapki-kominiarki ministrantów — czy scenariusz jest tu spójny?",
+      "expected": "Nie do końca: didaskalia w scenach 42 i 87 mówią o białych czapkach/kominiarkach, ale w dialogu w scenie 42 Filip pyta „Niebieskie?”, Kurczak odpowiada „Takie mam”, Mały Kurczak: „z niebem się kojarzą”, Gucci: „ze smerfami”, a Filip: „Wojownicy nieba muszą być niebiescy”.",
+      "expected_sources": [
+        "scenariusz#s42",
+        "scenariusz#s87"
+      ],
+      "tags": [
+        "ciaglosc_przedmiotu",
+        "trudne",
+        "wyjasnienie"
+      ],
+      "category": "ciaglosc_przedmiotu",
+      "difficulty": "trudne",
+      "kind": "wyjasnienie",
+      "split": "dev",
+      "answer": "Czapki-kominiarki są białe [3]. Scenariusz jest spójny: Kurczak wyjaśnia, że czapki robi mu babcia na drutach jako prezent dla święta, a Filip dodaje, że 'Wojownicy nieba muszą być niebiescy', co potwierdza kolor [3].",
+      "citations": [
+        3
+      ],
+      "cited_sources": [
+        "scenariusz#s42"
+      ],
+      "latency_s": 27.83,
+      "structured_mode": "prompt",
+      "inline_cited": true,
+      "gen_error": false,
+      "refusal_in_text": false,
+      "refusal_ok": true,
+      "false_refusal": false,
+      "correct_refusal": null,
+      "citation_hit": true,
+      "cited_recall": 0.5,
+      "ctx_chars": 9698,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source_ids": [
+            "scenariusz#s42"
+          ],
+          "score": 0.2278
+        },
+        {
+          "rank": 2,
+          "source_ids": [
+            "scenariusz#s87"
+          ],
+          "score": -2.6457
+        },
+        {
+          "rank": 3,
+          "source_ids": [
+            "scenariusz#s1"
+          ],
+          "score": -2.7831
+        },
+        {
+          "rank": 4,
+          "source_ids": [
+            "scenariusz#s2"
+          ],
+          "score": -3.9717
+        },
+        {
+          "rank": 5,
+          "source_ids": [
+            "scenariusz#s48"
+          ],
+          "score": -4.1036
+        }
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0
+    }
+  ],
+  "summary": {
+    "questions": 20,
+    "recall@1": 0.362,
+    "recall@3": 0.643,
+    "recall@5": 0.719,
+    "agent_recall": null,
+    "agent_steps": null,
+    "mrr": 0.95,
+    "ctx_chars": 5060.3,
+    "refusal_ok": 1.0,
+    "false_refusal": 0.0,
+    "correct_refusal": null,
+    "citation_hit": 0.95,
+    "cited_recall": 0.602,
+    "inline_cited": 1.0,
+    "count_ok": null,
+    "list_p": 0.757,
+    "list_r": 0.514,
+    "list_f1": 0.566,
+    "gen_error": 0.0,
+    "answer_correctness": null,
+    "faithfulness": null,
+    "latency_s": 23.262
+  },
+  "by_category": {
+    "ciaglosc_przedmiotu": {
+      "questions": 20,
+      "recall@1": 0.362,
+      "recall@3": 0.643,
+      "recall@5": 0.719,
+      "agent_recall": null,
+      "agent_steps": null,
+      "mrr": 0.95,
+      "ctx_chars": 5060.3,
+      "refusal_ok": 1.0,
+      "false_refusal": 0.0,
+      "correct_refusal": null,
+      "citation_hit": 0.95,
+      "cited_recall": 0.602,
+      "inline_cited": 1.0,
+      "count_ok": null,
+      "list_p": 0.757,
+      "list_r": 0.514,
+      "list_f1": 0.566,
+      "gen_error": 0.0,
+      "answer_correctness": null,
+      "faithfulness": null,
+      "latency_s": 23.262
+    }
+  },
+  "by_difficulty": {
+    "srednie": {
+      "questions": 5,
+      "recall@1": 0.6,
+      "recall@3": 0.8,
+      "recall@5": 0.8,
+      "agent_recall": null,
+      "agent_steps": null,
+      "mrr": 0.8,
+      "ctx_chars": 5260.4,
+      "refusal_ok": 1.0,
+      "false_refusal": 0.0,
+      "correct_refusal": null,
+      "citation_hit": 0.8,
+      "cited_recall": 0.7,
+      "inline_cited": 1.0,
+      "count_ok": null,
+      "list_p": 0.75,
+      "list_r": 0.75,
+      "list_f1": 0.75,
+      "gen_error": 0.0,
+      "answer_correctness": null,
+      "faithfulness": null,
+      "latency_s": 18.746
+    },
+    "trudne": {
+      "questions": 15,
+      "recall@1": 0.283,
+      "recall@3": 0.591,
+      "recall@5": 0.692,
+      "agent_recall": null,
+      "agent_steps": null,
+      "mrr": 1.0,
+      "ctx_chars": 4993.6,
+      "refusal_ok": 1.0,
+      "false_refusal": 0.0,
+      "correct_refusal": null,
+      "citation_hit": 1.0,
+      "cited_recall": 0.569,
+      "inline_cited": 1.0,
+      "count_ok": null,
+      "list_p": 0.76,
+      "list_r": 0.42,
+      "list_f1": 0.492,
+      "gen_error": 0.0,
+      "answer_correctness": null,
+      "faithfulness": null,
+      "latency_s": 24.768
+    }
+  }
+}

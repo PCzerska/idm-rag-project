@@ -18,7 +18,7 @@ przyczyny błędów): [zloty_zbior.md](zloty_zbior.md). Jak mierzymy i co znacz�
 - **Szum**: 1 pytanie = 0.8 p.p. w metrykach ogółem, w kategorii 3–20 p.p. (kategorie mają
   5–30 pytań: `falszywa_przeslanka` i `spoza_zakresu` po 5, `kilka_zrodel` 30).
   Różnice ogółem poniżej ~0.02 traktujemy jako brak efektu.
-- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E6, `E6_lista`, `E6_split`, `E6_retry`, `agent`, `E1_test`, `E5_test`, `E6_test`, `agent_test`), pozostałe
+- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E6, `E6_lista`, `E6_split`, `E6_retry`, `E6_ctx`, `agent`, `E1_test`, `E5_test`, `E6_test`, `agent_test`), pozostałe
   w `eval/results/` (poza gitem) – znacznik czasu w kolumnie „pomiar”. Pomiary z `-dirty`
   w `git_commit` są eksploracyjne (kod niezacommitowany w chwili pomiaru).
 - Porównanie dowolnych plików obok siebie: `uv run python scripts/summ.py <pliki>`.
@@ -149,6 +149,14 @@ G11 i G12 ([omówienie](zloty_zbior.md#prompt-notes-promptnotes--wynik-negatywny
   → 0. Pozostałe fałszywe odmowy (q036, q038, q039, q094) mają najlepszą scenę z ujemnym score –
   odpowiedzi nie ma w kontekście, więc krótszy kontekst nie pomoże
   ([omówienie](zloty_zbior.md#druga-próba-po-odmowie-refusal_retrytop--wynik-zerowy)).
+- **Kontekst w kolejności scen** (2026-12-28, `eval/baseline/E6_ctx.*`, E6 + `CONTEXT_ORDER=scene`,
+  pomiar częściowy na 20 pytaniach `ciaglosc_przedmiotu`): wynik mieszany. Lepiej w pytaniach
+  o przebieg – q055 („ostatni raz”: 65 → 87, poprawnie), q082 (sceny w kolejności 6, 11, 50),
+  citation_hit 0.90 → 0.95, `cited_recall` 0.56 → 0.60; gorzej w listach – `list_f1` (7 pytań)
+  0.71 → 0.57 (q052: „sceny 4 i 10” zamiast 4 i 87, q076: brak numerów scen). Najlepsza scena
+  przestaje być na 1. miejscu kontekstu. Flaga zmienia każde pytanie, więc wynik z 20 pytań jest
+  tylko wstępny; nie wchodzi do pomiaru łącznego
+  ([omówienie](zloty_zbior.md#kontekst-w-kolejności-scen-context_orderscene--wynik-mieszany)).
 
 ### Wkład składników: E5 bez jednego składnika
 
@@ -248,6 +256,7 @@ Od E5 odejmujemy po jednym składniku, reszta bez zmian (Δ = wynik bez składni
 | E5 (+ `premise`) | 29.6 | +2 s |
 | E6 (+ liczenie scen w kodzie) | 21.9 | 16 pytań bez retrievalu i LLM (~0 s); część różnicy to mniejsze obciążenie laptopa |
 | agent (narzędzia, `4b-mlx`) | 26.4 | +4.5 s względem E6 – kilka wywołań LLM na pytanie; cały przebieg 102 min (~51 s/pytanie z retrievalem do metryk) |
+| E6_ctx (+ `CONTEXT_ORDER=scene`, 20 pytań) | 23.3 | bez dodatkowych wywołań LLM (E6 na tych pytaniach 29.6 s – różnica to obciążenie laptopa) |
 | E6_retry (+ `REFUSAL_RETRY=top`, 24 pytania z odmową) | 27.6 | jak E6 (28.2 s): druga próba tylko w 8 pytaniach, krótki kontekst |
 | E6_split (+ `SPLIT_QUESTIONS=llm`, 22 pytania) | 77.2 | E6 na tych pytaniach 28.4 s: +1 wywołanie LLM i 2–3 dodatkowe retrievale z rerankingiem (do ~4 min na pytanie z 3 podpytaniami) |
 | E6_lista (+ `LIST_MODE=per_scene`) | 46.3 | pytania list 24.2 → 82.8 s (10 kolejnych wywołań LLM); pozostałe pytania też 2× wolniej (21.7 → 43.0 s) – mocne obciążenie laptopa, czasów nie porównujemy wprost |
@@ -360,6 +369,7 @@ skróconego arkusza z 2026-12-12):
 | query rewriting `rewrite` / `hyde` | ujemny / zerowy | – | +1 wywołanie LLM | odrzucone |
 | większy LLM (`9b`) | – | cytowania lepsze, listy gorsze | 4× wolniej | odrzucone |
 | agent z narzędziami (`get_scene`, `find_scenes`, `4b`) | – | ujemny na dev (refusal_ok −0.18, `count_ok` −0.40, `list_f1` −0.40), na teście remis w ocenie ręcznej | +4.5 s, kilka wywołań LLM | odrzucone przy 4b |
+| kontekst w kolejności scen (`CONTEXT_ORDER=scene`) | – | mieszany na 20 pytaniach `ciaglosc_przedmiotu` (pytania „ostatni raz” lepiej, `list_f1` −0.14) | 0 | wstrzymane (bez pełnego dev) |
 | druga próba po odmowie (`REFUSAL_RETRY=top`) | – | ~0 (1 z 9 fałszywych odmów naprawiona częściowo, poprawne odmowy bez zmian) | +1 wywołanie LLM przy odmowie z wysokim score | odrzucone |
 | rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`) | – | dodatni na 22 pytaniach dwuczęściowych (false_refusal −0.05, citation_hit +0.09, `cited_recall` +0.08); pełny dev i test niezmierzone | ~+50 s na pytanie dwuczęściowe | opcjonalne (E6_split) |
 | osobne pytanie do każdej sceny (`LIST_MODE=per_scene`) | – | średni dla list i liczenia po treści (`count_ok` 0.80 → 0.85, `list_f1` +0.016 na dev); na test niezmierzone | +10 krótkich wywołań LLM na pytanie listy | opcjonalne (E6_lista) |
@@ -391,7 +401,8 @@ w kolejności fabuły. Schemat: [schematy.md](schematy.md#plan-graphrag--scenari
 etapy: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana). Pozostałe
 propozycje poprawek są już zaimplementowane jako flagi (2026-12-28). Zmierzone: osobne pytanie do
 każdej sceny (G14), rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`, 22 pytania, dodatnie)
-i druga próba po odmowie (`REFUSAL_RETRY=top`, 24 pytania, efekt zerowy); niezmierzone: kontekst
-w kolejności scen (`CONTEXT_ORDER=scene`) i podpowiedzi agenta (`AGENT_HINTS=on`). Opis:
+druga próba po odmowie (`REFUSAL_RETRY=top`, 24 pytania, efekt zerowy) i kontekst w kolejności
+scen (`CONTEXT_ORDER=scene`, 20 pytań, mieszany); niezmierzone: podpowiedzi agenta
+(`AGENT_HINTS=on`). Opis:
 [przeplyw_danych.md](przeplyw_danych.md#poprawki-zwykłej-ścieżki-generacji-context_order-refusal_retry-split_questions),
 plan pomiarów: [TODO](TODO.md#propozycje-poprawek-generacji-zaimplementowane-2026-12-28-do-zmierzenia).

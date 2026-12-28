@@ -210,7 +210,7 @@ flowchart TB
 | HyDE | `QUERY_REWRITE=hyde` | wyłączone | z rerankingiem bez efektu, +1 wywołanie LLM |
 | liczenie scen w kodzie | `SCENE_COUNT=meta` | w E6 | count_ok 0.10 → 0.80 na dev ([opis](zloty_zbior.md#liczenie-scen-w-kodzie-scene_countmeta)) |
 | osobne pytanie do każdej sceny | `LIST_MODE=per_scene` | opcjonalne (E6_lista) | count_ok 0.80 → 0.85, list_f1 0.709 → 0.725 na dev ([opis](zloty_zbior.md#osobne-pytanie-do-każdej-sceny-list_modeper_scene)) |
-| kontekst w kolejności scen | `CONTEXT_ORDER=scene` | zaimplementowane | niezmierzone |
+| kontekst w kolejności scen | `CONTEXT_ORDER=scene` | wstrzymane | mieszany na 20 pytaniach `ciaglosc_przedmiotu`: pytania o przebieg lepiej, `list_f1` 0.71 → 0.57 ([opis](zloty_zbior.md#kontekst-w-kolejności-scen-context_orderscene--wynik-mieszany)) |
 | druga próba po odmowie | `REFUSAL_RETRY=top` | odrzucone | ~0 na 24 pytaniach z odmową: przyjęta 1 z 8 prób, poprawne odmowy bez zmian ([opis](zloty_zbior.md#druga-próba-po-odmowie-refusal_retrytop--wynik-zerowy)) |
 | rozbijanie pytań dwuczęściowych | `SPLIT_QUESTIONS=llm` | opcjonalne (E6_split) | na 22 pytaniach dwuczęściowych: false_refusal 0.091 → 0.045, citation_hit 0.818 → 0.909 ([opis](zloty_zbior.md#rozbijanie-pytań-dwuczęściowych-split_questionsllm)) |
 | filtr metadanych | `rag ask --filter pole=wartość` | na żądanie | warunek przed rankingiem (AND), nie mierzony w `eval` |

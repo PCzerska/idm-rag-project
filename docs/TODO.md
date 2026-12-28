@@ -20,8 +20,8 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   o nagłówki może liczyć kod po metadanych (`SCENE_COUNT=meta`, `scene_count.py`), a pytania
   o listy scen – osobne pytanie do każdej sceny (`LIST_MODE=per_scene`, `scene_list.py`).
   Pozostałe flagi: `SPLIT_QUESTIONS=llm` (`decompose.py`, dodatnie na 22 pytaniach),
-  `REFUSAL_RETRY=top` (efekt zerowy, odrzucone), niezmierzone `CONTEXT_ORDER=scene` i dla agenta
-  `AGENT_HINTS=on`.
+  `REFUSAL_RETRY=top` (efekt zerowy, odrzucone), `CONTEXT_ORDER=scene` (mieszany, wstrzymane),
+  niezmierzone dla agenta `AGENT_HINTS=on`.
 - **Wersja końcowa: E6** = E5 (hybrid + `pin` + rerank + `PROMPT=premise`) + `SCENE_COUNT=meta`.
   Dev: refusal_ok 0.925, false_refusal 0.086, `count_ok` 0.80 (E5: 0.10); test: R@5 0.807,
   refusal_ok 0.825 – jak E5, bo w teście nie ma pytań o nagłówki
@@ -40,7 +40,7 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   ([wyniki](#agent--wyniki-i-propozycje-poprawek)), więc E6 zostaje wersją końcową.
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` (strojenie) + 40 `test`
   (zamrożony, tylko pomiar gotowej wersji); pomiary referencyjne E1, E2, E1mlx, E3, E4, E5, E6,
-  E6_lista, E6_split, E6_retry, agent (+ `E1_test`, `E5_test`, `E6_test`, `agent_test`) w `eval/baseline/` – [omówienie](zloty_zbior.md).
+  E6_lista, E6_split, E6_retry, E6_ctx, agent (+ `E1_test`, `E5_test`, `E6_test`, `agent_test`) w `eval/baseline/` – [omówienie](zloty_zbior.md).
 - Repozytorium: etapy na osobnych gałęziach piętrowych (każda zawiera poprzednią), wszystkie na
   GitHubie: `e3-hybrid-filtr-scen` → `e4-reranking` → `e5-prompt-premise` →
   `po-e5-rewrite-filtr-zestawienie` (query rewriting, filtr metadanych, zestawienie, schematy,
@@ -84,7 +84,8 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 Stan 2026-12-28: zaimplementowane są wszystkie propozycje poprawek generacji i agenta
 (`LIST_MODE`, `CONTEXT_ORDER`, `REFUSAL_RETRY`, `SPLIT_QUESTIONS`, `AGENT_HINTS`); zmierzone
 `LIST_MODE` (pełny dev) i `SPLIT_QUESTIONS` (22 pytania dwuczęściowe), oba dodatnie, oraz
-`REFUSAL_RETRY` (24 pytania z odmową) – efekt zerowy, odrzucone; nieruszony zostaje GraphRAG.
+`REFUSAL_RETRY` (24 pytania z odmową) – efekt zerowy, odrzucone, i `CONTEXT_ORDER` (20 pytań
+`ciaglosc_przedmiotu`) – mieszany, wstrzymane; nieruszony zostaje GraphRAG.
 Zasady pomiarów (decyzja 2026-12-28 – zostajemy przy obecnym zbiorze `test`, bez nowych pytań):
 poprawki stroimy i porównujemy tylko na `dev` (względem E6; zysk potwierdzamy ręczną oceną
 zmienionych odpowiedzi, 1 pytanie dev = ok. 0.8 p.p.), a na `test` mierzymy raz gotową następną
@@ -287,7 +288,12 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
 - [x] **Kontekst w kolejności scen** zamiast kolejności rankingu – zaimplementowane jako
       `CONTEXT_ORDER=scene` (`generate.order_context`); może pomóc w pytaniach „za pierwszym /
       za drugim razem” i śledzeniu przedmiotu.
-  - [ ] Pomiar na dev względem E6 (`CONTEXT_ORDER=scene`, reszta jak E6).
+  - [x] Pomiar na 20 pytaniach `ciaglosc_przedmiotu` (2026-12-28, `eval/baseline/E6_ctx.*`):
+        mieszany – lepiej pytania o przebieg (q055 „ostatni raz” poprawnie, q082), citation_hit
+        0.90 → 0.95; gorzej listy (`list_f1` 0.71 → 0.57: q052, q076). Wstrzymane, poza pomiarem
+        łącznym ([omówienie](zloty_zbior.md#kontekst-w-kolejności-scen-context_orderscene--wynik-mieszany)).
+  - [ ] Opcjonalnie: kolejność scen tylko dla pytań o przebieg („pierwszy / ostatni raz”,
+        „prześledź”, „jak zmienia się”); pomiar na pełnym dev.
 - [x] **Druga próba po odmowie** – zaimplementowane jako `REFUSAL_RETRY=top`
       (`REFUSAL_RETRY_MIN_SCORE=1.0`, `REFUSAL_RETRY_HITS=2`): gdy `is_refusal` rozpozna odmowę,
       a cross-encoder ocenił najlepszą scenę wysoko, pytanie jeszcze raz tylko z 2 najlepszymi
@@ -309,8 +315,9 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
   - [ ] Opcjonalnie: ręczna ocena 22 odpowiedzi w `E6_split_ocena.csv`.
   - [ ] Opcjonalnie: lepsze podpytania (8 z zaimkiem mimo instrukcji) – np. drugi przykład
         w prompcie z zaimkiem zamienionym na rzeczownik.
-- [ ] Pomiar wszystkich dodatnich opcji razem (E6 + `LIST_MODE` + `SPLIT_QUESTIONS`, ewentualnie
-      `CONTEXT_ORDER`; bez odrzuconego `REFUSAL_RETRY`) na dev, a jeśli wynik jest lepszy – raz
+- [ ] Pomiar wszystkich dodatnich opcji razem (E6 + `LIST_MODE` + `SPLIT_QUESTIONS`; bez
+      wstrzymanego `CONTEXT_ORDER` i odrzuconego `REFUSAL_RETRY`) na pełnym dev – uruchomiony
+      2026-12-28, a jeśli wynik jest lepszy – raz
       na teście względem `E6_test`
       (kandydat na wersję E7).
 

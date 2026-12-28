@@ -873,6 +873,35 @@ Rozbite zostały wszystkie 22 pytania (10 `kilka_zrodel`, 8 `ciaglosc_przedmiotu
 pytań idzie starą ścieżką, więc zysk w średnich będzie ~5× mniejszy (refusal_ok ok. +0.01).
 Pełny dev – przy pomiarze wszystkich opcji razem; test – raz, dla gotowej wersji.
 
+## Kontekst w kolejności scen (`CONTEXT_ORDER=scene`) – wynik mieszany
+
+Pomiar 2026-12-28 na dev, tylko 20 pytań `ciaglosc_przedmiotu` (`rag eval --ids`,
+`eval/baseline/E6_ctx.*`), konfiguracja E6 + `CONTEXT_ORDER=scene`: te same fragmenty, ale
+w kolejności scenariusza zamiast rankingu
+([opis działania](przeplyw_danych.md#poprawki-zwykłej-ścieżki-generacji-context_order-refusal_retry-split_questions)).
+
+| metryka (20 pytań) | E6 | `CONTEXT_ORDER=scene` |
+|---|---|---|
+| refusal_ok / false_refusal | 1.00 / 0.00 | 1.00 / 0.00 |
+| citation_hit | 0.90 | **0.95** |
+| cited_recall | 0.562 | **0.602** |
+| list_f1 (7 pytań) | **0.708** | 0.566 |
+| list_p / list_r | **0.89 / 0.66** | 0.76 / 0.51 |
+
+- **Lepiej w pytaniach o przebieg** (w nie celuje zmiana): q055 „w której scenie kominiarki
+  pojawiają się ostatni raz” – E6: 65 (źle), teraz 87 (dobrze); q082 (wino Matki) – sceny
+  w kolejności 6, 11, 50, wszystkie trafne (`cited_recall` 0.67 → 1.0); q078, q079.
+- **Gorzej w listach scen**: q052 (głośnik JBL) – „w scenach 4 i 10” zamiast 4 i 87 (zmyślony
+  numer, możliwe pomylenie z numerem fragmentu); q076 – postacie bez numerów scen
+  (`list_f1` 0.46 → 0); q088, q089 – mniej / inne sceny.
+- Przyczyna: w kolejności scen najlepiej dopasowana scena nie jest na 1. miejscu kontekstu,
+  a mały model najbardziej polega na początku kontekstu. Próba mała (listy: 7 pytań, 1 = 14 p.p.).
+
+**Decyzja:** `off`, wstrzymane – nie wchodzi do pomiaru łącznego. Flaga zmienia każde pytanie,
+więc do ostatecznej decyzji potrzebny byłby pełny dev. Możliwy wariant: kolejność scen tylko dla
+pytań o przebieg („pierwszy / ostatni raz”, „prześledź”, „jak zmienia się”), bo listy „w których
+scenach…” obsługuje i tak `LIST_MODE`.
+
 ## Druga próba po odmowie (`REFUSAL_RETRY=top`) – wynik zerowy
 
 Pomiar 2026-12-28 na dev, tylko 24 pytania, na które E6 odpowiedziało odmową (`rag eval --ids`,

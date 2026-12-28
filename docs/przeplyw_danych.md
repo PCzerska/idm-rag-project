@@ -309,7 +309,9 @@ pytanie ─► [SPLIT_QUESTIONS=llm i pytanie dwuczęściowe] ─► LLM: 2–3 
 - **`CONTEXT_ORDER=rank|scene`** – fragmenty w kolejności scenariusza zamiast rankingu
   (`generate.order_context`). Model widzi przebieg fabuły: „za pierwszym razem…”, co dalej dzieje
   się z przedmiotem (`ciaglosc_przedmiotu`). Numery [n] i cytowania odnoszą się do kontekstu po
-  zmianie kolejności. Koszt: 0.
+  zmianie kolejności. Koszt: 0. Pomiar na 20 pytaniach `ciaglosc_przedmiotu`
+  (`eval/baseline/E6_ctx.*`): mieszany – lepiej pytania „ostatni raz”, gorzej listy scen;
+  wstrzymane ([omówienie](zloty_zbior.md#kontekst-w-kolejności-scen-context_orderscene--wynik-mieszany)).
 - **`REFUSAL_RETRY=off|top`** – gdy `is_refusal` rozpozna odmowę, a najlepsza scena ma wynik
   cross-encodera ≥ `REFUSAL_RETRY_MIN_SCORE` (domyślnie 1.0), pytamy jeszcze raz tylko
   z `REFUSAL_RETRY_HITS` (2) najlepszymi scenami (`generate.retry_hits`). Krótszy kontekst to mniej
