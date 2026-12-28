@@ -31,9 +31,9 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   `get_scene` i `find_scenes` (`scene_tools.py`); pomiar `rag eval --agent` na dev (2026-12-28)
   wypada gorzej niż E6 ([wyniki](#agent--wyniki-i-propozycje-poprawek)), więc E6 zostaje wersją
   końcową.
-- Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` + 40 `test` (zamrożony);
-  pomiary referencyjne E1, E2, E1mlx, E3, E4, E5, E6, agent (+ `E1_test`, `E5_test`, `E6_test` na
-  zbiorze test, już wykorzystanym) w `eval/baseline/` – [omówienie](zloty_zbior.md).
+- Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` (strojenie) + 40 `test`
+  (zamrożony, tylko pomiar gotowej wersji); pomiary referencyjne E1, E2, E1mlx, E3, E4, E5, E6,
+  agent (+ `E1_test`, `E5_test`, `E6_test`) w `eval/baseline/` – [omówienie](zloty_zbior.md).
 - Repozytorium: etapy na osobnych gałęziach piętrowych (każda zawiera poprzednią), wszystkie na
   GitHubie: `e3-hybrid-filtr-scen` → `e4-reranking` → `e5-prompt-premise` →
   `po-e5-rewrite-filtr-zestawienie` (query rewriting, filtr metadanych, zestawienie, schematy,
@@ -70,8 +70,12 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
    i poprawki agenta (sekcja [Agent](#agent--wyniki-i-propozycje-poprawek)).
 
 Na razie (2026-12-28) żadna z poprawek nie jest zaczęta – lista to plan dalszego rozwoju.
-Zbiór `test` jest już wykorzystany: zmiany mierzymy na `dev`, a zysk potwierdzamy ręczną oceną
-zmienionych odpowiedzi (1 pytanie dev = ok. 0.8 p.p.).
+Zasady pomiarów (decyzja 2026-12-28 – zostajemy przy obecnym zbiorze `test`, bez nowych pytań):
+poprawki stroimy i porównujemy tylko na `dev` (względem E6; zysk potwierdzamy ręczną oceną
+zmienionych odpowiedzi, 1 pytanie dev = ok. 0.8 p.p.), a na `test` mierzymy raz gotową następną
+wersję i porównujemy z `E6_test`. Błędów z testu nie używamy przy strojeniu. Część błędów testu
+jest już opisana (np. q151, q152 przy propozycjach poprawek generacji), więc kolejny wynik na
+teście traktujemy jako orientacyjny.
 
 ## GraphRAG – scenariusz jako graf (największa planowana zmiana)
 
@@ -112,8 +116,8 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
       o fabułę – podejście „global search” z GraphRAG.
 - [ ] Pomiar na `dev` względem E6, osobno dla kategorii `ciaglosc_przedmiotu`, `kilka_zrodel`,
       `agregacja_liczenie`; ręczna ocena zmienionych odpowiedzi.
-- [ ] Nowe pytania testowe przed budową grafu (stary `test` jest wykorzystany), żeby wynik
-      końcowy GraphRAG był mierzony na pytaniach, na których go nie stroiliśmy.
+- [ ] Pomiar końcowy gotowej wersji z grafem: raz na `test`, porównanie z `E6_test`
+      ([zasady pomiarów](#najbliższe-kroki)).
 
 **Decyzje otwarte.**
 
@@ -159,8 +163,8 @@ Wniosek: przy modelu 4b agent nie zastępuje E6.
 - [x] Zapis wyniku jako pomiaru referencyjnego (`eval/baseline/agent.*`) i wpis w
       [zestawienie.md](zestawienie.md#2-generacja-pełny-pipeline) (G13, koszt czasowy,
       podsumowanie: „odrzucone przy 4b”).
-- [ ] Decyzja: pomiar agenta na `test` (40 pytań; zbiór wykorzystany przez E6, wynik orientacyjny,
-      porównywalny z `E6_test`).
+- [ ] Decyzja: pomiar agenta na `test` (40 pytań, ok. 35 min, porównanie z `E6_test`) – tylko
+      jeśli wymaga go etap E3 kursu; na dev wynik jest jednoznaczny.
 - [ ] Opcjonalnie: ręczna ocena arkusza agenta (`_ocena.csv`) – potwierdzenie hipotez przyczyn.
 - [ ] Opcjonalnie: sędzia (`--judge` / `rag rejudge`) na wyniku agenta.
 

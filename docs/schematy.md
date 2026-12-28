@@ -280,4 +280,4 @@ flowchart LR
 ```
 
 Pomiar: na `dev` względem E6, osobno dla `ciaglosc_przedmiotu`, `kilka_zrodel` i
-`agregacja_liczenie`, oraz na nowych pytaniach testowych (obecny `test` jest wykorzystany).
+`agregacja_liczenie`; gotowa wersja raz na `test`, porównanie z `E6_test`.
