@@ -781,7 +781,7 @@ potwierdzenia ręcznie w `agent_ocena.csv`):
 w kodzie bezbłędnie, a agent musi dobrać frazę i przepisać długą listę. Agent pomaga tylko przy
 fałszywej przesłance (2 pytania lepiej, 5 w kategorii) i lekko przy faktach z jednej sceny
 (`get_scene`). Propozycje poprawek (podpowiedzi przy pustym/za szerokim wyniku, liczba i lista
-scen składane przez kod, więcej kroków, agent tylko dla wybranych typów pytań, `9b`):
+scen składane przez kod, więcej kroków, agent tylko dla wybranych typów pytań; `9b` odrzucony):
 [TODO](TODO.md#agent--wyniki-i-propozycje-poprawek).
 
 **Zbiór test (pomiar jednorazowy, 2026-12-28, `eval/baseline/agent_test.*`):** metryki

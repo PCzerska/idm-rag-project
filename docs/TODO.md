@@ -19,14 +19,19 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   warianty promptu `PROMPT=base|detail|premise|partial|strict|notes`; pytania „ile scen…”
   o nagłówki może liczyć kod po metadanych (`SCENE_COUNT=meta`, `scene_count.py`), a pytania
   o listy scen – osobne pytanie do każdej sceny (`LIST_MODE=per_scene`, `scene_list.py`).
+  Niezmierzone jeszcze flagi: `CONTEXT_ORDER=scene`, `REFUSAL_RETRY=top`, `SPLIT_QUESTIONS=llm`
+  (`decompose.py`), dla agenta `AGENT_HINTS=on`.
 - **Wersja końcowa: E6** = E5 (hybrid + `pin` + rerank + `PROMPT=premise`) + `SCENE_COUNT=meta`.
   Dev: refusal_ok 0.925, false_refusal 0.086, `count_ok` 0.80 (E5: 0.10); test: R@5 0.807,
   refusal_ok 0.825 – jak E5, bo w teście nie ma pytań o nagłówki
   ([zestawienie](zestawienie.md#2-generacja-pełny-pipeline), [schemat](schematy.md#e6-liczenie-scen-w-kodzie-wersja-końcowa)).
   Domyślne wartości w `.env.example` zostają jak w starterze (reranking kosztuje ~11–20 s na
   pytanie na CPU, zależnie od obciążenia laptopa).
-- Ocena treści odpowiedzi sędzią LLM (Ragas, `judge.py`, `rag rejudge`): zalecany
-  `JUDGE_MODEL=qwen3.5:9b-mlx` (zgodność z oceną ręczną 0.80).
+- **Model: tylko `qwen3.5:4b-mlx`** (decyzja 2026-12-28) – do generacji, agenta, sędziego
+  i ewentualnej ekstrakcji grafu; `9b` odrzucony (E2: 4× wolniej, gorsze listy).
+- Ocena treści odpowiedzi sędzią LLM (Ragas, `judge.py`, `rag rejudge`): kalibracja pokazała, że
+  tylko `9b-mlx` zgadza się z oceną ręczną (0.80; `4b-mlx` 0.51), więc przy samym 4b sędzia jest
+  tylko pomocniczy, a główną miarą zostaje ocena ręczna.
 - `ask` (odpowiedź z cytowaniami, `--filter`) i `agent` działają na tej kolekcji. Agent
   (`agent.py`, LangChain `create_agent`) ma narzędzia `search_docs` (z parametrem `postac`),
   `get_scene` i `find_scenes` (`scene_tools.py`); pomiar `rag eval --agent` na dev (2026-12-28)
@@ -59,21 +64,25 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 3. **Największa planowana zmiana: GraphRAG** – scenariusz jako graf (sceny, postacie, miejsca,
    przedmioty, zdarzenia), opis i etapy w sekcji [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana).
 4. Błędy generacji mimo dobrego kontekstu: `blad_ekstrakcji` i `zla_odmowa` to 14 z 20 błędów
-   E5 na teście. Propozycje w sekcji
-   [Generowanie odpowiedzi](#propozycje-poprawek-generacji-niezaczęte); pomiary zmian tylko
-   na dev, porównanie z E6.
+   E5 na teście. Poprawki zaimplementowane 2026-12-28 (`CONTEXT_ORDER`, `REFUSAL_RETRY`,
+   `SPLIT_QUESTIONS`, sekcja [Generowanie odpowiedzi](#propozycje-poprawek-generacji-zaimplementowane-2026-12-28-do-zmierzenia));
+   do zrobienia pomiary na dev (każda osobno i razem), porównanie z E6. Pomiar częściowy:
+   `rag eval --ids`.
 5. Liczenie scen po treści („w ilu scenach pojawia się kominiarka”) – w teście to wszystkie
    pytania o liczbę. Osobne pytanie do każdej sceny (`LIST_MODE=per_scene`, `E6_lista`) zmierzone
    na dev 2026-12-28: `count_ok` 0.80 → 0.85, liczby dużo bliżej prawdy (q067 4 → 10 poprawnie,
    q068 3 → 9 z 11). Dalej: `LIST_CANDIDATES=15–20` na dev; potem zapytanie do grafu.
 6. Opcjonalnie: few-shot dla fałszywej przesłanki – niski priorytet: ocena ręczna daje 0.80,
    a refusal_ok 0.20 wynika głównie z heurystyki.
-7. Opcjonalnie: sędzia `9b-mlx` na pełnych arkuszach i wznawianie `rejudge` ([opis](#ewaluacja)).
+7. Opcjonalnie: wznawianie przerwanego `rejudge` ([opis](#ewaluacja)); sędzia `9b-mlx` odrzucony
+   razem z modelem 9b.
 8. Opcjonalnie: pozostałe eksperymenty retrievalu (sekcja
    [Retrieval](#retrieval--eksperymenty-każdy-jako-osobna-kolekcja--flaga-porównanie-z-wynikiem-bazowym))
    i poprawki agenta (sekcja [Agent](#agent--wyniki-i-propozycje-poprawek)).
 
-Na razie (2026-12-28) z poprawek zrobione jest tylko osobne pytanie do każdej sceny (`LIST_MODE`) – reszta to plan dalszego rozwoju.
+Stan 2026-12-28: zaimplementowane są wszystkie propozycje poprawek generacji i agenta
+(`LIST_MODE`, `CONTEXT_ORDER`, `REFUSAL_RETRY`, `SPLIT_QUESTIONS`, `AGENT_HINTS`), zmierzone
+tylko `LIST_MODE`; nieruszony zostaje GraphRAG.
 Zasady pomiarów (decyzja 2026-12-28 – zostajemy przy obecnym zbiorze `test`, bez nowych pytań):
 poprawki stroimy i porównujemy tylko na `dev` (względem E6; zysk potwierdzamy ręczną oceną
 zmienionych odpowiedzi, 1 pytanie dev = ok. 0.8 p.p.), a na `test` mierzymy raz gotową następną
@@ -132,7 +141,8 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
 - Gotowa biblioteka GraphRAG czy własny kod: zasady repo – LangChain i bez drugiego frameworka
   (np. LlamaIndex), czytelność dydaktyczna; własny kod na `complete_structured` jest bliżej
   reszty projektu. Ewentualne nowe zależności tylko przez `uv add`.
-- Czy ekstrakcja na `4b-mlx` wystarczy, czy do przygotowania danych (jednorazowo) użyć `9b-mlx`.
+- Ekstrakcja na `4b-mlx` (decyzja 2026-12-28: tylko 4b) – jakość sprawdzić ręcznie na kilku
+  scenach przed budową grafu; przy słabej ekstrakcji zostaje graf z samych metadanych.
 - Dokumentacja: nowy schemat wersji w [schematy.md](schematy.md), opis w
   [przeplyw_danych.md](przeplyw_danych.md), pomiary w [zestawienie.md](zestawienie.md).
 
@@ -178,17 +188,18 @@ Wniosek: przy modelu 4b agent nie zastępuje E6.
 **Propozycje poprawek (niezaczęte)**, w kolejności spodziewanego zysku; pomiar na dev względem
 tego wyniku i E6:
 
-- [ ] Puste i za szerokie wyniki `find_scenes` (35 z 52 błędów): przy 0 trafień albo ponad ~30
-      scenach narzędzie zwraca podpowiedź („spróbuj innego słowa / search_docs”, „zawęź frazę”)
-      zamiast samej listy.
-- [ ] Odmowy mimo trafnych scen (11 pytań): liczbę i listę scen z `find_scenes` składa kod (jak
-      `SCENE_COUNT`), zamiast kazać modelowi przepisywać długi wynik narzędzia.
-- [ ] Za mało kroków (1.24 na pytanie): zasada w prompcie „gdy narzędzie zwróciło 0 scen, spróbuj
-      ponownie innym narzędziem lub słowem”; ograniczenie powtarzania `get_scene` (3 pytania
-      skończyły się na limicie kroków).
-- [ ] Agent jako uzupełnienie E6, nie zamiennik: kod kieruje do agenta tylko pytania o liczenie
-      po treści i śledzenie przedmiotu, resztę obsługuje potok E6.
-- [ ] Agent na `qwen3.5:9b-mlx`: wolniej, ale pokaże, czy ograniczeniem jest model, czy narzędzia.
+- [x] Puste i za szerokie wyniki `find_scenes` (35 z 52 błędów): przy 0 trafień albo ponad 30
+      scenach narzędzie dopisuje podpowiedź („spróbuj innego słowa / search_docs”, „zawęź
+      frazę”) – `AGENT_HINTS=on` (2026-12-28).
+- [x] Za mało kroków (1.24 na pytanie): zasada w prompcie „po pustym wyniku spróbuj innego
+      słowa albo narzędzia, odmawiaj po drugiej nieudanej próbie” i przypomnienie zamiast
+      powtórnego `get_scene` – też `AGENT_HINTS=on`.
+  - [ ] Pomiar `AGENT_HINTS=on` na dev względem `agent.*`.
+- Odmowy mimo trafnych scen (lista z `find_scenes` składana przez kod) i agent jako uzupełnienie
+  E6 dla liczenia po treści – nie robimy osobno: to samo robi już potok przez `LIST_MODE=per_scene`
+  (liczbę i listę składa kod, model ocenia po jednej scenie), więc drugi mechanizm w agencie
+  dublowałby go.
+- ~~Agent na `qwen3.5:9b-mlx`~~ – odrzucone 2026-12-28 (zostajemy przy 4b).
 - Związek z [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana): `find_scenes`
   to prosty zalążek wyszukiwania po encjach; graf usuwa jego główną słabość – szukanie po
   dokładnej frazie, której może nie być w tekście.
@@ -246,7 +257,7 @@ Stan 2026-12-16: 200 odpowiedzi ocenionych. Jak oceniać:
 - [ ] Liczenie scen po treści („w ilu scenach pojawia się kominiarka”, q067–q069).
 - [ ] Łagodniejsza zasada o szczegółach (tylko liczby i kolory).
 
-### Propozycje poprawek generacji (niezaczęte)
+### Propozycje poprawek generacji (zaimplementowane 2026-12-28, do zmierzenia)
 
 Błędy mimo dobrego kontekstu (ocena ręczna E5_test: `blad_ekstrakcji` 10, `zla_odmowa` 4 z 20):
 odmowa mimo sceny w kontekście (q125: scena 75A na 1. miejscu; pytania „dlaczego” z kilku scen:
@@ -270,15 +281,27 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
   - [ ] Ręczna ocena 10 odpowiedzi per_scene w `E6_lista_ocena.csv`.
   - [ ] Opcjonalnie: wykrywanie dodatkowych pytań list („Wymień sceny…”, „Którzy…”) – teraz
         tylko „w których / ile / w ilu scen…”.
-- [ ] **Kontekst w kolejności scen** zamiast kolejności rankingu – zmiana na jedną linijkę;
-      może pomóc w pytaniach „za pierwszym / za drugim razem” i śledzeniu przedmiotu.
-- [ ] **Druga próba po odmowie**: gdy `is_refusal` rozpozna odmowę, a cross-encoder ocenił
-      najlepszą scenę wysoko, pytanie jeszcze raz tylko z 1–2 najlepszymi scenami. Koszt tylko
-      przy odmowach (~10–15% pytań). Ryzyko: poprawne odmowy (correct_refusal 1.0), zwłaszcza
-      fałszywa przesłanka – próg ustawić na dev i pilnować correct_refusal.
-- [ ] **Rozbijanie pytań dwuczęściowych** na podpytania z osobnym retrievalem i złożenie
-      odpowiedzi – celuje w `kilka_zrodel` (0.27), ale najdroższe i najbardziej zawodne
-      (wykrywanie granicy części pytania). Częściowo pokrywa się z [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana).
+  - Wykrywanie „Wymień sceny…” – pominięte: w dev nie ma takich pytań (nie da się zmierzyć).
+- [x] **Kontekst w kolejności scen** zamiast kolejności rankingu – zaimplementowane jako
+      `CONTEXT_ORDER=scene` (`generate.order_context`); może pomóc w pytaniach „za pierwszym /
+      za drugim razem” i śledzeniu przedmiotu.
+  - [ ] Pomiar na dev względem E6 (`CONTEXT_ORDER=scene`, reszta jak E6).
+- [x] **Druga próba po odmowie** – zaimplementowane jako `REFUSAL_RETRY=top`
+      (`REFUSAL_RETRY_MIN_SCORE=1.0`, `REFUSAL_RETRY_HITS=2`): gdy `is_refusal` rozpozna odmowę,
+      a cross-encoder ocenił najlepszą scenę wysoko, pytanie jeszcze raz tylko z 2 najlepszymi
+      scenami; drugą odpowiedź przyjmujemy, gdy nie jest odmową. W E6 na dev próg 1.0 obejmuje
+      q033 i q117–q120 (fałszywe odmowy) oraz q114, q115 (poprawne odmowy) – ryzyko zmyśleń.
+  - [ ] Pomiar na dev względem E6; pilnować `correct_refusal` (q114, q115), w razie potrzeby
+        podnieść próg (np. 1.8 – wtedy tylko q119) albo zostawić jedną scenę.
+- [x] **Rozbijanie pytań dwuczęściowych** – zaimplementowane jako `SPLIT_QUESTIONS=llm`
+      (`decompose.py`): LLM daje 2–3 podpytania, retrieval osobno dla każdego, wspólny kontekst
+      (do 8 fragmentów), odpowiedź na oryginalne pytanie. Obejmuje 22 pytania dev (10
+      `kilka_zrodel`, 8 `ciaglosc_przedmiotu`). Częściowo pokrywa się z [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana).
+  - [ ] Pomiar na dev względem E6 (`--ids` z 22 pytaniami dwuczęściowymi wystarczy do
+        pierwszej oceny, potem pełny dev).
+- [ ] Pomiar wszystkich opcji razem (E6 + `LIST_MODE` + `CONTEXT_ORDER` + `REFUSAL_RETRY` +
+      `SPLIT_QUESTIONS`) na dev, a jeśli wynik jest lepszy – raz na teście względem `E6_test`
+      (kandydat na wersję E7).
 
 ## Ewaluacja
 
@@ -288,7 +311,8 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
       ([opis](ewaluacja.md#sędzia-llm-ragas)).
 - [x] Kalibracja sędziego na 40 odpowiedziach E5: `9b-mlx` zgodny z człowiekiem w 0.80, `4b-mlx`
       w 0.51 ([wyniki](ewaluacja.md#kalibracja-2026-12-16)).
-- [ ] Sędzia `9b-mlx` na pełnych arkuszach (E5, E5_test, E1_test; ok. 1–2 min na pytanie).
+- ~~Sędzia `9b-mlx` na pełnych arkuszach~~ – odrzucone 2026-12-28 (tylko 4b); poprawność
+      oceniamy ręcznie, sędzia 4b najwyżej pomocniczo.
 - [ ] Zapis ocen sędziego po każdym pytaniu i wznawianie przerwanego `rejudge`.
 - [x] **Złoty zbiór** (`eval/*.jsonl`, `source_ids` w formacie `scenariusz#sN`) –
       [opis](zloty_zbior.md):
