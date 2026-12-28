@@ -39,7 +39,7 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   ([wyniki](#agent--wyniki-i-propozycje-poprawek)), więc E6 zostaje wersją końcową.
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` (strojenie) + 40 `test`
   (zamrożony, tylko pomiar gotowej wersji); pomiary referencyjne E1, E2, E1mlx, E3, E4, E5, E6,
-  E6_lista, agent (+ `E1_test`, `E5_test`, `E6_test`, `agent_test`) w `eval/baseline/` – [omówienie](zloty_zbior.md).
+  E6_lista, E6_split, agent (+ `E1_test`, `E5_test`, `E6_test`, `agent_test`) w `eval/baseline/` – [omówienie](zloty_zbior.md).
 - Repozytorium: etapy na osobnych gałęziach piętrowych (każda zawiera poprzednią), wszystkie na
   GitHubie: `e3-hybrid-filtr-scen` → `e4-reranking` → `e5-prompt-premise` →
   `po-e5-rewrite-filtr-zestawienie` (query rewriting, filtr metadanych, zestawienie, schematy,
@@ -81,8 +81,9 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
    i poprawki agenta (sekcja [Agent](#agent--wyniki-i-propozycje-poprawek)).
 
 Stan 2026-12-28: zaimplementowane są wszystkie propozycje poprawek generacji i agenta
-(`LIST_MODE`, `CONTEXT_ORDER`, `REFUSAL_RETRY`, `SPLIT_QUESTIONS`, `AGENT_HINTS`), zmierzone
-tylko `LIST_MODE`; nieruszony zostaje GraphRAG.
+(`LIST_MODE`, `CONTEXT_ORDER`, `REFUSAL_RETRY`, `SPLIT_QUESTIONS`, `AGENT_HINTS`); zmierzone
+`LIST_MODE` (pełny dev) i `SPLIT_QUESTIONS` (22 pytania dwuczęściowe), oba dodatnie; nieruszony
+zostaje GraphRAG.
 Zasady pomiarów (decyzja 2026-12-28 – zostajemy przy obecnym zbiorze `test`, bez nowych pytań):
 poprawki stroimy i porównujemy tylko na `dev` (względem E6; zysk potwierdzamy ręczną oceną
 zmienionych odpowiedzi, 1 pytanie dev = ok. 0.8 p.p.), a na `test` mierzymy raz gotową następną
@@ -297,8 +298,13 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
       (`decompose.py`): LLM daje 2–3 podpytania, retrieval osobno dla każdego, wspólny kontekst
       (do 8 fragmentów), odpowiedź na oryginalne pytanie. Obejmuje 22 pytania dev (10
       `kilka_zrodel`, 8 `ciaglosc_przedmiotu`). Częściowo pokrywa się z [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana).
-  - [ ] Pomiar na dev względem E6 (`--ids` z 22 pytaniami dwuczęściowymi wystarczy do
-        pierwszej oceny, potem pełny dev).
+  - [x] Pomiar na 22 pytaniach dwuczęściowych dev (2026-12-28, `eval/baseline/E6_split.*`):
+        refusal_ok 0.909 → 0.955, citation_hit 0.818 → 0.909, `cited_recall` 0.607 → 0.689;
+        q033, q094: odmowa → odpowiedź; gorzej q053, q023, q083; czas 28 → 77 s
+        ([omówienie](zloty_zbior.md#rozbijanie-pytań-dwuczęściowych-split_questionsllm)).
+  - [ ] Opcjonalnie: ręczna ocena 22 odpowiedzi w `E6_split_ocena.csv`.
+  - [ ] Opcjonalnie: lepsze podpytania (8 z zaimkiem mimo instrukcji) – np. drugi przykład
+        w prompcie z zaimkiem zamienionym na rzeczownik.
 - [ ] Pomiar wszystkich opcji razem (E6 + `LIST_MODE` + `CONTEXT_ORDER` + `REFUSAL_RETRY` +
       `SPLIT_QUESTIONS`) na dev, a jeśli wynik jest lepszy – raz na teście względem `E6_test`
       (kandydat na wersję E7).

@@ -836,6 +836,43 @@ wcześniej `SCENE_COUNT=meta`). W q040 żadna scena nie pasowała, więc odpowie
 **Decyzja:** domyślnie `off`; zalecane razem z E6 dla pytań o listy i liczenie. Na test
 niezmierzone – wersja końcowa pozostaje E6 do czasu pomiaru gotowej następnej wersji na teście.
 
+## Rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`)
+
+Pomiar 2026-12-28 na dev, tylko 22 pytania z drugą częścią („…i co się z nią dzieje”, dwa „?”;
+`rag eval --ids`, `eval/baseline/E6_split.*`), konfiguracja E6 + `SPLIT_QUESTIONS=llm`. LLM rozbija
+pytanie na podpytania, każde ma osobny retrieval, odpowiedź powstaje na oryginalne pytanie ze
+wspólnego kontekstu do 8 fragmentów ([opis działania](przeplyw_danych.md#poprawki-zwykłej-ścieżki-generacji-context_order-refusal_retry-split_questions)).
+Porównanie z wierszami E6 dla tych samych pytań:
+
+| metryka (22 pytania) | E6 | `SPLIT_QUESTIONS=llm` |
+|---|---|---|
+| refusal_ok | 0.909 | **0.955** |
+| false_refusal ↓ | 0.091 | **0.045** |
+| citation_hit | 0.818 | **0.909** |
+| cited_recall | 0.607 | **0.689** |
+| list_f1 (2 pytania) | 0.462 | **0.619** |
+| czas [s/pytanie] | **28.4** | 77.2 |
+
+Rozbite zostały wszystkie 22 pytania (10 `kilka_zrodel`, 8 `ciaglosc_przedmiotu`, 2
+`fakt_jedna_scena`, 2 `potoczne_parafrazy`); 12 bez zmian w metrykach.
+
+- **Lepiej – 7**: q033 (E6 odmawiało; teraz „Mały Kurczak wziął połowę zbiórki”, scena 33 – bez
+  kwoty „dwa koła”), q094 (E6: „nie ma informacji o dachu”; teraz odpowiedź ze sceną 108, ale
+  lista scen dalej niepełna, `cited_recall` 0.17), q084 (0.5 → 1.0), q093, q041, a w listach q076
+  i q087 (`list_f1` +0.11 i +0.20).
+- **Gorzej – 3**: q053 („stuła”) – częściowa odpowiedź z „nie ma informacji o tym, co się z nią
+  dzieje” w 1. zdaniu liczona jako odmowa; treść słaba w obu wersjach (złe sceny). q023, q083 –
+  mniej cytowanych scen (q083 wymienia za to wprost sceny 99, 109B, 112).
+- **Zaimki w podpytaniach**: w 8 z 44+ podpytań model 4b zostawił zaimek mimo instrukcji
+  („Co on robi w tych szatniach?”); takie podpytanie szukamy razem z poprzednim
+  (`decompose.search_queries`), więc nie psuje retrievalu.
+- Próba jest mała (1 pytanie = 4.5 p.p.) – pewne są głównie odmowy zamienione na odpowiedzi
+  (q033, q094); część zmian `cited_recall` to zmienność modelu (jak w `E6_lista`).
+
+**Decyzja:** domyślnie `off`; dodatni kandydat do wersji końcowej. Na całym dev pozostałe 98
+pytań idzie starą ścieżką, więc zysk w średnich będzie ~5× mniejszy (refusal_ok ok. +0.01).
+Pełny dev – przy pomiarze wszystkich opcji razem; test – raz, dla gotowej wersji.
+
 ## Query rewriting (`QUERY_REWRITE`) – wynik negatywny
 
 Pomiar 2026-12-06, sam retrieval na dev, konfiguracja E3 (hybrid / `pin`, bez rerankingu);

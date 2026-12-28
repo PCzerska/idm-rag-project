@@ -18,7 +18,7 @@ przyczyny błędów): [zloty_zbior.md](zloty_zbior.md). Jak mierzymy i co znacz�
 - **Szum**: 1 pytanie = 0.8 p.p. w metrykach ogółem, w kategorii 3–20 p.p. (kategorie mają
   5–30 pytań: `falszywa_przeslanka` i `spoza_zakresu` po 5, `kilka_zrodel` 30).
   Różnice ogółem poniżej ~0.02 traktujemy jako brak efektu.
-- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E6, `E6_lista`, `agent`, `E1_test`, `E5_test`, `E6_test`, `agent_test`), pozostałe
+- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E6, `E6_lista`, `E6_split`, `agent`, `E1_test`, `E5_test`, `E6_test`, `agent_test`), pozostałe
   w `eval/results/` (poza gitem) – znacznik czasu w kolumnie „pomiar”. Pomiary z `-dirty`
   w `git_commit` są eksploracyjne (kod niezacommitowany w chwili pomiaru).
 - Porównanie dowolnych plików obok siebie: `uv run python scripts/summ.py <pliki>`.
@@ -133,6 +133,14 @@ G11 i G12 ([omówienie](zloty_zbior.md#prompt-notes-promptnotes--wynik-negatywny
   odrzucił scenę 46, `list_f1` 0.86 → 0.67). Ograniczeniem jest teraz liczba kandydatów:
   przy 11 pasujących scenach i `LIST_CANDIDATES=10` nawet bezbłędny model nie da kompletu.
   Różnice poza tymi pytaniami (q034, q041, q079, q083, q100) to zmienność modelu.
+- **Rozbijanie pytań dwuczęściowych** (2026-12-28, `eval/baseline/E6_split.*`, E6 +
+  `SPLIT_QUESTIONS=llm`, pomiar częściowy `--ids` na 22 pytaniach z drugą częścią – nie wpisany
+  do tabeli, bo średnie z 22 pytań nie są porównywalne z wierszami na 120): względem E6 na tych
+  samych pytaniach refusal_ok 0.909 → 0.955, false_refusal 0.091 → 0.045, citation_hit 0.818 →
+  0.909, `cited_recall` 0.607 → 0.689, `list_f1` (2 pytania) 0.46 → 0.62; czas 28 → 77 s.
+  Pewne poprawy: q033 i q094 (odmowa → odpowiedź), q084; gorzej q053 (częściowa odpowiedź
+  liczona jako odmowa), q023, q083 (mniej cytowanych scen). Na całym dev zysk będzie ~5× mniejszy
+  (pozostałe 98 pytań idzie starą ścieżką) ([omówienie](zloty_zbior.md#rozbijanie-pytań-dwuczęściowych-split_questionsllm)).
 
 ### Wkład składników: E5 bez jednego składnika
 
@@ -232,6 +240,7 @@ Od E5 odejmujemy po jednym składniku, reszta bez zmian (Δ = wynik bez składni
 | E5 (+ `premise`) | 29.6 | +2 s |
 | E6 (+ liczenie scen w kodzie) | 21.9 | 16 pytań bez retrievalu i LLM (~0 s); część różnicy to mniejsze obciążenie laptopa |
 | agent (narzędzia, `4b-mlx`) | 26.4 | +4.5 s względem E6 – kilka wywołań LLM na pytanie; cały przebieg 102 min (~51 s/pytanie z retrievalem do metryk) |
+| E6_split (+ `SPLIT_QUESTIONS=llm`, 22 pytania) | 77.2 | E6 na tych pytaniach 28.4 s: +1 wywołanie LLM i 2–3 dodatkowe retrievale z rerankingiem (do ~4 min na pytanie z 3 podpytaniami) |
 | E6_lista (+ `LIST_MODE=per_scene`) | 46.3 | pytania list 24.2 → 82.8 s (10 kolejnych wywołań LLM); pozostałe pytania też 2× wolniej (21.7 → 43.0 s) – mocne obciążenie laptopa, czasów nie porównujemy wprost |
 | query rewriting | – | +~2 s (`rewrite`) / ~5 s (`hyde`) na pytanie, +1 wywołanie LLM |
 | E2 (`9b` zamiast `4b`) | 50.1 | 4× wolniej niż E1 |
@@ -342,6 +351,7 @@ skróconego arkusza z 2026-12-12):
 | query rewriting `rewrite` / `hyde` | ujemny / zerowy | – | +1 wywołanie LLM | odrzucone |
 | większy LLM (`9b`) | – | cytowania lepsze, listy gorsze | 4× wolniej | odrzucone |
 | agent z narzędziami (`get_scene`, `find_scenes`, `4b`) | – | ujemny na dev (refusal_ok −0.18, `count_ok` −0.40, `list_f1` −0.40), na teście remis w ocenie ręcznej | +4.5 s, kilka wywołań LLM | odrzucone przy 4b |
+| rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`) | – | dodatni na 22 pytaniach dwuczęściowych (false_refusal −0.05, citation_hit +0.09, `cited_recall` +0.08); pełny dev i test niezmierzone | ~+50 s na pytanie dwuczęściowe | opcjonalne (E6_split) |
 | osobne pytanie do każdej sceny (`LIST_MODE=per_scene`) | – | średni dla list i liczenia po treści (`count_ok` 0.80 → 0.85, `list_f1` +0.016 na dev); na test niezmierzone | +10 krótkich wywołań LLM na pytanie listy | opcjonalne (E6_lista) |
 | GraphRAG (scenariusz jako graf) | niezmierzone | niezmierzone | ekstrakcja grafu: 140 wywołań LLM (raz) | planowane |
 
@@ -369,9 +379,9 @@ po czym). Pytania o liczbę i listy po treści może wtedy rozwiązać zapytanie
 `SCENE_COUNT=meta` dla nagłówków), a pytania o ciągłość dostają wszystkie powiązane sceny
 w kolejności fabuły. Schemat: [schematy.md](schematy.md#plan-graphrag--scenariusz-jako-graf-niezaczęte),
 etapy: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana). Pozostałe
-propozycje poprawek są już zaimplementowane jako flagi, ale jeszcze niezmierzone (2026-12-28):
-kontekst w kolejności scen (`CONTEXT_ORDER=scene`), druga próba po odmowie (`REFUSAL_RETRY=top`),
-rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`) i podpowiedzi agenta (`AGENT_HINTS=on`);
-zmierzone jest tylko osobne pytanie do każdej sceny (G14). Opis:
+propozycje poprawek są już zaimplementowane jako flagi (2026-12-28). Zmierzone: osobne pytanie do
+każdej sceny (G14) i rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`, 22 pytania);
+niezmierzone: kontekst w kolejności scen (`CONTEXT_ORDER=scene`), druga próba po odmowie
+(`REFUSAL_RETRY=top`) i podpowiedzi agenta (`AGENT_HINTS=on`). Opis:
 [przeplyw_danych.md](przeplyw_danych.md#poprawki-zwykłej-ścieżki-generacji-context_order-refusal_retry-split_questions),
 plan pomiarów: [TODO](TODO.md#propozycje-poprawek-generacji-zaimplementowane-2026-12-28-do-zmierzenia).

@@ -328,7 +328,10 @@ pytanie ─► [SPLIT_QUESTIONS=llm i pytanie dwuczęściowe] ─► LLM: 2–3 
   (`SPLIT_MAX_HITS`). Odpowiedź – na oryginalne pytanie, ze wspólnym kontekstem. Gdy rozbicie się
   nie uda, zostaje zwykły retrieval. W dev takich pytań jest 22 (10 `kilka_zrodel`,
   8 `ciaglosc_przedmiotu`). Podpytania trafiają do wiersza wyniku (`sub_questions`). Koszt: +1
-  wywołanie LLM i 2–3 dodatkowe retrievale (z rerankingiem po kilka sekund każdy).
+  wywołanie LLM i 2–3 dodatkowe retrievale (z rerankingiem po kilka sekund każdy). Pomiar na 22
+  pytaniach dwuczęściowych dev (`eval/baseline/E6_split.*`): false_refusal 0.091 → 0.045,
+  citation_hit 0.818 → 0.909, czas 28 → 77 s
+  ([omówienie](zloty_zbior.md#rozbijanie-pytań-dwuczęściowych-split_questionsllm)).
 
 ### Filtr metadanych (`--filter`)
 

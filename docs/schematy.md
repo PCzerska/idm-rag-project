@@ -212,7 +212,7 @@ flowchart TB
 | osobne pytanie do każdej sceny | `LIST_MODE=per_scene` | opcjonalne (E6_lista) | count_ok 0.80 → 0.85, list_f1 0.709 → 0.725 na dev ([opis](zloty_zbior.md#osobne-pytanie-do-każdej-sceny-list_modeper_scene)) |
 | kontekst w kolejności scen | `CONTEXT_ORDER=scene` | zaimplementowane | niezmierzone |
 | druga próba po odmowie | `REFUSAL_RETRY=top` | zaimplementowane | niezmierzone (próg 1.0 na score cross-encodera) |
-| rozbijanie pytań dwuczęściowych | `SPLIT_QUESTIONS=llm` | zaimplementowane | niezmierzone (22 pytania dev) |
+| rozbijanie pytań dwuczęściowych | `SPLIT_QUESTIONS=llm` | opcjonalne (E6_split) | na 22 pytaniach dwuczęściowych: false_refusal 0.091 → 0.045, citation_hit 0.818 → 0.909 ([opis](zloty_zbior.md#rozbijanie-pytań-dwuczęściowych-split_questionsllm)) |
 | filtr metadanych | `rag ask --filter pole=wartość` | na żądanie | warunek przed rankingiem (AND), nie mierzony w `eval` |
 | filtr postaci w agencie | `search_docs(postac=…)` | w agencie | mierzony razem z agentem (wiersz niżej) |
 | agent z narzędziami | `rag agent`, `rag eval --agent` | odrzucony przy 4b | refusal_ok 0.925 → 0.742, `count_ok` 0.80 → 0.40 na dev, na teście remis w ocenie ręcznej ([opis](#agent-z-narzędziami-etap-e3-kursu-zmierzony-odrzucony-przy-4b)) |
