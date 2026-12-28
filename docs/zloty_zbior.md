@@ -784,6 +784,58 @@ fałszywej przesłance (2 pytania lepiej, 5 w kategorii) i lekko przy faktach z 
 scen składane przez kod, więcej kroków, agent tylko dla wybranych typów pytań, `9b`):
 [TODO](TODO.md#agent--wyniki-i-propozycje-poprawek).
 
+**Zbiór test (pomiar jednorazowy, 2026-12-28, `eval/baseline/agent_test.*`):** metryki
+automatyczne lepsze niż E6_test (refusal_ok 0.825 → 0.975, false_refusal 0.194 → 0.000,
+citation_hit 0.778 → 0.944), ale gorsze correct_refusal (1.00 → 0.75) i `list_f1` (0.562 → 0.333).
+Ręczne przeczytanie zmienionych odpowiedzi: naprawdę lepsze q125, q128, częściowo q136; w q134,
+q139 i q156 agent przyjął fałszywą przesłankę (metryka liczy to jako brak fałszywej odmowy);
+gorsze q149 (8 scen zamiast 3), q153 i q159 (zmyślone „0,5 litra”). W sumie remis – decyzja bez
+zmian, E6 zostaje wersją końcową ([zestawienie](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test)).
+
+## Osobne pytanie do każdej sceny (`LIST_MODE=per_scene`)
+
+Pomiar 2026-12-28 na dev (120 pytań), konfiguracja E6 + `LIST_MODE=per_scene`
+(`LIST_CANDIDATES=10`), `eval/baseline/E6_lista.*`. Na pytania, których całą odpowiedzią jest
+zbiór scen, model ocenia osobno każdą scenę z retrievalu, a listę i liczbę składa kod
+([opis działania](przeplyw_danych.md#listy-scen-osobne-pytanie-do-każdej-sceny-list_mode)).
+
+| metryka | E6 | `LIST_MODE=per_scene` |
+|---|---|---|
+| count_ok | 0.800 | **0.850** |
+| list_f1 | 0.709 | **0.725** |
+| cited_recall | 0.694 | **0.713** |
+| citation_hit | **0.857** | 0.848 |
+| refusal_ok / false_refusal / correct_refusal | 0.925 / 0.086 / 1.0 | bez zmian |
+| R@5 / MRR | 0.787 / 0.916 | bez zmian |
+| czas [s/pytanie] | 21.9 | 46.3 (obciążony laptop) |
+
+Nową ścieżką poszło 10 z 11 wykrytych pytań (pozostałe 16 pytań „ile scen…” o nagłówki liczy
+wcześniej `SCENE_COUNT=meta`). W q040 żadna scena nie pasowała, więc odpowiedziała zwykła ścieżka.
+
+| pytanie | oczekiwane | E6 | per_scene |
+|---|---|---|---|
+| q067 kominiarka (ile) | 10 | 4 | **10** (komplet) |
+| q068 koperta z pieniędzmi (ile) | 11 | 3 | 9 |
+| q069 kamerka (ile) | 8 | 3 | 7 (w tym błędna 88) |
+| q057 dach bloku (ile) | 6 | 2 | 3 |
+| q095 adnotacje o realizacji | – | cited_recall 0.5 | **1.0** |
+| q096 notatki „do dopisania” | – | list_f1 0.67 | 0.75 |
+| q097 Filip i Dominika | – | list_f1 0.75 | **0.89** |
+| q051, q052 | – | 1.0 | 1.0 |
+| q031 Błażejek | – | list_f1 0.86 | 0.67 (odrzucona scena 46) |
+
+1. **Liczenie po treści wyraźnie lepsze**: model 4b z jedną sceną rzadko pomija przedmiot;
+   liczba jest dużo bliżej prawdy, ale tylko q067 jest dokładna (`count_ok` liczy tylko dokładną).
+2. **Ograniczeniem jest teraz retrieval**: przy 11 pasujących scenach i 10 kandydatach komplet
+   jest niemożliwy (q068), a w q057 pasujące sceny są poza top-10. Następny krok:
+   `LIST_CANDIDATES=15–20` na dev (koszt: +1 wywołanie LLM na kandydata).
+3. Pozostałe 110 odpowiedzi idzie tą samą ścieżką co w E6; różnice (q034, q041, q079, q083, q100)
+   to zmienność modelu.
+4. Czas pytań list 24 → 83 s, ale cały przebieg był ~2× wolniejszy przez obciążenie laptopa.
+
+**Decyzja:** domyślnie `off`; zalecane razem z E6 dla pytań o listy i liczenie. Na test
+niezmierzone – wersja końcowa pozostaje E6 do czasu pomiaru gotowej następnej wersji na teście.
+
 ## Query rewriting (`QUERY_REWRITE`) – wynik negatywny
 
 Pomiar 2026-12-06, sam retrieval na dev, konfiguracja E3 (hybrid / `pin`, bez rerankingu);

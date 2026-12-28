@@ -209,9 +209,10 @@ flowchart TB
 | query rewriting | `QUERY_REWRITE=rewrite` | wyłączone | R@5 −0.02 (z rerankingiem), gubi słowa kluczowe |
 | HyDE | `QUERY_REWRITE=hyde` | wyłączone | z rerankingiem bez efektu, +1 wywołanie LLM |
 | liczenie scen w kodzie | `SCENE_COUNT=meta` | w E6 | count_ok 0.10 → 0.80 na dev ([opis](zloty_zbior.md#liczenie-scen-w-kodzie-scene_countmeta)) |
+| osobne pytanie do każdej sceny | `LIST_MODE=per_scene` | opcjonalne (E6_lista) | count_ok 0.80 → 0.85, list_f1 0.709 → 0.725 na dev ([opis](zloty_zbior.md#osobne-pytanie-do-każdej-sceny-list_modeper_scene)) |
 | filtr metadanych | `rag ask --filter pole=wartość` | na żądanie | warunek przed rankingiem (AND), nie mierzony w `eval` |
 | filtr postaci w agencie | `search_docs(postac=…)` | w agencie | mierzony razem z agentem (wiersz niżej) |
-| agent z narzędziami | `rag agent`, `rag eval --agent` | odrzucony przy 4b | refusal_ok 0.925 → 0.742, `count_ok` 0.80 → 0.40 na dev ([opis](#agent-z-narzędziami-etap-e3-kursu-zmierzony-odrzucony-przy-4b)) |
+| agent z narzędziami | `rag agent`, `rag eval --agent` | odrzucony przy 4b | refusal_ok 0.925 → 0.742, `count_ok` 0.80 → 0.40 na dev, na teście remis w ocenie ręcznej ([opis](#agent-z-narzędziami-etap-e3-kursu-zmierzony-odrzucony-przy-4b)) |
 
 ## Agent z narzędziami (etap E3 kursu; zmierzony, odrzucony przy 4b)
 

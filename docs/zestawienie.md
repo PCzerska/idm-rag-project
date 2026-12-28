@@ -18,7 +18,7 @@ przyczyny błędów): [zloty_zbior.md](zloty_zbior.md). Jak mierzymy i co znacz�
 - **Szum**: 1 pytanie = 0.8 p.p. w metrykach ogółem, w kategorii 3–20 p.p. (kategorie mają
   5–30 pytań: `falszywa_przeslanka` i `spoza_zakresu` po 5, `kilka_zrodel` 30).
   Różnice ogółem poniżej ~0.02 traktujemy jako brak efektu.
-- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E6, `E1_test`, `E5_test`, `E6_test`), pozostałe
+- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E6, `E6_lista`, `agent`, `E1_test`, `E5_test`, `E6_test`, `agent_test`), pozostałe
   w `eval/results/` (poza gitem) – znacznik czasu w kolumnie „pomiar”. Pomiary z `-dirty`
   w `git_commit` są eksploracyjne (kod niezacommitowany w chwili pomiaru).
 - Porównanie dowolnych plików obok siebie: `uv run python scripts/summ.py <pliki>`.
@@ -90,6 +90,7 @@ Ta sama zmiana zmierzona w różnych konfiguracjach (Δ R@5 / Δ MRR):
 | G11 | `20261216-171119` | hybrid | pin | cross | notes | **0.787** | 0.783 | 0.229 | 0.87 | 0.752 | 0.497 | 0.05 |
 | G12 | **E6** (E5 + `SCENE_COUNT=meta`) | hybrid | pin | cross | premise | **0.787** | **0.925** | **0.086** | **1.00** | **0.857** | 0.709 | **0.80** |
 | G13 | agent (`--agent`, narzędzia) | hybrid | pin | cross | prompt agenta | 0.787* | 0.742 | 0.276 | 0.87 | 0.705 | 0.309 | 0.40 |
+| G14 | E6_lista (E6 + `LIST_MODE=per_scene`) | hybrid | pin | cross | premise | **0.787** | **0.925** | **0.086** | **1.00** | 0.848 | **0.725** | **0.85** |
 
 Dodatkowo, sprzed przejścia na `-mlx` (te same 120 pytań, inne tagi modelu – nie porównujemy
 wprost z G1–G10): E1 `qwen3.5:4b` refusal_ok 0.817, citation_hit 0.686, list_f1 0.499, 11.7 s;
@@ -121,6 +122,17 @@ G11 i G12 ([omówienie](zloty_zbior.md#prompt-notes-promptnotes--wynik-negatywny
   z frazą, której nie ma w tekście, zwraca 0 scen, albo zwraca ponad 100), odmowa mimo trafnych
   scen – 11, limit kroków – 3, odpowiedź na pytanie bez odpowiedzi w dokumentach – 2 (q108, q114).
   Przy modelu 4b agent nie zastępuje E6; propozycje poprawek: [TODO](TODO.md#agent--wyniki-i-propozycje-poprawek).
+- **G14, osobne pytanie do każdej sceny** (2026-12-28, `eval/baseline/E6_lista.*`): na pytania,
+  których odpowiedzią jest zbiór scen, model ocenia osobno każdą z 10 scen z retrievalu (TAK/NIE
+  + cytat), listę i liczbę składa kod ([opis](przeplyw_danych.md#listy-scen-osobne-pytanie-do-każdej-sceny-list_mode)).
+  Nową ścieżką poszło 10 pytań (q040: żadna scena nie pasowała → zwykła ścieżka). `count_ok`
+  0.80 → 0.85, `list_f1` 0.709 → 0.725, `cited_recall` 0.694 → 0.713, reszta metryk bez zmian.
+  Najwięcej zyskuje liczenie po treści: q067 (kominiarka) 4 → 10 scen (poprawnie), q068 3 → 9
+  (oczekiwane 11), q069 3 → 7 (8), q057 2 → 3 (6); `cited_recall` tych pytań 0.27–0.40 →
+  0.50–1.00. Lepsze listy w q095–q097, bez zmian q051 i q052 (już 1.0); gorzej q031 (model
+  odrzucił scenę 46, `list_f1` 0.86 → 0.67). Ograniczeniem jest teraz liczba kandydatów:
+  przy 11 pasujących scenach i `LIST_CANDIDATES=10` nawet bezbłędny model nie da kompletu.
+  Różnice poza tymi pytaniami (q034, q041, q079, q083, q100) to zmienność modelu.
 
 ### Wkład składników: E5 bez jednego składnika
 
@@ -220,6 +232,7 @@ Od E5 odejmujemy po jednym składniku, reszta bez zmian (Δ = wynik bez składni
 | E5 (+ `premise`) | 29.6 | +2 s |
 | E6 (+ liczenie scen w kodzie) | 21.9 | 16 pytań bez retrievalu i LLM (~0 s); część różnicy to mniejsze obciążenie laptopa |
 | agent (narzędzia, `4b-mlx`) | 26.4 | +4.5 s względem E6 – kilka wywołań LLM na pytanie; cały przebieg 102 min (~51 s/pytanie z retrievalem do metryk) |
+| E6_lista (+ `LIST_MODE=per_scene`) | 46.3 | pytania list 24.2 → 82.8 s (10 kolejnych wywołań LLM); pozostałe pytania też 2× wolniej (21.7 → 43.0 s) – mocne obciążenie laptopa, czasów nie porównujemy wprost |
 | query rewriting | – | +~2 s (`rewrite`) / ~5 s (`hyde`) na pytanie, +1 wywołanie LLM |
 | E2 (`9b` zamiast `4b`) | 50.1 | 4× wolniej niż E1 |
 
@@ -274,6 +287,28 @@ dotyczy treści scen, nie nagłówków, i poprawnie trafiło do modelu. Test nie
 nie obala zysku z dev – w teście nie ma pytań, których dotyczy zmiana. Czas 35.3 s na pytanie
 (laptop na baterii) nie nadaje się do porównań.
 
+**Agent na zbiorze test** (`eval/baseline/agent_test.*`, 2026-12-28, etap E3 kursu):
+
+| metryka | E6_test | agent_test |
+|---|---|---|
+| refusal_ok | 0.825 | **0.975** |
+| false_refusal ↓ | 0.194 | **0.000** |
+| correct_refusal | **1.00** | 0.75 |
+| citation_hit | 0.778 | **0.944** |
+| cited_recall | 0.579 | **0.689** |
+| count_ok | 0.333 | 0.333 |
+| list_f1 | **0.562** | 0.333 |
+| s/pytanie | 35.3 | 45.5 |
+
+Metryki automatyczne wypadają lepiej niż na dev, ale ręczne przeczytanie zmienionych odpowiedzi
+daje mniej więcej remis. Według skryptu agent jest lepszy w 7 pytaniach (q125, q128, q130, q134,
+q136, q139, q156), ale naprawdę lepsze są tylko q125, q128 i częściowo q136; w q134, q139 i q156
+agent nie odmawia, tylko przyjmuje fałszywą przesłankę (heurystyka odmów tego nie widzi), q130
+to remis. Gorzej: q149 (8 scen zamiast 3), q153, q159 (zmyślone „0,5 litra” – stąd
+correct_refusal 0.75). Wniosek: wynik testu nie zmienia decyzji – E6 zostaje wersją końcową.
+Obserwacja poboczna: krótszy kontekst (wynik jednego narzędzia) daje mniej fałszywych odmów, co
+wspiera podejście „osobne pytanie do każdej sceny” (G14).
+
 ### Ocena ręczna pełnych arkuszy (2026-12-16)
 
 Wszystkie 200 odpowiedzi ocenione ręcznie i sprawdzone z tekstem scenariusza (zastępuje ocenę
@@ -306,7 +341,8 @@ skróconego arkusza z 2026-12-12):
 | prompty `strict`, `detail`, `partial`, `notes` | – | ujemny (fałszywe odmowy) | – | odrzucone |
 | query rewriting `rewrite` / `hyde` | ujemny / zerowy | – | +1 wywołanie LLM | odrzucone |
 | większy LLM (`9b`) | – | cytowania lepsze, listy gorsze | 4× wolniej | odrzucone |
-| agent z narzędziami (`get_scene`, `find_scenes`, `4b`) | – | ujemny (refusal_ok −0.18, `count_ok` −0.40, `list_f1` −0.40), lepszy tylko przy fałszywej przesłance | +4.5 s, kilka wywołań LLM | odrzucone przy 4b |
+| agent z narzędziami (`get_scene`, `find_scenes`, `4b`) | – | ujemny na dev (refusal_ok −0.18, `count_ok` −0.40, `list_f1` −0.40), na teście remis w ocenie ręcznej | +4.5 s, kilka wywołań LLM | odrzucone przy 4b |
+| osobne pytanie do każdej sceny (`LIST_MODE=per_scene`) | – | średni dla list i liczenia po treści (`count_ok` 0.80 → 0.85, `list_f1` +0.016 na dev); na test niezmierzone | +10 krótkich wywołań LLM na pytanie listy | opcjonalne (E6_lista) |
 | GraphRAG (scenariusz jako graf) | niezmierzone | niezmierzone | ekstrakcja grafu: 140 wywołań LLM (raz) | planowane |
 
 Najwięcej dał **retrieval** (hybrid + reranking): wyższy recall utrzymuje się na zbiorze
@@ -333,5 +369,5 @@ po czym). Pytania o liczbę i listy po treści może wtedy rozwiązać zapytanie
 `SCENE_COUNT=meta` dla nagłówków), a pytania o ciągłość dostają wszystkie powiązane sceny
 w kolejności fabuły. Schemat: [schematy.md](schematy.md#plan-graphrag--scenariusz-jako-graf-niezaczęte),
 etapy: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana). Pozostałe
-propozycje poprawek generacji (osobne pytanie do każdej sceny, kontekst w kolejności scen, druga
-próba po odmowie): [TODO](TODO.md#propozycje-poprawek-generacji-niezaczęte).
+propozycje poprawek generacji (kontekst w kolejności scen, druga próba po odmowie; osobne
+pytanie do każdej sceny jest już zmierzone jako G14): [TODO](TODO.md#propozycje-poprawek-generacji-niezaczęte).

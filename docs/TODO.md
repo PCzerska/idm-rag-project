@@ -17,7 +17,8 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   MRR 0.911 na dev).
 - Generacja: `qwen3.5:4b-mlx` przez LangChain (`llm.py`, structured output w `structured.py`),
   warianty promptu `PROMPT=base|detail|premise|partial|strict|notes`; pytania „ile scen…”
-  o nagłówki może liczyć kod po metadanych (`SCENE_COUNT=meta`, `scene_count.py`).
+  o nagłówki może liczyć kod po metadanych (`SCENE_COUNT=meta`, `scene_count.py`), a pytania
+  o listy scen – osobne pytanie do każdej sceny (`LIST_MODE=per_scene`, `scene_list.py`).
 - **Wersja końcowa: E6** = E5 (hybrid + `pin` + rerank + `PROMPT=premise`) + `SCENE_COUNT=meta`.
   Dev: refusal_ok 0.925, false_refusal 0.086, `count_ok` 0.80 (E5: 0.10); test: R@5 0.807,
   refusal_ok 0.825 – jak E5, bo w teście nie ma pytań o nagłówki
@@ -29,11 +30,11 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 - `ask` (odpowiedź z cytowaniami, `--filter`) i `agent` działają na tej kolekcji. Agent
   (`agent.py`, LangChain `create_agent`) ma narzędzia `search_docs` (z parametrem `postac`),
   `get_scene` i `find_scenes` (`scene_tools.py`); pomiar `rag eval --agent` na dev (2026-12-28)
-  wypada gorzej niż E6 ([wyniki](#agent--wyniki-i-propozycje-poprawek)), więc E6 zostaje wersją
-  końcową.
+  wypada gorzej niż E6, a na teście w ocenie ręcznej remis
+  ([wyniki](#agent--wyniki-i-propozycje-poprawek)), więc E6 zostaje wersją końcową.
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` (strojenie) + 40 `test`
   (zamrożony, tylko pomiar gotowej wersji); pomiary referencyjne E1, E2, E1mlx, E3, E4, E5, E6,
-  agent (+ `E1_test`, `E5_test`, `E6_test`) w `eval/baseline/` – [omówienie](zloty_zbior.md).
+  E6_lista, agent (+ `E1_test`, `E5_test`, `E6_test`, `agent_test`) w `eval/baseline/` – [omówienie](zloty_zbior.md).
 - Repozytorium: etapy na osobnych gałęziach piętrowych (każda zawiera poprzednią), wszystkie na
   GitHubie: `e3-hybrid-filtr-scen` → `e4-reranking` → `e5-prompt-premise` →
   `po-e5-rewrite-filtr-zestawienie` (query rewriting, filtr metadanych, zestawienie, schematy,
@@ -50,7 +51,8 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
    `get_scene` i `find_scenes`, [opis](ewaluacja.md#tryb-agenta---agent-etap-e3-kursu)) na dev
    **zrobiony 2026-12-28** – gorzej niż E6 (refusal_ok 0.925 → 0.742, count_ok 0.80 → 0.40,
    list_f1 0.71 → 0.31; [wyniki](#agent--wyniki-i-propozycje-poprawek)). Wynik: `eval/baseline/agent.*`.
-   Otwarte: decyzja o pomiarze na teście.
+   Pomiar na teście zrobiony 2026-12-28 (`eval/baseline/agent_test.*`): w ocenie ręcznej
+   zmienionych odpowiedzi remis z E6_test, decyzja bez zmian.
 1. ~~Commit zmian E6~~ – zrobione 2026-12-20 (6 commitów na `po-e5-rewrite-filtr-zestawienie`).
 2. Decyzja: wpisać `ipykernel` do zależności deweloperskich (`uv add --dev ipykernel`; jest
    w `.venv`, ale nie w `pyproject.toml`)? (Gałąź `e2-filtr-scen` już usunięta z GitHuba.)
@@ -61,7 +63,9 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
    [Generowanie odpowiedzi](#propozycje-poprawek-generacji-niezaczęte); pomiary zmian tylko
    na dev, porównanie z E6.
 5. Liczenie scen po treści („w ilu scenach pojawia się kominiarka”) – w teście to wszystkie
-   pytania o liczbę (propozycja: osobne pytanie do każdej sceny albo zapytanie do grafu).
+   pytania o liczbę. Osobne pytanie do każdej sceny (`LIST_MODE=per_scene`, `E6_lista`) zmierzone
+   na dev 2026-12-28: `count_ok` 0.80 → 0.85, liczby dużo bliżej prawdy (q067 4 → 10 poprawnie,
+   q068 3 → 9 z 11). Dalej: `LIST_CANDIDATES=15–20` na dev; potem zapytanie do grafu.
 6. Opcjonalnie: few-shot dla fałszywej przesłanki – niski priorytet: ocena ręczna daje 0.80,
    a refusal_ok 0.20 wynika głównie z heurystyki.
 7. Opcjonalnie: sędzia `9b-mlx` na pełnych arkuszach i wznawianie `rejudge` ([opis](#ewaluacja)).
@@ -69,7 +73,7 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
    [Retrieval](#retrieval--eksperymenty-każdy-jako-osobna-kolekcja--flaga-porównanie-z-wynikiem-bazowym))
    i poprawki agenta (sekcja [Agent](#agent--wyniki-i-propozycje-poprawek)).
 
-Na razie (2026-12-28) żadna z poprawek nie jest zaczęta – lista to plan dalszego rozwoju.
+Na razie (2026-12-28) z poprawek zrobione jest tylko osobne pytanie do każdej sceny (`LIST_MODE`) – reszta to plan dalszego rozwoju.
 Zasady pomiarów (decyzja 2026-12-28 – zostajemy przy obecnym zbiorze `test`, bez nowych pytań):
 poprawki stroimy i porównujemy tylko na `dev` (względem E6; zysk potwierdzamy ręczną oceną
 zmienionych odpowiedzi, 1 pytanie dev = ok. 0.8 p.p.), a na `test` mierzymy raz gotową następną
@@ -163,8 +167,11 @@ Wniosek: przy modelu 4b agent nie zastępuje E6.
 - [x] Zapis wyniku jako pomiaru referencyjnego (`eval/baseline/agent.*`) i wpis w
       [zestawienie.md](zestawienie.md#2-generacja-pełny-pipeline) (G13, koszt czasowy,
       podsumowanie: „odrzucone przy 4b”).
-- [ ] Decyzja: pomiar agenta na `test` (40 pytań, ok. 35 min, porównanie z `E6_test`) – tylko
-      jeśli wymaga go etap E3 kursu; na dev wynik jest jednoznaczny.
+- [x] Pomiar agenta na `test` (2026-12-28, `eval/baseline/agent_test.*`, 47 min): metryki
+      automatyczne lepsze niż E6_test (refusal_ok 0.825 → 0.975, citation_hit 0.778 → 0.944),
+      gorsze correct_refusal (1.00 → 0.75) i `list_f1` (0.56 → 0.33); ręcznie: lepsze q125,
+      q128, częściowo q136, a q134, q139, q156 przyjmują fałszywą przesłankę, gorsze q149, q153,
+      q159 (zmyślenie) – remis ([zestawienie](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test)).
 - [ ] Opcjonalnie: ręczna ocena arkusza agenta (`_ocena.csv`) – potwierdzenie hipotez przyczyn.
 - [ ] Opcjonalnie: sędzia (`--judge` / `rag rejudge`) na wyniku agenta.
 
@@ -249,11 +256,20 @@ q145–q147). Kolejne zasady w prompcie raczej nie pomogą (`strict`, `detail`, 
 dały więcej fałszywych odmów, `9b` gorsze listy) – trzeba zmienić, ile model czyta naraz.
 Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według spodziewanego zysku:
 
-- [ ] **Osobne pytanie do każdej sceny przy listach i liczeniu** (map-reduce): dla pytań
+- [x] **Osobne pytanie do każdej sceny przy listach i liczeniu** (map-reduce) – zaimplementowane
+      2026-12-28 jako `LIST_MODE=per_scene` (`scene_list.py`), zmierzone na dev (`E6_lista`):
+      `count_ok` 0.80 → 0.85, `list_f1` 0.709 → 0.725, `cited_recall` 0.694 → 0.713, odmowy bez
+      zmian; 10 pytań nową ścieżką, gorzej tylko q031
+      ([omówienie](zloty_zbior.md#osobne-pytanie-do-każdej-sceny-list_modeper_scene)). Dla pytań
       „w ilu scenach / którzy / wymień” model dostaje jedną scenę i krótkie pytanie („Czy w tej
       scenie Matka Filipa pali papierosa? Zacytuj zdanie albo napisz NIE”), a listę i liczbę
       składa kod. Model 4b dobrze odpowiada z jednej sceny (`fakt_jedna_scena` 0.95). Obejmuje
       też liczenie scen po treści. Koszt: do k krótkich wywołań, tylko dla tych pytań.
+  - [ ] `LIST_CANDIDATES=15` i `20` na dev – q068 (11 scen) i q057 nie mieszczą się w 10
+        kandydatach; pilnować czasu i fałszywie dopisanych scen (q069: scena 88).
+  - [ ] Ręczna ocena 10 odpowiedzi per_scene w `E6_lista_ocena.csv`.
+  - [ ] Opcjonalnie: wykrywanie dodatkowych pytań list („Wymień sceny…”, „Którzy…”) – teraz
+        tylko „w których / ile / w ilu scen…”.
 - [ ] **Kontekst w kolejności scen** zamiast kolejności rankingu – zmiana na jedną linijkę;
       może pomóc w pytaniach „za pierwszym / za drugim razem” i śledzeniu przedmiotu.
 - [ ] **Druga próba po odmowie**: gdy `is_refusal` rozpozna odmowę, a cross-encoder ocenił
