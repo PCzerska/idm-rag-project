@@ -21,6 +21,7 @@ RERANK_MODES = ("off", "cross")
 QUERY_REWRITE_MODES = ("off", "rewrite", "hyde")
 SCENE_COUNT_MODES = ("off", "meta")
 LIST_MODES = ("off", "per_scene")
+GRAPH_ANSWER_MODES = ("off", "lists", "expand")
 CONTEXT_ORDERS = ("rank", "scene")
 REFUSAL_RETRY_MODES = ("off", "top")
 SPLIT_QUESTION_MODES = ("off", "llm")
@@ -96,6 +97,10 @@ class Settings:
     # scenę osobno, listę i liczbę składa kod) na `list_candidates` kandydatach z retrievalu.
     list_mode: str = "off"
     list_candidates: int = 10
+    # Odpowiedzi z grafu scenariusza (rag/graph_answers.py): off | lists (pytania „w których /
+    # w ilu scenach jest X” – listę składa kod z grafu) | expand (lists + sceny z grafu jako
+    # kontekst pytań o przebieg: „prześledź…”, „w których scenach … i co się dzieje”).
+    graph_answers: str = "off"
     # Kolejność fragmentów w kontekście (rag/generate.py): rank (ranking) | scene (kolejność scen
     # w scenariuszu – pytania „za pierwszym razem…”, śledzenie przedmiotu).
     context_order: str = "rank"
@@ -136,6 +141,10 @@ class Settings:
             raise ValueError(f"SCENE_COUNT={self.scene_count!r}; dozwolone: {SCENE_COUNT_MODES}")
         if self.list_mode not in LIST_MODES:
             raise ValueError(f"LIST_MODE={self.list_mode!r}; dozwolone: {LIST_MODES}")
+        if self.graph_answers not in GRAPH_ANSWER_MODES:
+            raise ValueError(
+                f"GRAPH_ANSWERS={self.graph_answers!r}; dozwolone: {GRAPH_ANSWER_MODES}"
+            )
         if self.list_candidates < 1:
             raise ValueError("LIST_CANDIDATES musi być dodatnie (np. 10)")
         if self.context_order not in CONTEXT_ORDERS:
@@ -201,6 +210,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         scene_count=_env("SCENE_COUNT", "off"),
         list_mode=_env("LIST_MODE", "off"),
         list_candidates=int(_env("LIST_CANDIDATES", "10")),
+        graph_answers=_env("GRAPH_ANSWERS", "off"),
         context_order=_env("CONTEXT_ORDER", "rank"),
         refusal_retry=_env("REFUSAL_RETRY", "off"),
         refusal_retry_min_score=float(_env("REFUSAL_RETRY_MIN_SCORE", "1.0")),

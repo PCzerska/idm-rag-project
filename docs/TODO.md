@@ -137,24 +137,31 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
   - [x] **Decyzja: postacie niemówiące** – decyzja 2026-12-29: bez reguł na rdzeniach imion
         (fałszywe trafienia) i bez ekstrakcji przez qwen; adnotacja scen przez Claude (etap 2
         niżej), z rozróżnieniem obecna / tylko wspomniana.
-  - [ ] Pierwsze zapytania w odpowiedziach („w ilu scenach występuje X”, „gdzie bywa X”,
-        „w ilu scenach jest kominiarka”) jako rozszerzenie `SCENE_COUNT`, na krawędziach
-        `MOWI_W` + `OBECNA_W` i `POJAWIA_SIE_W`; pomiar na dev względem E7.
+  - [x] Pierwsze zapytania w odpowiedziach – `GRAPH_ANSWERS=lists|expand` (2026-12-29,
+        `graph_answers.py`, [opis](przeplyw_danych.md#odpowiedzi-z-grafu-graph_answers-graph_answerslistsexpand-graphrag-etap-3)):
+        listy „w których / w ilu scenach jest X” z kodu, sceny z grafu jako kontekst pytań
+        o przebieg. Bez LLM obejmuje 6 list na dev (wszystkie zgodne ze złotym zbiorem) i 12 pytań
+        z kontekstem.
+  - [ ] Pomiar `GRAPH_ANSWERS` na dev względem E7: pomiar częściowy `--ids` na pytaniach, które
+        obejmuje graf (lista w [opisie](przeplyw_danych.md#odpowiedzi-z-grafu-graph_answers-graph_answerslistsexpand-graphrag-etap-3)),
+        osobno `lists` i `expand`; potem decyzja o wersji końcowej.
 - [x] Postacie i przedmioty w każdej scenie – zrobione 2026-12-29 (`entities.py`,
       `graph/encje_sceny.jsonl`, `rag graph --sprawdz`;
       [opis](przeplyw_danych.md#postacie-i-przedmioty-z-adnotacji-scen-entitiespy-graphrag-etap-2)):
       adnotacja przez Claude (Opus 5.5) zamiast ekstrakcji przez `4b-mlx` (decyzja autora),
       kontrola automatyczna spójności z etykietami kwestii i tekstem sceny (0 błędów).
-      218 `OBECNA_W`, 57 `WSPOMNIANA_W`, 118 przedmiotów; sceny bez obecnej postaci 48 → 3.
-  - [ ] Synonimy przedmiotów (kominiarka / czapka / maska) – na razie nazwy jak w tekście sceny;
-        scalić jawną tabelą jak imiona, jeśli zapytania o przedmioty będą je rozdzielać.
+      218 `OBECNA_W`, 57 `WSPOMNIANA_W`, 119 przedmiotów; sceny bez obecnej postaci 48 → 3.
+  - [x] Synonimy przedmiotów – jawna tabela `ITEM_ALIASES` w `entities.py` (2026-12-29):
+        `czapka` → `kominiarka` (s42), `komórka` → `telefon`, `obuwie` → `buty`, `pismo święte` →
+        `biblia`, `banknot` → `pieniądze`; celowo bez `maska` (s47, s102 niejednoznaczne).
   - [ ] Relacje `Postać –MA / DAJE / ZABIERA→ Przedmiot` i `Zdarzenie –POWODUJE→ Zdarzenie`
         (pytania „dlaczego”) – jeszcze nie ma.
-- [ ] Retrieval po grafie: encje z pytania → sąsiednie sceny w grafie (np. wszystkie sceny
-      z przedmiotem, w kolejności fabuły) → kontekst dla modelu; jako dodatek do hybrid
-      (fuzja z rankingiem Qdranta), włączany flagą (np. `GRAPH=off|expand|only`).
-- [ ] Pytania o liczbę i listy po treści („w ilu scenach pojawia się kominiarka”) liczone
-      zapytaniem do grafu, jak dziś `SCENE_COUNT=meta` po nagłówkach.
+- [x] Retrieval po grafie (pierwsza wersja): `GRAPH_ANSWERS=expand` – sceny z przedmiotem albo
+      postacią w kolejności fabuły zastępują retrieval w pytaniach o przebieg. Do zrobienia:
+      fuzja z rankingiem Qdranta zamiast zastąpienia (np. dla q087, gdzie część scen nie ma
+      przedmiotu w adnotacji).
+- [x] Pytania o liczbę i listy po treści („w ilu scenach pojawia się kominiarka”) liczone
+      zapytaniem do grafu – `GRAPH_ANSWERS=lists`.
 - [ ] Opcjonalnie: streszczenia grup scen (wątków, społeczności w grafie) do pytań ogólnych
       o fabułę – podejście „global search” z GraphRAG.
 - [ ] Pomiar na `dev` względem E7 (`eval/baseline/E7.*`), osobno dla kategorii `ciaglosc_przedmiotu`, `kilka_zrodel`,

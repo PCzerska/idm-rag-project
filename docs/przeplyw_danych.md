@@ -570,8 +570,13 @@ Zasady adnotacji:
 - `wspomniane` – ktoś o postaci mówi albo myśli, a jej w scenie nie ma (s4: „Ukradłem staremu” –
   `OJCIEC KURCZAKÓW`); postać słyszana tylko jako awantura zza okna (s66) też tu;
 - `przedmioty` – przedmioty ważne dla akcji (kominiarka, koperta, kamerka, klucz, sejf…),
-  w mianowniku, małymi literami; tak, jak nazywa je tekst sceny. Synonimy nie są scalane:
-  czapki z dziurami w s42 to `czapka`, w s47 i s102 jest `maska`, w pozostałych `kominiarka`.
+  w mianowniku, małymi literami; tak, jak nazywa je tekst sceny (inna czapka w s13A to
+  `czapka z daszkiem`). Synonimy scala dopiero kod – jawna tabela `ITEM_ALIASES` w `entities.py`
+  (jak imiona w `characters.py`): `czapka` → `kominiarka` (s42: „mogą zasłonić całą twarz jak
+  kominiarki”), `komórka` → `telefon`, `obuwie` → `buty`, `pismo święte` → `biblia`, `banknot` →
+  `pieniądze`. Celowo bez `maska` (s47: tylko wzmianka o wcześniejszej akcji; s102: „w maskach
+  i kapturach” – tekst nie mówi, że to kominiarki). Kontrola porównuje z tekstem nazwy sprzed
+  scalenia.
 
 W grafie: `postac –OBECNA_W→ scena`, `postac –WSPOMNIANA_W→ scena`, `przedmiot –POJAWIA_SIE_W→
 scena` (węzły `przedmiot:<nazwa>`). Postać, która w scenie mówi, ma tylko `MOWI_W` (etykiety
@@ -594,13 +599,61 @@ poprawne: s47 („kobieta się przewróciła” = `PARAFIANKA 1`) i s98 („Dzia
 Kontrola sprawdza spójność z tekstem i metadanymi, nie trafność: obecności postaci bez kwestii
 nie da się sprawdzić automatycznie bez drugiej, niezależnej adnotacji.
 
-**Wynik.** 218 krawędzi `OBECNA_W`, 57 `WSPOMNIANA_W`, 277 `POJAWIA_SIE_W`, 118 przedmiotów,
+**Wynik.** 218 krawędzi `OBECNA_W`, 57 `WSPOMNIANA_W`, 279 `POJAWIA_SIE_W`, 119 przedmiotów,
 8 nowych postaci bez kwestii (BŁAŻEJEK, OJCIEC BŁAŻEJKA, PARAFIANKA 1, PIMPEK, HEJTERKA,
 OCHRONIARZ, RATOWNIK, BABCIA KURCZAKÓW). Sceny bez żadnej obecnej postaci: 48 → 3 (95A, 103A, 117A
 – sceny „brak opisu”). Sceny z kwestiami → wszystkie sceny obecności: FILIP 70 → 121, GUCCI
 49 → 78, KURCZAK 38 → 65, MAŁY KURCZAK 25 → 66, WIKARY 7 → 18, DOMINIKA 6 → 14, BŁAŻEJEK 0 → 4.
 Najczęstsze przedmioty: pieniądze (25 scen), telefon (12), konfesjonał i koperta (11),
-kominiarka (9), kamerka (8). Odpowiedzi systemu nadal bez zmian (E7).
+kominiarka (10 po scaleniu synonimów), kamerka (8). Na odpowiedzi wpływa dopiero
+[etap 3](#odpowiedzi-z-grafu-graph_answers-graph_answerslistsexpand-graphrag-etap-3).
+
+**Zgodność ze złotym zbiorem (dev, tylko listy scen, bez LLM).** Sceny z grafu względem `elements`
+13 pytań o postać albo przedmiot: zgodne w q031 (Błażejek), q051 (lekcjonarz), q067 (kominiarka,
+po scaleniu `czapka`), q068 (koperta), q069 i q078 (kamerka), q053 (stuła, po poprawce s1).
+Nadmiarowe sceny tam, gdzie pytanie zawęża przedmiot, a graf zna tylko nazwę: q077 (klucz do
+drzwi Filipa w s6A), q079 (inne koszyki), q082 (wino mszalne w s79), q052 (głośnik bez marki
+JBL). q083: s100 (Staruszek woła pimpka, którego nie ma) jest w adnotacji wzmianką, w złotym zbiorze
+sceną z pimpkiem.
+
+## Odpowiedzi z grafu (`graph_answers`, `GRAPH_ANSWERS=lists|expand`, GraphRAG etap 3)
+
+Pytania „w których / w ilu scenach jest X” (postać albo przedmiot) mają w grafie gotową
+odpowiedź: krawędzie z etapów 1–2 obejmują wszystkie sceny, a retrieval top-k widzi kilka
+(`LIST_MODE=per_scene` ocenia tylko `LIST_CANDIDATES` kandydatów). `GRAPH_ANSWERS` (domyślnie `off`)
+działa przed `LIST_MODE` i po `SCENE_COUNT` (nagłówki), tylko bez `filters` (`rag ask --filter`):
+
+| tryb | pytania | odpowiedź | `RagResult.mode` |
+|---|---|---|---|
+| `lists` | „W których scenach / W ilu scenach / Ile scen … X?”, „W której scenie X pojawia się pierwszy / ostatni raz?” – dokładnie jedna encja, każde inne słowo zrozumiane | lista i liczba scen z grafu składane przez kod, bez retrievalu i LLM; pierwsza linia jak w `per_scene` (czytają ją `count_ok` i `list_f1`) | `graph` |
+| `expand` | to co `lists` oraz pytania o przebieg: „Prześledź…”, „historia…”, „w których scenach … i co / kto …”, „po raz pierwszy” | sceny z grafu (najwyżej `MAX_CONTEXT_SCENES` = 12, w kolejności fabuły, wszystkie części długich scen) zamiast retrievalu; odpowiada model | `graph+<tryb>` |
+
+Krawędzie: przedmiot – `POJAWIA_SIE_W`; postać w liście – `MOWI_W` + `OBECNA_W` („jest w scenie”,
+także bez kwestii), przy „mówi” tylko `MOWI_W`; postać w kontekście – także `WSPOMNIANA_W`
+(przebieg wątku obejmuje sceny, w których o niej mowa). W kontekście z kilkoma przedmiotami
+(„wino lub butelka wina”) – suma scen; postacie obok przedmiotu („klucze Proboszcza”) to
+właściciele, nie osobny warunek.
+
+**Rozpoznanie encji** (`match_entities`): słowo pytania pasuje do słowa nazwy, gdy ma wspólny
+początek co najmniej rdzenia (`entities.stem`), najwyżej bez 3 ostatnich liter nazwy i nie krótszy
+niż 4 litery („kominiarki” ~ kominiarka, „pimpka” ~ PIMPEK, ale „notatkę” ≠ notes); słowa z listy
+`_FILLER` („pojawia”, „scenach”) nigdy nie są nazwą. Warianty z tabel (`ALIASES`, `ITEM_ALIASES`)
+też się liczą. Przy nakładaniu wygrywa nazwa dłuższa („Ojca Dominiki” → OJCIEC DOMINIKI, nie
+DOMINIKA), potem dokładniejsza („kamerki” → kamerka, nie kamera). Encja po „z” za inną encją to
+jej opis („koperta z pieniędzmi” → koperta). Treść nawiasów jest pomijana („(w dowolnej formie
+wyrazu)”).
+
+**Kiedy nie** (zwykła ścieżka, jak w `scene_count.py` – lepiej nie odpowiedzieć z grafu, niż
+odpowiedzieć na inne pytanie): w pytaniu-liście zostaje słowo spoza `_FILLER` (q052: „ministranci
+puszczają muzykę z głośnika JBL” – warunku „puszczają muzykę” graf nie zna), kilka postaci naraz
+(q097: „Filip i Dominika rozmawiają”), pytanie o jedną scenę bez „pierwszy / ostatni raz”
+(fakty obsługuje retrieval), więcej niż 12 scen w kontekście (q079: koszyk + pieniądze).
+
+**Które pytania dev obejmuje** (sprawdzone bez LLM, `plan_answer` na `eval/pytania.jsonl`):
+listy – q031, q051, q055, q067, q068, q069 (wszystkie zgodne ze złotym zbiorem); kontekst
+(`expand`) – q040, q041, q052, q053, q054, q076, q077, q078, q081, q082, q083, q087. Ryzyko:
+q087 („czyta lub cytuje Pismo Święte”) dostaje sceny z biblią jako przedmiotem, a cytaty są też
+w scenach bez niej (60, 75A, 84, 86). Pomiar: pomiar częściowy `--ids` na tych pytaniach względem E7.
 
 ## Testy
 

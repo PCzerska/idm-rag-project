@@ -26,6 +26,10 @@ Kontrola (`check_entities`, `rag graph --sprawdz`) jest automatyczna, bez oceny 
   nie jest w `obecne`, ta sama postać obecna i wspomniana, nazwa niekanoniczna;
 - **do przejrzenia** – nazwa postaci spoza etykiet kwestii albo przedmiotu, której rdzenia nie ma
   w tekście sceny (wzmianka zaimkiem, „pies” zamiast „Pimpek”, nietypowa odmiana).
+
+Adnotacja nazywa przedmiot tak jak tekst sceny („czapka”, „maska”). Synonimy scala dopiero
+`canonical_item` (jawna tabela, jak imiona w `characters.py`), więc kontrola porównuje z tekstem
+nazwę z adnotacji, a graf dostaje nazwę wspólną.
 """
 
 from __future__ import annotations
@@ -40,12 +44,36 @@ from rag.characters import canonical_name
 ENTITIES_PATH = Path("graph/encje_sceny.jsonl")
 FIELDS = ("obecne", "wspomniane", "przedmioty")
 
+# Synonimy przedmiotów → nazwa wspólna (wszędzie). Uzasadnienie każdego wpisu (sprawdzone w scenach):
+ITEM_ALIASES = {
+    "komórka": "telefon",  # s36, s108: telefon Gucciego (w innych scenach „telefon”)
+    "obuwie": "buty",  # s51: buty Dominiki, o które chodzi w s52, s66, s77
+    "pismo święte": "biblia",  # s78A: Filip „kartkuje pismo święte”; w s24 „Biblia opada”
+    "banknot": "pieniądze",  # s21A, s33, s58, s91: banknoty z tacy i sejfu
+    # s42: białe czapki z otworami, „mogą zasłonić całą twarz jak kominiarki”; w s13A jest inna
+    # czapka – adnotacja nazywa ją „czapka z daszkiem” (Brolin zbiera do niej pieniądze)
+    "czapka": "kominiarka",
+}
+# Wyjątki zależne od sceny: (numer sceny, nazwa) → nazwa wspólna (na razie żadnych).
+# Celowo bez „maska”: w s47 to tylko wzmianka o wcześniejszej akcji („w tej masce”), a w s102
+# („w maskach i kapturach”) tekst nie mówi, że to te same kominiarki.
+SCENE_ITEM_ALIASES: dict[tuple[str, str], str] = {}
 
-def load_entities(path: Path = ENTITIES_PATH) -> dict[str, dict[str, list[str]]]:
+
+def canonical_item(name: str, scene: str = "") -> str:
+    """Nazwa wspólna przedmiotu (małe litery, synonimy scalone)."""
+    name = " ".join(name.lower().split())
+    return SCENE_ITEM_ALIASES.get((scene, name)) or ITEM_ALIASES.get(name, name)
+
+
+def load_entities(
+    path: Path = ENTITIES_PATH, merge_items: bool = True
+) -> dict[str, dict[str, list[str]]]:
     """Adnotacja scen: numer sceny → `obecne`, `wspomniane`, `przedmioty` (pusty słownik bez pliku).
 
-    Nazwy postaci przechodzą przez `canonical_name` (wariant → nazwa kanoniczna), przedmioty są
-    sprowadzane do małych liter.
+    Nazwy postaci przechodzą przez `canonical_name` (wariant → nazwa kanoniczna), przedmioty przez
+    `canonical_item` (synonimy); `merge_items=False` zostawia nazwy przedmiotów z adnotacji
+    (do kontroli z tekstem sceny).
     """
     if not path.exists():
         return {}
@@ -67,7 +95,10 @@ def load_entities(path: Path = ENTITIES_PATH) -> dict[str, dict[str, list[str]]]
         result[number] = {
             "obecne": _unique(canonical_name(x, number) for x in fields["obecne"]),
             "wspomniane": _unique(canonical_name(x, number) for x in fields["wspomniane"]),
-            "przedmioty": _unique(" ".join(x.lower().split()) for x in fields["przedmioty"]),
+            "przedmioty": _unique(
+                canonical_item(x, number) if merge_items else " ".join(x.lower().split())
+                for x in fields["przedmioty"]
+            ),
         }
     return result
 

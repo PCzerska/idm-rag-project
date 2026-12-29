@@ -672,6 +672,7 @@ def describe_experiment(
         "prompt": ("agent" if agent else settings.prompt) if generate else None,
         "scene_count": settings.scene_count if generate and not agent else None,
         "list_mode": settings.list_mode if generate and not agent else None,
+        "graph_answers": _option(settings, "graph_answers", "off", generate and not agent),
         "list_candidates": (
             settings.list_candidates
             if generate and not agent and settings.list_mode != "off"
@@ -738,6 +739,8 @@ def experiment_label(experiment: dict[str, Any], golden: str) -> str:
         parts.append(f"licz-{experiment['scene_count']}")
     if (experiment.get("list_mode") or "off") != "off":
         parts.append(f"lista-{experiment['list_mode']}")
+    if (experiment.get("graph_answers") or "off") != "off":
+        parts.append(f"graf-{experiment['graph_answers']}")
     if (experiment.get("context_order") or "rank") != "rank":
         parts.append(f"ctx-{experiment['context_order']}")
     if (experiment.get("refusal_retry") or "off") != "off":
@@ -779,6 +782,7 @@ def experiment_markdown(experiment: dict[str, Any]) -> str:
         "scene_count": "liczenie scen (SCENE_COUNT)",
         "list_mode": "listy scen (LIST_MODE)",
         "list_candidates": "kandydaci dla LIST_MODE",
+        "graph_answers": "odpowiedzi z grafu (GRAPH_ANSWERS)",
         "context_order": "kolejność kontekstu (CONTEXT_ORDER)",
         "refusal_retry": "druga próba po odmowie (REFUSAL_RETRY)",
         "refusal_retry_min_score": "próg score dla REFUSAL_RETRY",

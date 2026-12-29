@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from rag.config import Settings
 from rag.decompose import retrieve_parts
+from rag.graph_answers import answer_from_graph, format_list
 from rag.llm import chat_model
 from rag.retrieve import Hit, retrieve
 from rag.scene_count import count_scenes
@@ -330,6 +331,9 @@ def answer_question(
     Przy `LIST_MODE=per_scene` na pytania o listę / liczbę scen model ocenia osobno każdą
     z `LIST_CANDIDATES` scen, a odpowiedź składa kod (`scene_list.py`, `mode` = "per_scene");
     gdy żadna scena nie pasuje, odpowiada zwykła ścieżka.
+    Przy `GRAPH_ANSWERS=lists|expand` pytania o sceny postaci / przedmiotu obsługuje graf
+    (`graph_answers.py`, przed `LIST_MODE`): lista z kodu (`mode` = "graph") albo – w `expand` –
+    sceny z grafu jako kontekst (`mode` = "graph+…"); bez grafu przy `filters` (`rag ask --filter`).
     Zwykła ścieżka ma trzy opcje (każda osobną flagą, domyślnie wyłączone):
     `SPLIT_QUESTIONS=llm` – osobny retrieval dla części pytania dwuczęściowego (`decompose.py`);
     `CONTEXT_ORDER=scene` – fragmenty w kolejności scen; `REFUSAL_RETRY=top` – po odmowie druga
@@ -343,6 +347,24 @@ def answer_question(
             answer = Answer(answer=text, citations=list(range(1, len(scenes) + 1)))
             elapsed = round(time.perf_counter() - t0, 2)
             return RagResult(question, answer, scenes, "count", elapsed, 0.0)
+    graph_hits: list[Hit] | None = None
+    if settings.graph_answers != "off" and not filters:
+        planned = answer_from_graph(question, settings, collection=collection)
+        if planned is not None:
+            plan, scenes, graph_s = planned
+            if plan.kind == "lista":
+                text, cited = format_list(plan, scenes)
+                answer = Answer(answer=text, citations=cited)
+                return RagResult(question, answer, scenes, "graph", graph_s, 0.0)
+            graph_hits = scenes  # `expand`: sceny z grafu zamiast retrievalu
+    if graph_hits is not None:
+        t1 = time.perf_counter()
+        answer, mode, notes = generate_answer(question, graph_hits, settings)
+        t2 = time.perf_counter()
+        return RagResult(
+            question, answer, graph_hits, f"graph+{mode}", round(t1 - t0, 2),
+            round(t2 - t1, 2), notes,
+        )  # fmt: skip
     if settings.list_mode == "per_scene" and is_scene_list_question(question):
         candidates = retrieve(
             question, settings, k=settings.list_candidates, collection=collection, filters=filters

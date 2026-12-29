@@ -46,6 +46,7 @@ cli.py ──► ingest.py ──► prepared.py (.jsonl → Document) ──►
    ├─► grade.py ────► arkusz ręcznej oceny (CSV) → dokładność, przyczyny błędów
    └─► check.py ────► wszystko powyżej (smoke test)
 graph.py ──► characters.py, ingest.py     graf scenariusza z metadanych (GraphRAG etap 1, networkx)
+   ├─► graph_answers.py (GRAPH_ANSWERS)  listy scen / kontekst z grafu; woła go generate.py (etap 3)
    └─► entities.py                       postacie i przedmioty scen z graph/encje_sceny.jsonl (etap 2)
 config.py – jedyne źródło ustawień (dataclass `Settings` z .env)
 scripts/convert_questions.py – eval/pytania_ministranci.jsonl → eval/pytania.jsonl
@@ -110,7 +111,13 @@ Kluczowe kontrakty:
   `OBECNA_W`, `WSPOMNIANA_W`, `przedmiot: –POJAWIA_SIE_W→` z `graph/encje_sceny.jsonl` – to
   adnotacja zrobiona przez Claude przy czytaniu scen, nie wynik skryptu ani LLM w repo; nie
   generuj jej ponownie bez prośby, poprawki ręczne + `rag graph --sprawdz` (0 błędów). Plik leży
-  poza `data/` (ingest wczytuje każdy `.jsonl` z `data/`). Na razie graf nie wpływa na odpowiedzi.
+  poza `data/` (ingest wczytuje każdy `.jsonl` z `data/`). Synonimy przedmiotów: jawna tabela
+  `ITEM_ALIASES` w `entities.py` (jak imiona).
+- **Odpowiedzi z grafu** (`GRAPH_ANSWERS=off|lists|expand`, `graph_answers.py`): „w których /
+  w ilu scenach jest X” – listę składa kod z grafu (`RagResult.mode` = `graph`, pierwsza linia
+  jak w `per_scene`); `expand` – sceny z grafu jako kontekst pytań o przebieg (`graph+…`).
+  Tylko jedna encja i same zrozumiane słowa (`_FILLER`), inaczej zwykły RAG; nie dopisuj do
+  `_FILLER` słów zmieniających warunek.
 - **Qdrant** obsługujemy przez `qdrant-client`, nie `langchain-qdrant`: potrzebny jest własny BM25
   (polskie rdzenie, numery scen), filtr scen i płaski payload, na którym stoją pomiary referencyjne.
 

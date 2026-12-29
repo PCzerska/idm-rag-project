@@ -521,7 +521,7 @@ def check_annotation() -> None:
     from rag.entities import ENTITIES_PATH, check_entities, load_entities
     from rag.graph import build_graph, load_scenes, scene_characters
 
-    entities = load_entities()
+    entities = load_entities(merge_items=False)  # nazwy jak w adnotacji – porównujemy z tekstem
     if not entities:
         raise RuntimeError(f"Brak adnotacji scen: {ENTITIES_PATH}. Uruchom z katalogu repo.")
     scenes = load_scenes(get_settings())

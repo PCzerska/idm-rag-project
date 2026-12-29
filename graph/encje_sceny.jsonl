@@ -1,4 +1,4 @@
-{"scena": "1", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "PROWADZĄCY", "PROBOSZCZ"], "wspomniane": [], "przedmioty": ["trybularz", "lekcjonarz", "manekin", "ornat", "kadzidło", "statuetka", "komża"]}
+{"scena": "1", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "PROWADZĄCY", "PROBOSZCZ"], "wspomniane": [], "przedmioty": ["trybularz", "lekcjonarz", "manekin", "ornat", "kadzidło", "statuetka", "komża", "stuła", "alba"]}
 {"scena": "2", "obecne": ["PROBOSZCZ", "FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["bus", "telefon", "regulamin"]}
 {"scena": "3", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["bus"]}
 {"scena": "4", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["PROBOSZCZ", "OJCIEC KURCZAKÓW", "MATKA KURCZAKÓW"], "przedmioty": ["głośnik", "papieros", "biblia"]}
@@ -11,7 +11,7 @@
 {"scena": "11", "obecne": ["FILIP", "MATKA FILIPA"], "wspomniane": [], "przedmioty": ["wino", "głośnik"]}
 {"scena": "12", "obecne": ["FILIP", "NAUCZYCIELKA HISTORII"], "wspomniane": [], "przedmioty": ["tablica"]}
 {"scena": "13", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "DŁUGI"], "wspomniane": ["BŁAŻEJEK", "BROLIN"], "przedmioty": ["kartka"]}
-{"scena": "13A", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "BŁAŻEJEK", "BROLIN", "ZANIEŚ", "DŁUGI"], "wspomniane": [], "przedmioty": ["czapka", "słoik", "telefon"]}
+{"scena": "13A", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "BŁAŻEJEK", "BROLIN", "ZANIEŚ", "DŁUGI"], "wspomniane": [], "przedmioty": ["czapka z daszkiem", "słoik", "telefon"]}
 {"scena": "14", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": []}
 {"scena": "15", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "ORGANISTA", "DOMINIKA"], "wspomniane": ["OJCIEC DOMINIKI"], "przedmioty": []}
 {"scena": "15A", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": []}
