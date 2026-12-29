@@ -19,7 +19,9 @@ Scenariusz jest dzielony na sceny poza starterem (`prepare_data.py` → `screenp
 (loadery PDF/MD/TXT, normalizacja, strategie chunkingu) jest usunięta – README nadal ją opisuje.
 LLM, embeddingi, structured output i agent działają przez **LangChain**, ocena treści odpowiedzi
 przez **Ragas**. Dokumentacja projektu: `docs/` (przepływ danych, notatki
-o danych, ewaluacja, złoty zbiór, zestawienie pomiarów, schematy wersji E1–E6, TODO).
+o danych, ewaluacja, złoty zbiór, zestawienie pomiarów, schematy wersji E1–E7, podsumowanie etapu
+chunków, TODO). Etap „RAG na chunkach scen” (E1–E7) jest zamknięty – nowe pomiary dotyczą grafu
+i porównujemy je z E7.
 
 ## Architektura
 
@@ -122,7 +124,8 @@ make lint                              # ruff check + ruff format --check (src, 
 
 Przed zakończeniem pracy: `make lint && make test`. Jeśli zmieniasz retrieval, chunking albo prompt –
 także `make eval` (na `--split dev`) i porównaj z pomiarami referencyjnymi w `eval/baseline/`: E1
-(starter) i E6 (wersja końcowa = E5 + `SCENE_COUNT=meta`; zestawienie: `docs/zestawienie.md`).
+(starter) i E7 (wersja końcowa = E6 + `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm`, gdzie E6 = E5 +
+`SCENE_COUNT=meta`; zestawienie: `docs/zestawienie.md`).
 
 ## Konwencje
 

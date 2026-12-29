@@ -2,7 +2,8 @@
 
 Opis zbioru pytań do oceny systemu RAG „Ministranci” i omówienie pomiarów. Jak uruchomić
 pomiar i ocenić odpowiedzi: [ewaluacja.md](ewaluacja.md). Wszystkie pomiary obok siebie, z wkładem
-każdego składnika (z nim i bez niego): [zestawienie.md](zestawienie.md).
+każdego składnika (z nim i bez niego): [zestawienie.md](zestawienie.md). Zamknięcie etapu chunków
+(E1–E7) z wnioskami: [podsumowanie_chunki.md](podsumowanie_chunki.md).
 
 ## Podsumowanie pomiarów
 
@@ -790,7 +791,48 @@ citation_hit 0.778 → 0.944), ale gorsze correct_refusal (1.00 → 0.75) i `lis
 Ręczne przeczytanie zmienionych odpowiedzi: naprawdę lepsze q125, q128, częściowo q136; w q134,
 q139 i q156 agent przyjął fałszywą przesłankę (metryka liczy to jako brak fałszywej odmowy);
 gorsze q149 (8 scen zamiast 3), q153 i q159 (zmyślone „0,5 litra”). W sumie remis – decyzja bez
-zmian, E6 zostaje wersją końcową ([zestawienie](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test)).
+zmian, agent nie zastępuje E6 ([zestawienie](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test)).
+
+## Podpowiedzi agenta (`AGENT_HINTS=on`) – wynik negatywny
+
+Pomiar 2026-12-29 na pełnym dev (`eval/baseline/agent_hints.*`), `rag eval --agent` +
+`AGENT_HINTS=on`, ta sama konfiguracja retrievalu co `agent.*`. Podpowiedzi odpowiadają na
+hipotezy przyczyn błędów agenta (wyżej): `find_scenes` przy 0 trafień dopisuje „spróbuj samego
+początku słowa / innego słowa / search_docs”, przy ponad 30 scenach – „zawęź frazę”; prompt
+dostaje zasadę „odmawiaj dopiero po drugiej nieudanej próbie”, a powtórzone `get_scene` zwraca
+przypomnienie ([opis](przeplyw_danych.md#agent-z-narzędziami-rag-agent-rag-eval---agent)).
+
+| metryka | agent | agent + podpowiedzi | E7 |
+|---|---|---|---|
+| refusal_ok | 0.742 | 0.733 | **0.933** |
+| false_refusal ↓ | 0.276 | 0.286 | **0.076** |
+| correct_refusal | 0.867 | 0.867 | **1.00** |
+| citation_hit | 0.705 | 0.714 | **0.867** |
+| count_ok | 0.40 | 0.55 | **0.85** |
+| list_f1 | 0.309 | 0.300 | **0.725** |
+| wywołania narzędzi / pytanie | 1.24 | 1.46 | – |
+| s/pytanie | 26.4 | 23.5 | 36.4 |
+
+- **Lepiej – 15 pytań** (refusal_ok albo `count_ok`), głównie `agregacja_liczenie`: q061, q063,
+  q065, q071, q072, q074 (refusal_ok kategorii 0.45 → 0.65, `count_ok` 0.40 → 0.55); poza tym
+  q014, q022, q033, q040, q047, q051, q055, q087, q119.
+- **Gorzej – 13 pytań**: `potoczne_parafrazy` q023, q025, q028, q030 (refusal_ok 0.80 → 0.50),
+  `falszywa_przeslanka` q116, q118, q120 (0.60 → 0.20), a także q006, q035, q039, q053, q082,
+  q084, q095 i `count_ok` w q060, q064. `kilka_zrodel` `list_f1` 0.17 → 0.08.
+- **Kroki**: 87 pytań nadal kończy się po jednym wywołaniu narzędzia (w `agent.*` większość
+  też), limit kroków 3 → 4 pytania. Ile razy podpowiedź się pokazała – nieznane: wynik zapisuje
+  argumenty narzędzi, nie ich odpowiedzi.
+- **Przyczyna strat (hipoteza)**: zasada „odmawiaj po drugiej nieudanej próbie” wzmacnia odmowy
+  – po dwóch próbach bez dosłownego trafienia agent odmawia także przy parafrazach. Pustego
+  wyniku nie daje też najczęstszy problem z liczenia: `find_scenes("kominiarka")` zwraca 1 scenę
+  zamiast 10, bo fraza nie łapie odmiany („kominiarkach”), więc podpowiedź się nie włącza.
+- Test na 4 pytaniach przed pomiarem pokazał, że model 4b kopiował przykład z podpowiedzi
+  („kominiar”) do niepasujących zapytań (q040: Hejterka) – przykład usunięto przed pełnym
+  pomiarem. Wynik zapisuje commit `3beb69c`, choć poprawka `HINT_EMPTY` weszła po nim.
+
+**Decyzja:** `AGENT_HINTS=off`, odrzucone. Podpowiedzi przesuwają błędy agenta między
+kategoriami, a liczenie po treści lepiej rozwiązuje potok (`LIST_MODE=per_scene` w E7, `count_ok`
+0.85). Agent przy modelu 4b pozostaje odrzucony.
 
 ## Osobne pytanie do każdej sceny (`LIST_MODE=per_scene`)
 
@@ -827,14 +869,15 @@ wcześniej `SCENE_COUNT=meta`). W q040 żadna scena nie pasowała, więc odpowie
 1. **Liczenie po treści wyraźnie lepsze**: model 4b z jedną sceną rzadko pomija przedmiot;
    liczba jest dużo bliżej prawdy, ale tylko q067 jest dokładna (`count_ok` liczy tylko dokładną).
 2. **Ograniczeniem jest teraz retrieval**: przy 11 pasujących scenach i 10 kandydatach komplet
-   jest niemożliwy (q068), a w q057 pasujące sceny są poza top-10. Następny krok:
-   `LIST_CANDIDATES=15–20` na dev (koszt: +1 wywołanie LLM na kandydata).
+   jest niemożliwy (q068), a w q057 pasujące sceny są poza top-10. Większe
+   `LIST_CANDIDATES` (15–20) pominięte (decyzja 2026-12-29: +1 wywołanie LLM na kandydata,
+   zysk w 2 pytaniach); kompletne listy ma dać zapytanie do grafu (GraphRAG).
 3. Pozostałe 110 odpowiedzi idzie tą samą ścieżką co w E6; różnice (q034, q041, q079, q083, q100)
    to zmienność modelu.
 4. Czas pytań list 24 → 83 s, ale cały przebieg był ~2× wolniejszy przez obciążenie laptopa.
 
 **Decyzja:** domyślnie `off`; zalecane razem z E6 dla pytań o listy i liczenie. Na test
-niezmierzone – wersja końcowa pozostaje E6 do czasu pomiaru gotowej następnej wersji na teście.
+niezmierzone osobno; razem z `SPLIT_QUESTIONS=llm` weszło do wersji końcowej E7 ([E7 na zbiorze test](#e7-na-zbiorze-test)).
 
 ## Rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`)
 
@@ -872,6 +915,73 @@ Rozbite zostały wszystkie 22 pytania (10 `kilka_zrodel`, 8 `ciaglosc_przedmiotu
 **Decyzja:** domyślnie `off`; dodatni kandydat do wersji końcowej. Na całym dev pozostałe 98
 pytań idzie starą ścieżką, więc zysk w średnich będzie ~5× mniejszy (refusal_ok ok. +0.01).
 Pełny dev – przy pomiarze wszystkich opcji razem; test – raz, dla gotowej wersji.
+
+## Pomiar łączny E7 (E6 + `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm`)
+
+Pomiar 2026-12-29 na pełnym dev (120 pytań, `eval/baseline/E7.*`), obie dodatnie opcje razem;
+bez wstrzymanego `CONTEXT_ORDER` i odrzuconego `REFUSAL_RETRY`. Ścieżki się nie nakładają:
+22 pytania rozbite na podpytania, 10 przez per_scene (q031, q051, q052, q057, q067–q069,
+q095–q097; pytania dwuczęściowe per_scene pomija), 88 zwykłą ścieżką E6.
+
+| metryka | E6 | E6_lista | E7 |
+|---|---|---|---|
+| recall@5 / MRR | 0.787 / 0.916 | 0.787 / 0.916 | 0.787 / 0.916 |
+| refusal_ok | 0.925 | 0.925 | **0.933** |
+| false_refusal ↓ | 0.086 | 0.086 | **0.076** |
+| correct_refusal | 1.000 | 1.000 | 1.000 |
+| citation_hit | 0.857 | 0.848 | **0.867** |
+| cited_recall | 0.694 | 0.713 | **0.728** |
+| count_ok | 0.800 | **0.850** | **0.850** |
+| list_f1 | 0.709 | **0.725** | **0.725** |
+| czas [s/pytanie] | **21.9** | 46.3 | 36.4 |
+
+- **Kategorie**: `kilka_zrodel` refusal_ok 0.83 → 0.90, citation_hit 0.80 → 0.83;
+  `agregacja_liczenie` `count_ok` 0.80 → 0.85; `ciaglosc_przedmiotu` refusal_ok 1.00 → 0.95
+  (q053), `list_f1` 0.71 → 0.73; pozostałe kategorie bez zmian.
+- **Rozbijanie (22 pytania)** – te same zmiany co w `E6_split`: lepiej q033, q094 (odmowa →
+  odpowiedź), q084, q093, q076; gorzej q053 (fałszywa odmowa), q023, q083, q087.
+- **per_scene (10 pytań)** – te same zmiany co w `E6_lista`: q067 liczba poprawna, `cited_recall`
+  q068, q069, q095, q097 w górę; gorzej q031 (`list_f1` 0.86 → 0.67).
+- **Zmienność modelu** (pytania zwykłej ścieżki): q100 citation_hit 1 → 0, q079 `cited_recall`
+  0.75 → 0.25, q035 0.50 → 1.00.
+- **Czas**: rozbite 28.4 → 71.8 s, per_scene 24.2 → 66.5 s, pozostałe 20.0 → 24.1 s.
+
+**Wniosek:** E7 to najlepszy wynik na dev we wszystkich metrykach odpowiedzi, ale zysk jest mały
+(refusal_ok +1 pytanie, citation_hit +1, `count_ok` +1) i kosztuje +66 % czasu. Opcje zostały
+dobrane na dev, więc wynik jest optymistyczny. O zastąpieniu E6 decydował jednorazowy pomiar na
+test (niżej).
+
+### E7 na zbiorze test
+
+Pomiar 2026-12-29 (`eval/baseline/E7_test.*`), jednorazowy, ta sama konfiguracja co na dev:
+
+| metryka (40 pytań) | E6_test | E7_test |
+|---|---|---|
+| recall@5 / MRR | 0.807 / 0.882 | 0.807 / 0.882 |
+| refusal_ok | 0.825 | **0.875** |
+| false_refusal ↓ | 0.194 | **0.139** |
+| correct_refusal | **1.00** | **1.00** |
+| citation_hit | 0.778 | **0.806** |
+| cited_recall | 0.579 | **0.649** |
+| count_ok (6 pytań) | 0.333 | **0.667** |
+| list_f1 | 0.562 | **0.615** |
+
+- **per_scene (9 pytań: q143, q144, q148–q154)**: q151 („W ilu scenach pada imię psa
+  Pimpka?”) 3 → 5 scen (99, 100, 109B, 110, 112 – poprawnie), q152 (Matka pali papierosa)
+  1 → 2 sceny (50, 78 – poprawnie), q150 (radiowóz) odmowa → „1 scena: 102” (oczekiwane 89
+  i 102); pełniejsze listy w q143 (`list_f1` 0.29 → 0.44), q144, q153. Liczenie po treści było
+  w ocenie ręcznej E5_test najczęstszym błędem (q151: model miał 5 scen, wymienił 3).
+- **Rozbijanie (6 pytań: q129, q136–q138, q142, q145)**: q136 („Dlaczego Filip zabiera od
+  Staruszka psa i co z nim robi?”) – E6 odmawiało, E7 odpowiada poprawnie (bił psa; Filip karmi
+  Pimpka w mieszkaniu). Gorzej q138 – brak cytatu sceny spowiedzi; inscenizacji (deskorolka,
+  udawane potrącenie) nie ma w żadnej wersji.
+- Pozostałe 25 pytań – bez zmian w metrykach.
+
+**Decyzja: E7 = wersja końcowa.** Zysk z dev potwierdził się na teście i jest większy, bo
+w teście wszystkie pytania o liczbę dotyczą treści scen. To pierwsza zmiana generacji, której
+zysk na odmowach przenosi się na test (prompt `premise` dawał go tylko na dev). Przy 40
+pytaniach (1 pytanie = 2.5 p.p.) wynik jest orientacyjny; arkusz `E7_test_ocena.csv` czeka na
+ocenę ręczną.
 
 ## Kontekst w kolejności scen (`CONTEXT_ORDER=scene`) – wynik mieszany
 

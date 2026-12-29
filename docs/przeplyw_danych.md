@@ -338,6 +338,11 @@ pytanie ─► [SPLIT_QUESTIONS=llm i pytanie dwuczęściowe] ─► LLM: 2–3 
   citation_hit 0.818 → 0.909, czas 28 → 77 s
   ([omówienie](zloty_zbior.md#rozbijanie-pytań-dwuczęściowych-split_questionsllm)).
 
+Razem z `LIST_MODE=per_scene` na pełnym dev (**E7**, 2026-12-29, `eval/baseline/E7.*`): ścieżki się
+nie nakładają (per_scene pomija pytania dwuczęściowe); względem E6 refusal_ok 0.925 → 0.933,
+citation_hit 0.857 → 0.867, `count_ok` 0.80 → 0.85, czas 21.9 → 36.4 s
+([omówienie](zloty_zbior.md#pomiar-łączny-e7-e6--list_modeper_scene--split_questionsllm)).
+
 ### Filtr metadanych (`--filter`)
 
 Niezależnie od ustawień w `.env` można zawęzić wyszukiwanie do chunków o podanych metadanych
@@ -461,12 +466,15 @@ a przy długim wyniku narzędzia model odmawia mimo trafnych scen
 
 **`AGENT_HINTS=on`** (domyślnie `off`) – poprawki na te błędy:
 - `find_scenes` bez trafień dla frazy dopisuje podpowiedź (`scene_tools.HINT_EMPTY`: krótszy rdzeń,
-  inne słowo, `search_docs`), a przy ponad 30 scenach – „zawęź frazę” (`HINT_TOO_MANY`);
+  inne słowo, `search_docs`; bez przykładowego słowa – model 4b kopiował przykład do niepasujących
+  zapytań), a przy ponad 30 scenach – „zawęź frazę” (`HINT_TOO_MANY`);
 - powtórzone `get_scene` dla tej samej sceny zwraca tylko przypomnienie, że tekst jest już
   w rozmowie (3 pytania kończyły się na limicie kroków przez powtarzanie);
 - prompt agenta dostaje zasady `HINT_RULES`: po pustym wyniku spróbuj innego słowa albo
   narzędzia, odmawiaj dopiero po drugiej nieudanej próbie.
-Pole `agent_hints` w bloku `experiment`, w nazwie pliku `…_hints`.
+Pole `agent_hints` w bloku `experiment`, w nazwie pliku `…_hints`. Pomiar na dev (2026-12-29,
+`eval/baseline/agent_hints.*`): wynik negatywny – refusal_ok 0.742 → 0.733, false_refusal 0.276 → 0.286, citation_hit 0.705 → 0.714, `count_ok` 0.40 → 0.55, `list_f1` 0.309 → 0.300
+([omówienie](zloty_zbior.md#podpowiedzi-agenta-agent_hintson--wynik-negatywny)).
 
 ## Testy
 

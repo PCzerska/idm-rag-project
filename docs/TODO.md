@@ -4,7 +4,12 @@ Lista zadań rozwojowych systemu. Uzasadnienia i wyniki: [notatki_dane.md](notat
 [notatki_testy.md](notatki_testy.md), opis przepływu danych: [przeplyw_danych.md](przeplyw_danych.md),
 ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_zbior.md) (zbiór i wyniki),
 [zestawienie.md](zestawienie.md) (wszystkie pomiary i wkład składników),
-[schematy.md](schematy.md) (schematy wersji E1–E6).
+[schematy.md](schematy.md) (schematy wersji E1–E7), [podsumowanie_chunki.md](podsumowanie_chunki.md)
+(zamknięcie etapu chunków: zmiany, wpływ, wnioski).
+
+**Etap „RAG na chunkach scen” (E1–E7) jest zamknięty (2026-12-29)** – bez nowych przebiegów na tej
+reprezentacji; dalszy rozwój to [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana),
+porównywany z E7 i `E7_test`. Podsumowanie: [podsumowanie_chunki.md](podsumowanie_chunki.md).
 
 ## Stan obecny
 
@@ -21,11 +26,13 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   o listy scen – osobne pytanie do każdej sceny (`LIST_MODE=per_scene`, `scene_list.py`).
   Pozostałe flagi: `SPLIT_QUESTIONS=llm` (`decompose.py`, dodatnie na 22 pytaniach),
   `REFUSAL_RETRY=top` (efekt zerowy, odrzucone), `CONTEXT_ORDER=scene` (mieszany, wstrzymane),
-  niezmierzone dla agenta `AGENT_HINTS=on`.
-- **Wersja końcowa: E6** = E5 (hybrid + `pin` + rerank + `PROMPT=premise`) + `SCENE_COUNT=meta`.
-  Dev: refusal_ok 0.925, false_refusal 0.086, `count_ok` 0.80 (E5: 0.10); test: R@5 0.807,
-  refusal_ok 0.825 – jak E5, bo w teście nie ma pytań o nagłówki
-  ([zestawienie](zestawienie.md#2-generacja-pełny-pipeline), [schemat](schematy.md#e6-liczenie-scen-w-kodzie-wersja-końcowa)).
+  dla agenta `AGENT_HINTS=on` (wynik negatywny, odrzucone).
+- **Wersja końcowa: E7** (od 2026-12-29) = E6 + `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm`,
+  gdzie E6 = E5 (hybrid + `pin` + rerank + `PROMPT=premise`) + `SCENE_COUNT=meta`.
+  Dev: refusal_ok 0.933, false_refusal 0.076, citation_hit 0.867, `count_ok` 0.85; test (`E7_test`): refusal_ok 0.825 → 0.875, false_refusal 0.194 → 0.139, citation_hit 0.778 → 0.806, `count_ok` 0.33 → 0.67, `list_f1` 0.56 → 0.62 względem `E6_test`
+  ([zestawienie](zestawienie.md#2-generacja-pełny-pipeline), [schemat](schematy.md#e7-osobne-pytanie-do-każdej-sceny-i-rozbijanie-pytań-wersja-końcowa)).
+  Poprzednia wersja końcowa E6: dev refusal_ok 0.925, `count_ok` 0.80; test jak E5 (R@5 0.807,
+  refusal_ok 0.825), bo w teście nie ma pytań o nagłówki.
   Domyślne wartości w `.env.example` zostają jak w starterze (reranking kosztuje ~11–20 s na
   pytanie na CPU, zależnie od obciążenia laptopa).
 - **Model: tylko `qwen3.5:4b-mlx`** (decyzja 2026-12-28) – do generacji, agenta, sędziego
@@ -37,10 +44,10 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
   (`agent.py`, LangChain `create_agent`) ma narzędzia `search_docs` (z parametrem `postac`),
   `get_scene` i `find_scenes` (`scene_tools.py`); pomiar `rag eval --agent` na dev (2026-12-28)
   wypada gorzej niż E6, a na teście w ocenie ręcznej remis
-  ([wyniki](#agent--wyniki-i-propozycje-poprawek)), więc E6 zostaje wersją końcową.
+  ([wyniki](#agent--wyniki-i-propozycje-poprawek)), więc E6 zostało wtedy wersją końcową (od 2026-12-29: E7).
 - Złoty zbiór: 160 pytań (`eval/pytania_ministranci.jsonl`): 120 `dev` (strojenie) + 40 `test`
   (zamrożony, tylko pomiar gotowej wersji); pomiary referencyjne E1, E2, E1mlx, E3, E4, E5, E6,
-  E6_lista, E6_split, E6_retry, E6_ctx, agent (+ `E1_test`, `E5_test`, `E6_test`, `agent_test`) w `eval/baseline/` – [omówienie](zloty_zbior.md).
+  E7, E6_lista, E6_split, E6_retry, E6_ctx, agent, agent_hints (+ `E1_test`, `E5_test`, `E6_test`, `E7_test`, `agent_test`) w `eval/baseline/` – [omówienie](zloty_zbior.md).
 - Repozytorium: etapy na osobnych gałęziach piętrowych (każda zawiera poprzednią), wszystkie na
   GitHubie: `e3-hybrid-filtr-scen` → `e4-reranking` → `e5-prompt-premise` →
   `po-e5-rewrite-filtr-zestawienie` (query rewriting, filtr metadanych, zestawienie, schematy,
@@ -60,36 +67,42 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
    Pomiar na teście zrobiony 2026-12-28 (`eval/baseline/agent_test.*`): w ocenie ręcznej
    zmienionych odpowiedzi remis z E6_test, decyzja bez zmian.
 1. ~~Commit zmian E6~~ – zrobione 2026-12-20 (6 commitów na `po-e5-rewrite-filtr-zestawienie`).
-2. Decyzja: wpisać `ipykernel` do zależności deweloperskich (`uv add --dev ipykernel`; jest
-   w `.venv`, ale nie w `pyproject.toml`)? (Gałąź `e2-filtr-scen` już usunięta z GitHuba.)
+2. ~~`ipykernel` w zależnościach deweloperskich~~ – zrobione 2026-12-29 (`uv add --dev ipykernel`,
+   grupa `dev` w `pyproject.toml`). (Gałąź `e2-filtr-scen` już usunięta z GitHuba.)
 3. **Największa planowana zmiana: GraphRAG** – scenariusz jako graf (sceny, postacie, miejsca,
    przedmioty, zdarzenia), opis i etapy w sekcji [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana).
 4. Błędy generacji mimo dobrego kontekstu: `blad_ekstrakcji` i `zla_odmowa` to 14 z 20 błędów
    E5 na teście. Poprawki zaimplementowane 2026-12-28 (`CONTEXT_ORDER`, `REFUSAL_RETRY`,
    `SPLIT_QUESTIONS`, sekcja [Generowanie odpowiedzi](#propozycje-poprawek-generacji-zaimplementowane-2026-12-28-do-zmierzenia));
-   do zrobienia pomiary na dev (każda osobno i razem), porównanie z E6. Pomiar częściowy:
-   `rag eval --ids`.
+   pomiary na dev zrobione (osobno: `E6_lista`, `E6_split`, `E6_retry`, `E6_ctx`; razem: **E7**,
+   2026-12-29 – najlepszy wynik na dev, refusal_ok 0.933, citation_hit 0.867, `count_ok` 0.85).
+   Pomiar E7 na test (2026-12-29, `E7_test`) potwierdził zysk: refusal_ok 0.825 → 0.875,
+   `count_ok` 0.33 → 0.67 – **E7 jest wersją końcową**. Opcjonalnie: ręczna ocena
+   `E7_ocena.csv` i `E7_test_ocena.csv`.
 5. Liczenie scen po treści („w ilu scenach pojawia się kominiarka”) – w teście to wszystkie
    pytania o liczbę. Osobne pytanie do każdej sceny (`LIST_MODE=per_scene`, `E6_lista`) zmierzone
    na dev 2026-12-28: `count_ok` 0.80 → 0.85, liczby dużo bliżej prawdy (q067 4 → 10 poprawnie,
-   q068 3 → 9 z 11). Dalej: `LIST_CANDIDATES=15–20` na dev; potem zapytanie do grafu.
-6. Opcjonalnie: few-shot dla fałszywej przesłanki – niski priorytet: ocena ręczna daje 0.80,
-   a refusal_ok 0.20 wynika głównie z heurystyki.
-7. Opcjonalnie: wznawianie przerwanego `rejudge` ([opis](#ewaluacja)); sędzia `9b-mlx` odrzucony
+   q068 3 → 9 z 11). Większe `LIST_CANDIDATES` pominięte (decyzja 2026-12-29); dalej: zapytanie do grafu.
+6. ~~Few-shot dla fałszywej przesłanki~~ – pominięte przy zamknięciu etapu chunków (2026-12-29, [podsumowanie](podsumowanie_chunki.md#4-zmiany-odrzucone--i-dlaczego)): ocena ręczna daje 0.80,
+   a refusal_ok 0.20 wynika głównie z heurystyki; wcześniejsze zmiany promptu dawały fałszywe odmowy.
+7. ~~Wznawianie przerwanego `rejudge`~~ – zrobione 2026-12-29 ([opis](#ewaluacja)); sędzia `9b-mlx` odrzucony
    razem z modelem 9b.
-8. Opcjonalnie: pozostałe eksperymenty retrievalu (sekcja
+8. ~~Pozostałe eksperymenty retrievalu~~ (sekcja
    [Retrieval](#retrieval--eksperymenty-każdy-jako-osobna-kolekcja--flaga-porównanie-z-wynikiem-bazowym))
-   i poprawki agenta (sekcja [Agent](#agent--wyniki-i-propozycje-poprawek)).
+   i ~~poprawki agenta~~ (sekcja [Agent](#agent--wyniki-i-propozycje-poprawek)) – pominięte przy zamknięciu etapu chunków (2026-12-29, [podsumowanie](podsumowanie_chunki.md#4-zmiany-odrzucone--i-dlaczego)).
 
-Stan 2026-12-28: zaimplementowane są wszystkie propozycje poprawek generacji i agenta
-(`LIST_MODE`, `CONTEXT_ORDER`, `REFUSAL_RETRY`, `SPLIT_QUESTIONS`, `AGENT_HINTS`); zmierzone
-`LIST_MODE` (pełny dev) i `SPLIT_QUESTIONS` (22 pytania dwuczęściowe), oba dodatnie, oraz
-`REFUSAL_RETRY` (24 pytania z odmową) – efekt zerowy, odrzucone, i `CONTEXT_ORDER` (20 pytań
-`ciaglosc_przedmiotu`) – mieszany, wstrzymane; nieruszony zostaje GraphRAG.
+Stan 2026-12-29: zaimplementowane są wszystkie propozycje poprawek generacji i agenta
+(`LIST_MODE`, `CONTEXT_ORDER`, `REFUSAL_RETRY`, `SPLIT_QUESTIONS`, `AGENT_HINTS`). Zmierzone:
+`LIST_MODE` (pełny dev) i `SPLIT_QUESTIONS` (22 pytania dwuczęściowe) – oba dodatnie, razem
+weszły do **wersji końcowej E7** (pełny dev: `E7`, test: `E7_test` – refusal_ok 0.825 → 0.875,
+`count_ok` 0.33 → 0.67); `REFUSAL_RETRY` (24 pytania z odmową) – efekt zerowy, odrzucone;
+`CONTEXT_ORDER` (20 pytań `ciaglosc_przedmiotu`) – mieszany, wstrzymane. Większe
+`LIST_CANDIDATES` pominięte. `AGENT_HINTS` (pełny dev, `agent_hints`) – wynik negatywny, odrzucone.
+Nieruszony zostaje GraphRAG.
 Zasady pomiarów (decyzja 2026-12-28 – zostajemy przy obecnym zbiorze `test`, bez nowych pytań):
-poprawki stroimy i porównujemy tylko na `dev` (względem E6; zysk potwierdzamy ręczną oceną
+poprawki stroimy i porównujemy tylko na `dev` (względem E7, `eval/baseline/E7.*`; zysk potwierdzamy ręczną oceną
 zmienionych odpowiedzi, 1 pytanie dev = ok. 0.8 p.p.), a na `test` mierzymy raz gotową następną
-wersję i porównujemy z `E6_test`. Błędów z testu nie używamy przy strojeniu. Część błędów testu
+wersję i porównujemy z `E7_test`. Błędów z testu nie używamy przy strojeniu. Część błędów testu
 jest już opisana (np. q151, q152 przy propozycjach poprawek generacji), więc kolejny wynik na
 teście traktujemy jako orientacyjny.
 
@@ -130,9 +143,9 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
       zapytaniem do grafu, jak dziś `SCENE_COUNT=meta` po nagłówkach.
 - [ ] Opcjonalnie: streszczenia grup scen (wątków, społeczności w grafie) do pytań ogólnych
       o fabułę – podejście „global search” z GraphRAG.
-- [ ] Pomiar na `dev` względem E6, osobno dla kategorii `ciaglosc_przedmiotu`, `kilka_zrodel`,
+- [ ] Pomiar na `dev` względem E7 (`eval/baseline/E7.*`), osobno dla kategorii `ciaglosc_przedmiotu`, `kilka_zrodel`,
       `agregacja_liczenie`; ręczna ocena zmienionych odpowiedzi.
-- [ ] Pomiar końcowy gotowej wersji z grafem: raz na `test`, porównanie z `E6_test`
+- [ ] Pomiar końcowy gotowej wersji z grafem: raz na `test`, porównanie z `E7_test`
       ([zasady pomiarów](#najbliższe-kroki)).
 
 **Decyzje otwarte.**
@@ -197,12 +210,16 @@ tego wyniku i E6:
 - [x] Za mało kroków (1.24 na pytanie): zasada w prompcie „po pustym wyniku spróbuj innego
       słowa albo narzędzia, odmawiaj po drugiej nieudanej próbie” i przypomnienie zamiast
       powtórnego `get_scene` – też `AGENT_HINTS=on`.
-  - [ ] Pomiar `AGENT_HINTS=on` na dev względem `agent.*`.
+  - [x] Pomiar `AGENT_HINTS=on` na dev względem `agent.*` (2026-12-29, `eval/baseline/agent_hints.*`):
+        refusal_ok 0.742 → 0.733, false_refusal 0.276 → 0.286, citation_hit 0.705 → 0.714, `count_ok` 0.40 → 0.55, `list_f1` 0.309 → 0.300; zysk tylko w liczeniu, straty w parafrazach i fałszywej przesłance.
+        **Odrzucone** ([omówienie](zloty_zbior.md#podpowiedzi-agenta-agent_hintson--wynik-negatywny)).
 - Odmowy mimo trafnych scen (lista z `find_scenes` składana przez kod) i agent jako uzupełnienie
   E6 dla liczenia po treści – nie robimy osobno: to samo robi już potok przez `LIST_MODE=per_scene`
   (liczbę i listę składa kod, model ocenia po jednej scenie), więc drugi mechanizm w agencie
   dublowałby go.
 - ~~Agent na `qwen3.5:9b-mlx`~~ – odrzucone 2026-12-28 (zostajemy przy 4b).
+- ~~Odmiana słów w `find_scenes`~~ („kominiarka” nie łapie „kominiarkach”, wyszło przy
+  `AGENT_HINTS`) – pominięte przy zamknięciu etapu chunków (2026-12-29, [podsumowanie](podsumowanie_chunki.md#4-zmiany-odrzucone--i-dlaczego)): dotyczy tylko odrzuconego agenta.
 - Związek z [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana): `find_scenes`
   to prosty zalążek wyszukiwania po encjach; graf usuwa jego główną słabość – szukanie po
   dokładnej frazie, której może nie być w tekście.
@@ -245,7 +262,7 @@ Stan 2026-12-16: 200 odpowiedzi ocenionych. Jak oceniać:
       z rerankingiem; wpływ na kategorie, koszt czasowy, dev ↔ test.
 - [x] `is_refusal` rozpoznaje „nie ma podanej liczby…”, „tekst nie precyzuje…” (q109, q111
       w E5) + testy; `rag rescore` E1–E5 – zmieniło się tylko E5 (correct_refusal 0.867 → 1.0).
-- [ ] Few-shot dla błędnej przesłanki: sprostowanie bez formuły odmowy w 1. zdaniu
+- ~~Few-shot dla błędnej przesłanki~~ – pominięte przy zamknięciu etapu chunków (2026-12-29, [podsumowanie](podsumowanie_chunki.md#4-zmiany-odrzucone--i-dlaczego)). Sprostowanie bez formuły odmowy w 1. zdaniu
       (`falszywa_przeslanka` 0.20 we wszystkich wersjach od E3 –
       [omówienie](zestawienie.md#generacja-refusal_ok-i-list_f1-per-kategoria-dev)); ocena
       ręczna q116–q120: 4 z 5 poprawne, więc problemem jest głównie heurystyka.
@@ -257,7 +274,8 @@ Stan 2026-12-16: 200 odpowiedzi ocenionych. Jak oceniać:
       ([omówienie](zloty_zbior.md#liczenie-scen-w-kodzie-scene_countmeta)).
 - [x] Pomiar `SCENE_COUNT=meta` na zbiorze test – bez zmian względem E5_test: test nie ma pytań
       o nagłówki, wszystkie 6 pytań o liczbę dotyczy treści scen.
-- [ ] Liczenie scen po treści („w ilu scenach pojawia się kominiarka”, q067–q069).
+- [x] Liczenie scen po treści („w ilu scenach pojawia się kominiarka”, q067–q069) – częściowo
+      przez `LIST_MODE=per_scene` w E7 (q067 poprawnie, q068 9 z 11); resztę ma rozwiązać graf.
 - [ ] Łagodniejsza zasada o szczegółach (tylko liczby i kolory).
 
 ### Propozycje poprawek generacji (zaimplementowane 2026-12-28, do zmierzenia)
@@ -279,8 +297,9 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
       scenie Matka Filipa pali papierosa? Zacytuj zdanie albo napisz NIE”), a listę i liczbę
       składa kod. Model 4b dobrze odpowiada z jednej sceny (`fakt_jedna_scena` 0.95). Obejmuje
       też liczenie scen po treści. Koszt: do k krótkich wywołań, tylko dla tych pytań.
-  - [ ] `LIST_CANDIDATES=15` i `20` na dev – q068 (11 scen) i q057 nie mieszczą się w 10
-        kandydatach; pilnować czasu i fałszywie dopisanych scen (q069: scena 88).
+  - ~~`LIST_CANDIDATES=15` i `20` na dev~~ – pominięte (decyzja 2026-12-29). Dotyczyłoby głównie
+        q068 (11 scen) i q057 (pasujące sceny poza top-10), kosztem +5–10 wywołań LLM na pytanie
+        listy i ryzyka fałszywie dopisanych scen (q069: scena 88). Kompletne listy ma dać graf.
   - [ ] Ręczna ocena 10 odpowiedzi per_scene w `E6_lista_ocena.csv`.
   - [ ] Opcjonalnie: wykrywanie dodatkowych pytań list („Wymień sceny…”, „Którzy…”) – teraz
         tylko „w których / ile / w ilu scen…”.
@@ -313,13 +332,20 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
         q033, q094: odmowa → odpowiedź; gorzej q053, q023, q083; czas 28 → 77 s
         ([omówienie](zloty_zbior.md#rozbijanie-pytań-dwuczęściowych-split_questionsllm)).
   - [ ] Opcjonalnie: ręczna ocena 22 odpowiedzi w `E6_split_ocena.csv`.
-  - [ ] Opcjonalnie: lepsze podpytania (8 z zaimkiem mimo instrukcji) – np. drugi przykład
-        w prompcie z zaimkiem zamienionym na rzeczownik.
-- [ ] Pomiar wszystkich dodatnich opcji razem (E6 + `LIST_MODE` + `SPLIT_QUESTIONS`; bez
-      wstrzymanego `CONTEXT_ORDER` i odrzuconego `REFUSAL_RETRY`) na pełnym dev – uruchomiony
-      2026-12-28, a jeśli wynik jest lepszy – raz
-      na teście względem `E6_test`
-      (kandydat na wersję E7).
+  - ~~Lepsze podpytania (8 z zaimkiem mimo instrukcji)~~ – pominięte przy zamknięciu etapu chunków (2026-12-29, [podsumowanie](podsumowanie_chunki.md#4-zmiany-odrzucone--i-dlaczego)); retrieval
+        i tak łączy podpytanie z zaimkiem z poprzednim (`decompose.search_queries`).
+- [x] Pomiar wszystkich dodatnich opcji razem (E6 + `LIST_MODE` + `SPLIT_QUESTIONS`; bez
+      wstrzymanego `CONTEXT_ORDER` i odrzuconego `REFUSAL_RETRY`) na pełnym dev – zrobiony
+      2026-12-29 jako **E7** (`eval/baseline/E7.*`): refusal_ok 0.925 → 0.933, false_refusal
+      0.086 → 0.076, citation_hit 0.857 → 0.867, `cited_recall` 0.694 → 0.728, `count_ok`
+      0.80 → 0.85, `list_f1` 0.709 → 0.725; czas 21.9 → 36.4 s
+      ([omówienie](zloty_zbior.md#pomiar-łączny-e7-e6--list_modeper_scene--split_questionsllm)).
+  - [x] Jednorazowy pomiar E7 na test względem `E6_test` (2026-12-29, `eval/baseline/E7_test.*`):
+        refusal_ok 0.825 → 0.875, false_refusal 0.194 → 0.139, citation_hit 0.778 → 0.806,
+        `cited_recall` 0.579 → 0.649, `count_ok` 0.33 → 0.67, `list_f1` 0.56 → 0.62; lepiej q136,
+        q150, q151, q152 (+ pełniejsze listy q143, q144, q153), gorzej q138. **E7 = wersja
+        końcowa** ([omówienie](zloty_zbior.md#e7-na-zbiorze-test)).
+  - [ ] Opcjonalnie: ręczna ocena zmienionych odpowiedzi w `E7_ocena.csv`.
 
 ## Ewaluacja
 
@@ -331,7 +357,9 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
       w 0.51 ([wyniki](ewaluacja.md#kalibracja-2026-12-16)).
 - ~~Sędzia `9b-mlx` na pełnych arkuszach~~ – odrzucone 2026-12-28 (tylko 4b); poprawność
       oceniamy ręcznie, sędzia 4b najwyżej pomocniczo.
-- [ ] Zapis ocen sędziego po każdym pytaniu i wznawianie przerwanego `rejudge`.
+- [x] Zapis ocen sędziego po każdym pytaniu i wznawianie przerwanego `rejudge` (2026-12-29:
+      `judge.append_progress` / `load_progress`, plik `<wynik>_judged_postep.jsonl`,
+      [opis](ewaluacja.md#sędzia-llm-ragas)).
 - [x] **Złoty zbiór** (`eval/*.jsonl`, `source_ids` w formacie `scenariusz#sN`) –
       [opis](zloty_zbior.md):
   - [x] format (`pytania_ministranci.jsonl` → `convert_questions.py` → `pytania.jsonl`),
@@ -402,16 +430,16 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
 - [x] Pomiar agenta na pytaniach „we wszystkich scenach” (agregacja, ciągłość) – `rag eval
       --agent` na dev, 2026-12-28 ([wyniki](#agent--wyniki-i-propozycje-poprawek)). Postacie
       niemówiące (np. Błażejek) nadal nie są w `postacie`.
-- [ ] Sekwencje wielu scen (np. 117 / 117* / 117**): większe k albo dołączanie sąsiednich scen.
+- [-] (pominięte 2026-12-29) Sekwencje wielu scen (np. 117 / 117* / 117**): większe k albo dołączanie sąsiednich scen.
 - [x] Query rewriting (`QUERY_REWRITE=rewrite|hyde`, `query_rewrite.py`) – wynik negatywny na E3:
       R@5 0.703 → 0.680 / 0.693, MRR 0.822 → 0.779 / 0.749
       ([omówienie](zloty_zbior.md#query-rewriting-query_rewrite--wynik-negatywny)).
-- [ ] Query rewriting jako dodatek do pytania (pytanie + słowa od LLM) zamiast zastąpienia;
+- [-] (pominięte 2026-12-29) Query rewriting jako dodatek do pytania (pytanie + słowa od LLM) zamiast zastąpienia;
       multi-query (kilka zapytań + RRF).
-- [ ] Mniejsze chunki (~150 słów z nagłówkiem sceny).
-- [ ] Instrukcja zapytania dla embeddera – jest (`EMBED_QUERY_INSTRUCTION`, domyślnie włączona);
+- [-] (pominięte 2026-12-29) Mniejsze chunki (~150 słów z nagłówkiem sceny).
+- [-] (pominięte 2026-12-29) Instrukcja zapytania dla embeddera – jest (`EMBED_QUERY_INSTRUCTION`, domyślnie włączona);
       brak pomiaru z/bez instrukcji.
-- [ ] Inny model embeddingów (wymaga ponownego ingestu i aktualizacji `docs/`; README zostaje bez zmian).
+- [-] (pominięte 2026-12-29) Inny model embeddingów (wymaga ponownego ingestu i aktualizacji `docs/`; README zostaje bez zmian).
 
 ## Testy automatyczne
 

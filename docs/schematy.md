@@ -1,7 +1,7 @@
 # Schematy kolejnych wersji systemu
 
 Jak zmieniał się przepływ pytania przez system „Ministranci” od wersji bazowej (E1) do
-końcowej (E6). Na każdym schemacie **pogrubiona ramka** oznacza to, co doszło w tej wersji.
+końcowej (E7). Na każdym schemacie **pogrubiona ramka** oznacza to, co doszło w tej wersji.
 Wyniki pomiarów: [zestawienie.md](zestawienie.md), szczegóły modułów:
 [przeplyw_danych.md](przeplyw_danych.md).
 
@@ -12,10 +12,12 @@ Wyniki pomiarów: [zestawienie.md](zestawienie.md), szczegóły modułów:
 | [E3](#e3-hybrid-search--filtr-scen) | hybrid (dense + BM25) i filtr scen | `RETRIEVAL=hybrid`, `SCENE_FILTER=pin` | 0.703 | 0.822 | 0.850 | 8.7 |
 | [E4](#e4-reranking-cross-encoderem) | reranking cross-encoderem | `RERANK=cross` | 0.787 | 0.911 | 0.883 | 27.5 |
 | [E5](#e5-prompt-premise) | prompt `premise` | `PROMPT=premise` | 0.787 | 0.911 | 0.917 | 29.6 |
-| [E6](#e6-liczenie-scen-w-kodzie-wersja-końcowa) | liczenie scen w kodzie | `SCENE_COUNT=meta` | 0.787 | 0.916 | 0.925 | 21.9 |
+| [E6](#e6-liczenie-scen-w-kodzie) | liczenie scen w kodzie | `SCENE_COUNT=meta` | 0.787 | 0.916 | 0.925 | 21.9 |
+| [E7](#e7-osobne-pytanie-do-każdej-sceny-i-rozbijanie-pytań-wersja-końcowa) | osobne pytanie do każdej sceny, rozbijanie pytań dwuczęściowych | `LIST_MODE=per_scene`, `SPLIT_QUESTIONS=llm` | 0.787 | 0.916 | 0.933 | 36.4 |
 
 Wyniki na 120 pytaniach `dev`; E1 w wierszu to E1mlx (`qwen3.5:4b-mlx`, jak E3–E5), E2 mierzony
-na innym tagu modelu. Na zbiorze `test` (40 pytań): E1 R@5 0.694, E5 0.807
+na innym tagu modelu. Na zbiorze `test` (40 pytań): E1 R@5 0.694, E5 0.807; refusal_ok E6 0.825,
+E7 0.875
 ([dev a test](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test)).
 
 ## Indeks: wspólny dla wszystkich wersji
@@ -150,7 +152,7 @@ RERANK=cross
 PROMPT=premise
 ```
 
-## E6: liczenie scen w kodzie (wersja końcowa)
+## E6: liczenie scen w kodzie
 
 Konfiguracja E5 plus `SCENE_COUNT=meta`. Pytanie „ile scen…” o nagłówki (miejsce, pora dnia,
 wnętrze/plener, litera w numerze) omija retrieval i LLM: kod przegląda metadane wszystkich 140 scen
@@ -178,10 +180,47 @@ Włączenie E6 w `.env`: ustawienia E5 oraz
 SCENE_COUNT=meta
 ```
 
-## Po E6: opcje dostępne, ale wyłączone domyślnie
+## E7: osobne pytanie do każdej sceny i rozbijanie pytań (wersja końcowa)
+
+Konfiguracja E6 plus dwie nowe ścieżki generacji. Pytanie, którego odpowiedzią jest zbiór scen
+(„w których / w ilu scenach…”), idzie do `scene_list.py`: model ocenia osobno każdą z 10 scen
+z retrievalu (TAK/NIE + cytat), a listę i liczbę składa kod. Pytanie dwuczęściowe („…i co z nim
+robi?”) idzie do `decompose.py`: LLM rozbija je na podpytania, każde ma osobny retrieval,
+a odpowiedź powstaje na oryginalne pytanie ze wspólnego kontekstu. Pytanie dwuczęściowe nie trafia
+do `per_scene`, więc ścieżki się nie nakładają; pozostałe pytania idą ścieżką E6.
+
+```mermaid
+flowchart LR
+    U(["pytanie"]) --> C{"scene_count:<br>o nagłówki?"}
+    C -- "tak" --> O1(["liczba + lista scen, bez LLM"])
+    C -- "nie" --> L{"scene_list:<br>„w których / ile scen…”<br>bez drugiej części?"}:::nowe
+    L -- "tak" --> R1["retrieval E6<br>→ 10 kandydatów"]
+    R1 --> P["LLM osobno dla każdej sceny:<br>TAK/NIE + cytat"]:::nowe
+    P --> O2(["kod składa liczbę i listę scen"]):::nowe
+    L -- "nie" --> D{"decompose:<br>pytanie dwuczęściowe?"}:::nowe
+    D -- "tak" --> SQ["LLM → 2–3 podpytania<br>→ retrieval dla każdego<br>→ wspólny kontekst (do 8)"]:::nowe
+    D -- "nie" --> R2["retrieval E6<br>(hybrid + pin → rerank)"]
+    SQ --> G["prompt premise → LLM<br>(oryginalne pytanie)"]
+    R2 --> G
+    G --> O(["odpowiedź z cytatami"])
+    classDef nowe stroke-width:3px
+```
+
+**Efekt** (E6 → E7): dev refusal_ok 0.925 → 0.933, citation_hit 0.857 → 0.867, `count_ok`
+0.80 → 0.85, `list_f1` 0.709 → 0.725; test (`E7_test`): refusal_ok 0.825 → 0.875, false_refusal 0.194 → 0.139, citation_hit 0.778 → 0.806, `count_ok` 0.33 → 0.67, `list_f1` 0.56 → 0.62 względem `E6_test`. Czas na dev 21.9 → 36.4 s na pytanie
+(pytania list i dwuczęściowe ~70 s) ([omówienie](zloty_zbior.md#pomiar-łączny-e7-e6--list_modeper_scene--split_questionsllm)).
+
+Włączenie E7 w `.env`: ustawienia E6 oraz
+
+```bash
+LIST_MODE=per_scene
+SPLIT_QUESTIONS=llm
+```
+
+## Po E7: opcje dostępne, ale wyłączone domyślnie
 
 Pełny przepływ `retrieve()` ze wszystkimi przełącznikami. Linie przerywane to opcje, które
-nie weszły do konfiguracji końcowej E6 (query rewriting – wynik negatywny) albo są używane tylko
+nie weszły do konfiguracji końcowej (query rewriting – wynik negatywny) albo są używane tylko
 na żądanie (filtr metadanych z CLI, filtr postaci w agencie).
 
 ```mermaid
@@ -209,14 +248,15 @@ flowchart TB
 | query rewriting | `QUERY_REWRITE=rewrite` | wyłączone | R@5 −0.02 (z rerankingiem), gubi słowa kluczowe |
 | HyDE | `QUERY_REWRITE=hyde` | wyłączone | z rerankingiem bez efektu, +1 wywołanie LLM |
 | liczenie scen w kodzie | `SCENE_COUNT=meta` | w E6 | count_ok 0.10 → 0.80 na dev ([opis](zloty_zbior.md#liczenie-scen-w-kodzie-scene_countmeta)) |
-| osobne pytanie do każdej sceny | `LIST_MODE=per_scene` | opcjonalne (E6_lista) | count_ok 0.80 → 0.85, list_f1 0.709 → 0.725 na dev ([opis](zloty_zbior.md#osobne-pytanie-do-każdej-sceny-list_modeper_scene)) |
+| osobne pytanie do każdej sceny | `LIST_MODE=per_scene` | w E7 | count_ok 0.80 → 0.85, list_f1 0.709 → 0.725 na dev ([opis](zloty_zbior.md#osobne-pytanie-do-każdej-sceny-list_modeper_scene)) |
 | kontekst w kolejności scen | `CONTEXT_ORDER=scene` | wstrzymane | mieszany na 20 pytaniach `ciaglosc_przedmiotu`: pytania o przebieg lepiej, `list_f1` 0.71 → 0.57 ([opis](zloty_zbior.md#kontekst-w-kolejności-scen-context_orderscene--wynik-mieszany)) |
 | druga próba po odmowie | `REFUSAL_RETRY=top` | odrzucone | ~0 na 24 pytaniach z odmową: przyjęta 1 z 8 prób, poprawne odmowy bez zmian ([opis](zloty_zbior.md#druga-próba-po-odmowie-refusal_retrytop--wynik-zerowy)) |
-| rozbijanie pytań dwuczęściowych | `SPLIT_QUESTIONS=llm` | opcjonalne (E6_split) | na 22 pytaniach dwuczęściowych: false_refusal 0.091 → 0.045, citation_hit 0.818 → 0.909 ([opis](zloty_zbior.md#rozbijanie-pytań-dwuczęściowych-split_questionsllm)) |
+| rozbijanie pytań dwuczęściowych | `SPLIT_QUESTIONS=llm` | w E7 | na 22 pytaniach dwuczęściowych: false_refusal 0.091 → 0.045, citation_hit 0.818 → 0.909 ([opis](zloty_zbior.md#rozbijanie-pytań-dwuczęściowych-split_questionsllm)) |
+| pomiar łączny E7 | `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm` | wersja końcowa | dev: refusal_ok 0.925 → 0.933, `count_ok` 0.80 → 0.85; test: refusal_ok 0.825 → 0.875, `count_ok` 0.33 → 0.67; czas 21.9 → 36.4 s ([opis](zloty_zbior.md#pomiar-łączny-e7-e6--list_modeper_scene--split_questionsllm)) |
 | filtr metadanych | `rag ask --filter pole=wartość` | na żądanie | warunek przed rankingiem (AND), nie mierzony w `eval` |
 | filtr postaci w agencie | `search_docs(postac=…)` | w agencie | mierzony razem z agentem (wiersz niżej) |
 | agent z narzędziami | `rag agent`, `rag eval --agent` | odrzucony przy 4b | refusal_ok 0.925 → 0.742, `count_ok` 0.80 → 0.40 na dev, na teście remis w ocenie ręcznej ([opis](#agent-z-narzędziami-etap-e3-kursu-zmierzony-odrzucony-przy-4b)) |
-| podpowiedzi agenta | `AGENT_HINTS=on` | zaimplementowane | niezmierzone |
+| podpowiedzi agenta | `AGENT_HINTS=on` | odrzucone | względem agenta: `count_ok` 0.40 → 0.55, refusal_ok 0.742 → 0.733 – dalej daleko za E7 ([opis](zloty_zbior.md#podpowiedzi-agenta-agent_hintson--wynik-negatywny)) |
 
 ## Agent z narzędziami (etap E3 kursu; zmierzony, odrzucony przy 4b)
 
@@ -242,7 +282,7 @@ flowchart LR
 tylko przy fałszywej przesłance (0.20 → 0.60). Agent zwykle kończy po jednym wywołaniu,
 a `find_scenes` przy frazie spoza tekstu zwraca 0 scen
 ([omówienie](zloty_zbior.md#agent-z-narzędziami-rag-eval---agent--wynik-negatywny-przy-4b)).
-E6 zostaje wersją końcową.
+Agent nie wszedł do wersji końcowej (E6, potem E7).
 
 ## Plan: GraphRAG – scenariusz jako graf (niezaczęte)
 
@@ -285,4 +325,4 @@ flowchart LR
 ```
 
 Pomiar: na `dev` względem E6, osobno dla `ciaglosc_przedmiotu`, `kilka_zrodel` i
-`agregacja_liczenie`; gotowa wersja raz na `test`, porównanie z `E6_test`.
+`agregacja_liczenie`; gotowa wersja raz na `test`, porównanie z `E7_test`.
