@@ -28,8 +28,8 @@ LISTING_LIMIT = 30  # przy dłuższej liście find_scenes podaje same numery sce
 # Podpowiedzi przy `AGENT_HINTS=on` (pomiar agenta: 35 z 52 błędów to puste albo za szerokie
 # wyniki `find_scenes`, po których agent od razu odpowiadał).
 HINT_EMPTY = (
-    "Podpowiedź: tej frazy nie ma w tekście scen. Spróbuj krótszego rdzenia (np. „kominiar”), "
-    "innego słowa o tym samym znaczeniu albo narzędzia search_docs, zanim odpowiesz."
+    "Podpowiedź: tej frazy nie ma w tekście scen. Spróbuj samego początku tego słowa (bez "
+    "końcówki), innego słowa o tym samym znaczeniu albo narzędzia search_docs, zanim odpowiesz."
 )
 HINT_TOO_MANY = (
     "Podpowiedź: fraza jest bardzo ogólna (ponad {limit} scen). Zawęź ją – dłuższe albo bardziej "
