@@ -76,7 +76,9 @@ Pole `zbior` (w `pytania.jsonl`: `split`) mówi, do czego służy pytanie:
 - `test` – tylko pomiar końcowy. **40 pytań** (q121–q160), dopisane i zamrożone 2026-12-01
   (commit `70c6edf`) według zasad niżej. Pomiar końcowy E5: 2026-12-06 (`eval/baseline/E5_test.*`);
   pomiar odniesienia E1 na teście: 2026-12-06 (`eval/baseline/E1_test.*`). Porównanie:
-  [zestawienie.md](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test).
+  [zestawienie.md](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test). Później raz na teście
+  zmierzono E6 (`E6_test`, 2026-12-20), agenta (`agent_test`, 2026-12-28) i wersję końcową E7
+  (`E7_test`, 2026-12-29).
 
 Wybór części: `make eval ARGS="--split dev"`. Bez `--split` liczone są wszystkie 160 pytań,
 razem z testowymi – **eksperymenty uruchamiaj zawsze z `--split dev`**.
@@ -375,7 +377,10 @@ make eval ARGS="--generate --judge --split dev"                                #
   przerywają przebieg. Odpowiedź sędziego jest ograniczona do 4096 tokenów (4b potrafi się zapętlić).
 - Gdy obok wyniku leży wypełniony `<wynik>_ocena.csv`, komenda wypisuje zgodność z oceną ręczną
   (`answer_correctness` ≥ 0.5 = „poprawna”).
-- Wynik zapisuje się dopiero po ostatnim pytaniu – przerwany przebieg trzeba powtórzyć.
+- Oceny trafiają po każdym pytaniu do pliku postępu `<wynik>_judged_postep.jsonl` (1 linia =
+  1 pytanie, z nazwą sędziego). Przerwany przebieg (Ctrl+C, awaria) wznawia **to samo polecenie**:
+  pomija pytania ocenione wcześniej tym samym `JUDGE_MODEL`, a ocenia ponownie te z `judge_error`.
+  Po zapisie pełnego wyniku plik postępu jest usuwany.
 
 ### Kalibracja (2026-12-16)
 

@@ -16,6 +16,10 @@ odpowiedzi nie są generowane ponownie. Szczególne przypadki:
   Nie wpisujemy zera z góry, bo heurystyka odmów myli się na sprostowaniach fałszywej przesłanki.
 
 Sędzia też się myli, dlatego `calibrate` porównuje go z oceną ręczną z arkusza CSV.
+
+Ocena 120 pytań trwa długo, więc oceny trafiają po każdym pytaniu do pliku postępu (`.jsonl`,
+`append_progress`); przerwany `rejudge` uruchomiony ponownie pomija pytania już ocenione tym
+samym sędzią (`load_progress`).
 """
 
 from __future__ import annotations
@@ -165,16 +169,23 @@ def judge_rows(
     rows: list[dict[str, Any]],
     settings: Settings,
     on_row: Callable[[int, int, dict[str, Any]], None] | None = None,
+    done: dict[str, dict[str, Any]] | None = None,
 ) -> None:
-    """Dopisuje oceny sędziego do wierszy przebiegu z `--generate` (poprzednie oceny nadpisuje)."""
+    """Dopisuje oceny sędziego do wierszy przebiegu z `--generate` (poprzednie oceny nadpisuje).
+
+    `done` – oceny z przerwanego przebiegu (`load_progress`): te pytania nie trafiają do sędziego.
+    """
     if not any("answer" in r for r in rows):
         raise ValueError("Wynik nie ma odpowiedzi modelu – sędzia ocenia przebieg z --generate.")
+    done = done or {}
     texts = load_scene_texts(settings)
     correctness, faithfulness = build_metrics(settings)
     for position, row in enumerate(rows, start=1):
         for key in (*JUDGE_METRICS, "judge_error"):
             row.pop(key, None)
-        if "answer" in row:
+        if row["id"] in done:
+            row |= done[row["id"]]
+        elif "answer" in row:
             row |= judge_row(row, texts, correctness, faithfulness)
         if on_row:
             on_row(position, len(rows), row)
@@ -184,6 +195,32 @@ def judge_rows(
                 f"{position} odpowiedzi (zły JSON) – ustaw inny JUDGE_MODEL. "
                 f"Ostatni błąd: {row['judge_error']}"
             )
+
+
+def append_progress(path: Path, row: dict[str, Any], judge_model: str) -> None:
+    """Dopisuje oceny jednego pytania do pliku postępu (1 linia JSON = 1 pytanie)."""
+    scores = {key: row[key] for key in (*JUDGE_METRICS, "judge_error") if key in row}
+    line = {"id": row["id"], "judge_model": judge_model, **scores}
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(line, ensure_ascii=False) + "\n")
+
+
+def load_progress(path: Path, judge_model: str) -> dict[str, dict[str, Any]]:
+    """Oceny z przerwanego przebiegu: id pytania → oceny, tylko od tego samego sędziego.
+
+    Pytania z błędem sędziego (`judge_error`) pomijamy, żeby wznowienie oceniło je jeszcze raz.
+    """
+    if not path.exists():
+        return {}
+    done: dict[str, dict[str, Any]] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        entry = json.loads(line)
+        if entry.pop("judge_model", None) != judge_model or "judge_error" in entry:
+            continue
+        done[entry.pop("id")] = entry
+    return done
 
 
 def calibrate(

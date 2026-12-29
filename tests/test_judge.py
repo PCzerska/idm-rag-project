@@ -11,7 +11,16 @@ from ragas.metrics.collections.faithfulness.util import (
 
 from rag import judge as judge_module
 from rag.config import load_settings
-from rag.judge import JudgeLLM, build_metrics, calibrate, judge_row, judge_rows, judge_settings
+from rag.judge import (
+    JudgeLLM,
+    append_progress,
+    build_metrics,
+    calibrate,
+    judge_row,
+    judge_rows,
+    judge_settings,
+    load_progress,
+)
 from rag.structured import StructuredOutputError
 
 TEXTS = {"scenariusz#s1": "Filip rzuca kamieniem.", "scenariusz#s2": "Gucci śpi."}
@@ -150,3 +159,25 @@ def test_judge_retries_without_schema_when_model_echoes_it(settings, monkeypatch
     prompt = correctness.statement_generator_prompt.to_string(data)
     result = JudgeLLM(settings).generate(prompt, StatementGeneratorOutput)
     assert result.statements == ["a"] and len(prompts) == 2
+
+
+def test_progress_keeps_scores_of_the_same_judge_only(tmp_path):
+    """Plik postępu: wznowienie bierze oceny tego samego sędziego, bez wierszy z błędem."""
+    path = tmp_path / "wynik_judged_postep.jsonl"
+    append_progress(path, row(answer_correctness=0.8, faithfulness=1.0), "4b")
+    append_progress(path, row(id="q2", judge_error="zły JSON"), "4b")
+    append_progress(path, row(id="q3", answer_correctness=0.1), "9b")
+    assert load_progress(path, "4b") == {"q1": {"answer_correctness": 0.8, "faithfulness": 1.0}}
+    assert load_progress(tmp_path / "brak.jsonl", "4b") == {}
+
+
+def test_resumed_rows_are_not_sent_to_the_judge(settings, monkeypatch):
+    def broken(*args, **kwargs):
+        raise AssertionError("sędzia nie powinien oceniać pytań już ocenionych")
+
+    monkeypatch.setattr(judge_module, "complete_structured", broken)
+    monkeypatch.setattr(judge_module, "load_scene_texts", lambda s: TEXTS)
+    rows = [row(), row(id="q2")]
+    done = {"q1": {"answer_correctness": 0.5}, "q2": {"answer_correctness": 1.0}}
+    judge_rows(rows, settings, done=done)
+    assert [r["answer_correctness"] for r in rows] == [0.5, 1.0]

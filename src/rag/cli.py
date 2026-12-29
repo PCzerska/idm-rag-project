@@ -340,7 +340,7 @@ def judge_file(path: Path, golden: Path, limit: int | None = None) -> None:
 
     from rag.eval import format_cell, load_golden, results_from_rows, to_markdown
     from rag.grade import load_sheet
-    from rag.judge import calibrate, judge_rows
+    from rag.judge import append_progress, calibrate, judge_rows, load_progress
 
     settings = get_settings()
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -350,22 +350,36 @@ def judge_file(path: Path, golden: Path, limit: int | None = None) -> None:
     for row in rows:
         row["expected"] = expected.get(row["id"], row["expected"])
     judge_model = settings.judge_model or settings.llm_model
+    stem = path.stem.removesuffix("_judged")
+    # próbka ma osobny plik, żeby nie nadpisać pełnej oceny
+    suffix = f"_judged_probka{len(rows)}" if limit else "_judged"
+    out = path.with_name(f"{stem}{suffix}.json")
+    # oceny po każdym pytaniu: przerwany przebieg wznawia to samo polecenie
+    progress_file = out.with_name(f"{out.stem}_postep.jsonl")
+    done = load_progress(progress_file, judge_model)
     console.print(f"[dim]Sędzia: {judge_model} · {len(rows)} pytań[/]")
+    if done:
+        console.print(f"[dim]Wznawiam: {len(done)} pytań już ocenionych ({progress_file.name}).[/]")
 
     def progress(position: int, total: int, row: dict) -> None:
+        if row["id"] not in done:
+            append_progress(progress_file, row, judge_model)
         scores = " · ".join(
             f"{SHORT_HEADERS[key]} {format_cell(row.get(key))}"
             for key in ("answer_correctness", "faithfulness")
         )
         console.print(f"[dim]{position}/{total}[/] {row['id']} · {scores}")
 
-    judge_rows(rows, settings, on_row=progress)
+    try:
+        judge_rows(rows, settings, on_row=progress, done=done)
+    except KeyboardInterrupt:
+        console.print(
+            f"[yellow]Przerwano. Oceny zapisane w {progress_file} – uruchom to samo polecenie, "
+            "żeby wznowić.[/]"
+        )
+        raise SystemExit(130) from None
     new = results_from_rows(rows)
     experiment = {**data.get("experiment", {}), "judge_model": judge_model}
-    stem = path.stem.removesuffix("_judged")
-    # próbka ma osobny plik, żeby nie nadpisać pełnej oceny
-    suffix = f"_judged_probka{len(rows)}" if limit else "_judged"
-    out = path.with_name(f"{stem}{suffix}.json")
     out.write_text(
         json.dumps(
             {"experiment": experiment, "config": data.get("config", {}), **new},
@@ -375,6 +389,7 @@ def judge_file(path: Path, golden: Path, limit: int | None = None) -> None:
         encoding="utf-8",
     )
     out.with_suffix(".md").write_text(to_markdown(new, out.stem, experiment), encoding="utf-8")
+    progress_file.unlink(missing_ok=True)  # pełny wynik zapisany – postęp już niepotrzebny
     print_group_table("Per kategoria", new["by_category"])
     summary = new["summary"]
     console.print(
