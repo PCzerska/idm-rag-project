@@ -284,10 +284,12 @@ a `find_scenes` przy frazie spoza tekstu zwraca 0 scen
 ([omówienie](zloty_zbior.md#agent-z-narzędziami-rag-eval---agent--wynik-negatywny-przy-4b)).
 Agent nie wszedł do wersji końcowej (E6, potem E7).
 
-## Plan: GraphRAG – scenariusz jako graf (niezaczęte)
+## Plan: GraphRAG – scenariusz jako graf (etap 1 zrobiony)
 
-Największa planowana zmiana po E6, **jeszcze niezbudowana i niezmierzona** (etapy i decyzje
-otwarte: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana)).
+Największa planowana zmiana po E7. **Etap 1 – graf z metadanych, bez LLM – jest zbudowany**
+(`graph.py`, [opis](przeplyw_danych.md#graf-scenariusza-z-metadanych-graphpy-graphrag-etap-1)),
+ale nie zmienia jeszcze odpowiedzi; ekstrakcja przez LLM i retrieval po grafie są niezaczęte
+(etapy i decyzje otwarte: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana)).
 GraphRAG to RAG, w którym obok chunków tekstu jest **graf wiedzy**: punkty (węzły) to sceny,
 postacie, miejsca i przedmioty, a połączenia (krawędzie) mówią, kto występuje w której scenie,
 gdzie pojawia się przedmiot, co następuje po czym. Retrieval nie szuka wtedy tylko scen podobnych

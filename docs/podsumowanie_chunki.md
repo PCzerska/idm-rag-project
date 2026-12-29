@@ -161,7 +161,7 @@ bez zwiększania kontekstu: pytania o liczbę i listy po treści rozwiązuje zap
 `SCENE_COUNT=meta` dla nagłówków), a pytania o ciągłość dostają wszystkie powiązane sceny
 w kolejności fabuły. Chunki scen zostają jako warstwa tekstu, do której graf odsyła. Plan:
 [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana), schemat:
-[schematy.md](schematy.md#plan-graphrag--scenariusz-jako-graf-niezaczęte). Punkt odniesienia dla
+[schematy.md](schematy.md#plan-graphrag--scenariusz-jako-graf-etap-1-zrobiony). Punkt odniesienia dla
 grafu: E7 na dev (`eval/baseline/E7.*`) i raz na teście (`eval/baseline/E7_test.*`).
 
 ## 8. Odtworzenie wyników

@@ -476,6 +476,73 @@ Pole `agent_hints` w bloku `experiment`, w nazwie pliku `…_hints`. Pomiar na d
 `eval/baseline/agent_hints.*`): wynik negatywny – refusal_ok 0.742 → 0.733, false_refusal 0.276 → 0.286, citation_hit 0.705 → 0.714, `count_ok` 0.40 → 0.55, `list_f1` 0.309 → 0.300
 ([omówienie](zloty_zbior.md#podpowiedzi-agenta-agent_hintson--wynik-negatywny)).
 
+## Graf scenariusza z metadanych (`graph.py`, GraphRAG etap 1)
+
+Pierwszy etap GraphRAG ([plan](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana)):
+graf z jawnej struktury scenariusza – nagłówków scen, etykiet kwestii i kolejności – **bez LLM**.
+Budowa trwa ułamek sekundy z `data/processed/chunks.jsonl` (bez Qdranta i bez sieci), więc graf
+nie jest zapisywany na dysk. Na razie nie zmienia odpowiedzi systemu (E7 bez zmian); służy do
+zapytań w kodzie i jest podstawą kolejnych etapów.
+
+```bash
+uv run rag graph                          # statystyki, postacie z największą liczbą scen, pary postaci
+uv run rag graph --postac "ksiądz proboszcz"   # sceny (kolejność fabuły) i miejsca postaci
+uv run rag graph --miejsce zakrystia      # sceny w miejscu
+uv run rag graph --eksport graf.graphml   # zapis do GraphML (Gephi, yEd)
+```
+
+Eksport GraphML (`export_graphml`) zapisuje wszystkie węzły i krawędzie z atrybutami; typ krawędzi
+jest w atrybucie `rel` (`MOWI_W`, `DZIEJE_SIE_W`, `NASTEPNA`), a `label` węzła to numer sceny albo
+nazwa. Plik służy do oglądania – źródłem grafu zostaje `chunks.jsonl`, więc nie trzymamy go w gicie.
+
+**Model grafu i jego źródła.** Graf heterogeniczny (`networkx.MultiDiGraph`) z trzema typami węzłów:
+
+| węzeł / krawędź | z czego | dlaczego tak (literatura) |
+|---|---|---|
+| `scena:<numer>` (kolejność, obiekt, pora, wn_pl, strona) | nagłówek sceny | scena jako jednostka narracyjna, w której liczy się interakcje postaci – standard dla dramatu i scenariusza [1], [2] |
+| `postac:<NAZWA>` | etykiety kwestii (`postacie`), po scaleniu wariantów | identyfikacja postaci i scalanie ich nazw to pierwszy krok budowy sieci postaci [1] |
+| `miejsce:<NAZWA>` | człony pola `obiekt` („KOŚCIÓŁ. ZAKRYSTIA” → KOŚCIÓŁ, ZAKRYSTIA) | węzły pozwalające wrócić z grafu do scen (chunków), jak encje w GraphRAG [5] |
+| `postac –MOWI_W→ scena` (`kwestie`) | kwestie w tekście sceny | interakcja = kwestia mówiona, waga = liczba kwestii – sieć z dialogów [3], parsowanie struktury scenariusza [4] |
+| `scena –DZIEJE_SIE_W→ miejsce` | `obiekt` | „gdzie bywa postać”, „co dzieje się w kościele” |
+| `scena –NASTEPNA→ scena` | kolejność scen | czas fabuły: sieć dynamiczna [1], łańcuch scen [6] |
+
+Sieć postaci (para → liczba wspólnych scen z kwestiami obu) liczy `co_occurrence` – postacie
+połączone, gdy występują w tej samej scenie [2]. Na scenariuszu: 140 scen, 33 postacie, 75 miejsc,
+272 krawędzie `MOWI_W`; najsilniejsze pary to FILIP–GUCCI (42 sceny), FILIP–KURCZAK (34),
+GUCCI–KURCZAK (33).
+
+**Scalanie wariantów imion** (`characters.py`): jawna tabela sprawdzona ręcznie na tekście scen
+zamiast dopasowania podobieństwa nazw – `MAŁY KURCZAK` i `KURCZAK` to dwaj bracia, a `MATKA`
+w scenie 8 to matka Gucciego. Scalone: `KSIĄDZ PROBOSZCZ` → `PROBOSZCZ`, `REKOLEKCJONISTA` →
+`KSIĄDZ REKOLEKCJONISTA`, `MATKA` → `MATKA FILIPA` (poza sceną 8 → `MATKA GUCCIEGO`), `OJCIEC
+KURCZAKA` → `OJCIEC KURCZAKÓW`, `NAUCZYCIELKA` → `NAUCZYCIELKA HISTORII`; grupa `KURCZAKOWIE` →
+obaj bracia; `WSZYSCY` i `TŁUM` nie są postaciami. Wynik: 41 etykiet → 33 postacie (PROBOSZCZ
+11 → 15 scen, MATKA FILIPA 6 → 13). Scalanie działa tylko w grafie – chunki i pole `postacie`
+w Qdrancie zostają bez zmian, żeby nie zmieniać danych pod pomiarami E1–E7.
+
+**Ograniczenie: postacie niemówiące.** Krawędź `MOWI_W` powstaje tylko z kwestii, a 48 ze 140 scen
+nie ma żadnej (akcja bez dialogu, np. 40A). Postać obecna w scenie, ale milcząca, nie ma do niej
+krawędzi, więc „w ilu scenach występuje X” z samego grafu jest zaniżone. Wstępny pomiar wzmianek
+w opisach akcji (wyrażenia regularne z rdzeniami imion, odmiana polska) daje postacie w 31 z 48
+takich scen i 146 nowych par postać–scena, ale z fałszywymi trafieniami (np. „Ojciec Dominiki”
+dopasowuje też DOMINIKĘ, która w scenie nie występuje). Propozycja i decyzja: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana).
+
+**Literatura.**
+
+1. V. Labatut, X. Bost, *Extraction and Analysis of Fictional Character Networks: A Survey*,
+   ACM Computing Surveys 52(5), 2019, [doi:10.1145/3344548](https://www.doi.org/10.1145/3344548),
+   [arXiv:1907.02704](https://arxiv.org/abs/1907.02704v5).
+2. C.-Y. Weng, W.-T. Chu, J.-L. Wu, *RoleNet: Movie Analysis from the Perspective of Social
+   Networks*, IEEE Transactions on Multimedia 11(2), 2009, s. 256–271, doi:10.1109/TMM.2008.2009684.
+3. F. Moretti, *Network Theory, Plot Analysis*, Stanford Literary Lab Pamphlet 2, 2011
+   ([PDF](https://publikationen.ub.uni-frankfurt.de/opus4/files/46951/LiteraryLabPamphlet2.pdf)).
+4. A. Agarwal, S. Balasubramanian, J. Zheng, S. Dash, *Parsing Screenplays for Extracting Social
+   Networks from Movies*, CLfL 2014, s. 50–58, [ACL W14-0907](https://aclanthology.org/W14-0907).
+5. D. Edge i in., *From Local to Global: A Graph RAG Approach to Query-Focused Summarization*,
+   2024, [arXiv:2404.16130](https://arxiv.org/abs/2404.16130v2).
+6. P. J. Gorinski, M. Lapata, *Movie Script Summarization as Graph-based Scene Extraction*,
+   NAACL 2015, s. 1066–1076, [ACL N15-1113](https://aclanthology.org/N15-1113/).
+
 ## Testy
 
 Bez PDF-a, sieci i Qdranta (`make test`):

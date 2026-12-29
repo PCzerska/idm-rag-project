@@ -129,8 +129,18 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
 
 **Etapy.**
 
-- [ ] Graf z samych metadanych (bez LLM): postacie, miejsca, kolejność scen; pierwsze zapytania
-      w kodzie („w ilu scenach występuje X”, „gdzie bywa X”) – rozszerzenie `SCENE_COUNT`.
+- [x] Graf z samych metadanych (bez LLM): postacie, miejsca, kolejność scen – zrobione
+      2026-12-29 na gałęzi `graf-metadane` (`graph.py`, `characters.py`, `rag graph`;
+      [opis i literatura](przeplyw_danych.md#graf-scenariusza-z-metadanych-graphpy-graphrag-etap-1)):
+      140 scen, 33 postacie (po scaleniu 41 etykiet), 75 miejsc, krawędzie `MOWI_W`,
+      `DZIEJE_SIE_W`, `NASTEPNA`; sieć postaci `co_occurrence`. Odpowiedzi systemu bez zmian.
+  - [ ] **Decyzja: postacie niemówiące** (48 ze 140 scen bez kwestii) – propozycja: osobna
+        krawędź `WSPOMNIANA_W` z opisów akcji (reguły na rdzeniach imion, bez LLM; wstępnie
+        31 z 48 scen, 146 nowych par, część fałszywych), oddzielona od `MOWI_W`; obecność
+        sprawdza potem LLM w etapie ekstrakcji (obecna / tylko wspomniana).
+  - [ ] Pierwsze zapytania w odpowiedziach („w ilu scenach występuje X”, „gdzie bywa X”) jako
+        rozszerzenie `SCENE_COUNT` – dopiero po decyzji o postaciach niemówiących (bez nich
+        liczby są zaniżone); pomiar na dev względem E7.
 - [ ] Ekstrakcja encji i relacji z każdej sceny przez `structured.complete_structured()` (schemat
       Pydantic, `llm.py`), zapis do pliku w `data/processed/` (np. `graph.jsonl`) obok
       `chunks.jsonl`; scalanie wariantów nazw (kominiarka / worek na głowę, `PROBOSZCZ` /
@@ -150,10 +160,10 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
 
 **Decyzje otwarte.**
 
-- Gdzie trzymać graf: w pamięci (`networkx`; 140 scen to mały graf, prosty kod, łatwy
-  w testach bez sieci) czy w bazie grafowej (Neo4j w `docker-compose.yml` obok Qdranta,
-  zapytania Cypher – bardziej „produkcyjnie”, ale więcej elementów do uruchomienia na laptopie).
-  Qdrant zostaje do retrievalu dense + BM25.
+- ~~Gdzie trzymać graf~~ – decyzja 2026-12-29: w pamięci (`networkx`, `uv add networkx`).
+  140 scen to mały graf (budowa < 1 s z `chunks.jsonl`), kod jest prosty i testowalny bez sieci,
+  a laptop nie potrzebuje drugiej bazy; Neo4j odrzucony (dodatkowy kontener, Cypher). Qdrant
+  zostaje do retrievalu dense + BM25.
 - Gotowa biblioteka GraphRAG czy własny kod: zasady repo – LangChain i bez drugiego frameworka
   (np. LlamaIndex), czytelność dydaktyczna; własny kod na `complete_structured` jest bliżej
   reszty projektu. Ewentualne nowe zależności tylko przez `uv add`.
@@ -396,10 +406,12 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
 
 ## Przygotowanie danych – decyzje otwarte
 
-- [ ] Scalanie wariantów imion: `PROBOSZCZ` / `KSIĄDZ PROBOSZCZ`, `REKOLEKCJONISTA` /
-      `KSIĄDZ REKOLEKCJONISTA`, `MATKA` / `MATKA FILIPA`.
+- [x] Scalanie wariantów imion: `PROBOSZCZ` / `KSIĄDZ PROBOSZCZ`, `REKOLEKCJONISTA` /
+      `KSIĄDZ REKOLEKCJONISTA`, `MATKA` / `MATKA FILIPA` – zrobione 2026-12-29 w grafie
+      (`characters.py`, plus `OJCIEC KURCZAKA`, `NAUCZYCIELKA`, wyjątek: `MATKA` w scenie 8 =
+      matka Gucciego); chunki bez zmian, żeby nie ruszać danych pod pomiarami E1–E7.
 - [ ] Postacie niemówiące: sceny bez dialogu (np. 40A) mają pustą listę `postacie` – czy
-      uzupełniać je z opisu akcji.
+      uzupełniać je z opisu akcji (propozycja w sekcji [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana)).
 
 ## Retrieval – eksperymenty (każdy jako osobna kolekcja / flaga, porównanie z wynikiem bazowym)
 

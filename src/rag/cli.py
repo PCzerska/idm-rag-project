@@ -452,6 +452,49 @@ def cmd_check(_: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def cmd_graph(args: argparse.Namespace) -> None:
+    """Graf scenariusza z metadanych scen (GraphRAG, etap 1): statystyki i proste zapytania."""
+    from rag.characters import canonical_name
+    from rag.graph import (
+        character_places,
+        character_scenes,
+        co_occurrence,
+        export_graphml,
+        graph_stats,
+        load_graph,
+        place_scenes,
+    )
+
+    g = load_graph(get_settings())
+    if args.eksport:
+        path = export_graphml(g, Path(args.eksport))
+        console.print(f"Zapisano graf: {path} (GraphML – np. Gephi, yEd)")
+        return
+    if args.postac:
+        scenes = character_scenes(g, args.postac)
+        console.print(
+            f"[bold]{canonical_name(args.postac)}[/] mówi w {len(scenes)} scenach: {', '.join(scenes)}"
+        )
+        places = ", ".join(f"{p} ({n})" for p, n in character_places(g, args.postac).most_common())
+        console.print(f"Miejsca: {places}")
+        return
+    if args.miejsce:
+        scenes = place_scenes(g, args.miejsce)
+        console.print(f"[bold]{args.miejsce.upper()}[/]: {len(scenes)} scen: {', '.join(scenes)}")
+        return
+    stats = graph_stats(g)
+    console.print(
+        f"Węzły: {stats['sceny']} scen, {stats['postacie']} postaci, {stats['miejsca']} miejsc · "
+        f"krawędzie: {', '.join(f'{k} {v}' for k, v in stats['krawedzie'].items())}"
+    )
+    top = ", ".join(f"{name} ({n})" for name, n in stats["najwiecej_scen"])
+    console.print(f"Najwięcej scen z kwestiami: {top}")
+    silent = stats["sceny_bez_kwestii"]
+    console.print(f"[yellow]Sceny bez kwestii (brak krawędzi do postaci): {len(silent)}[/]")
+    pairs = ", ".join(f"{a}–{b} ({n})" for (a, b), n in co_occurrence(g).most_common(args.pary))
+    console.print(f"Pary postaci dzielące najwięcej scen: {pairs}")
+
+
 def cmd_reset_cache(_: argparse.Namespace) -> None:
     from rag.structured import CACHE_PATH, reset_cache
 
@@ -531,6 +574,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("check", help="smoke test środowiska")
     p.set_defaults(func=cmd_check)
+
+    p = sub.add_parser("graph", help="graf scenariusza z metadanych scen (GraphRAG, etap 1)")
+    p.add_argument("--postac", help='sceny i miejsca postaci (np. FILIP, "ksiądz proboszcz")')
+    p.add_argument("--miejsce", help="sceny w miejscu (np. KOŚCIÓŁ)")
+    p.add_argument("--pary", type=int, default=10, help="ile par postaci pokazać (domyślnie 10)")
+    p.add_argument("--eksport", metavar="PLIK", help="zapisz graf jako GraphML (np. graf.graphml)")
+    p.set_defaults(func=cmd_graph)
 
     p = sub.add_parser("reset-cache", help="usuń cache wykrytego trybu structured output")
     p.set_defaults(func=cmd_reset_cache)

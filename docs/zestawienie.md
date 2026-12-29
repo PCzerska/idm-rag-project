@@ -459,7 +459,7 @@ kilka z nich. W GraphRAG scenariusz jest dodatkowo zapisany jako graf: sceny, po
 i przedmioty połączone relacjami (kto występuje gdzie, gdzie pojawia się przedmiot, co następuje
 po czym). Pytania o liczbę i listy po treści może wtedy rozwiązać zapytanie do grafu (jak
 `SCENE_COUNT=meta` dla nagłówków), a pytania o ciągłość dostają wszystkie powiązane sceny
-w kolejności fabuły. Schemat: [schematy.md](schematy.md#plan-graphrag--scenariusz-jako-graf-niezaczęte),
+w kolejności fabuły. Schemat: [schematy.md](schematy.md#plan-graphrag--scenariusz-jako-graf-etap-1-zrobiony),
 etapy: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana). Pozostałe
 propozycje poprawek są już zaimplementowane jako flagi (2026-12-28). Zmierzone: osobne pytanie do
 każdej sceny (G14), oba dodatnie razem (E7, G15 – wersja końcowa, potwierdzona na teście), rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`, 22 pytania, dodatnie)

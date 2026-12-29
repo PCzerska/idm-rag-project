@@ -45,6 +45,7 @@ cli.py ──► ingest.py ──► prepared.py (.jsonl → Document) ──►
    ├─► judge.py ────► metryki Ragas (rejudge, eval --judge) na structured.py + kalibracja z grade.py
    ├─► grade.py ────► arkusz ręcznej oceny (CSV) → dokładność, przyczyny błędów
    └─► check.py ────► wszystko powyżej (smoke test)
+graph.py ──► characters.py, ingest.py     graf scenariusza z metadanych (GraphRAG etap 1, networkx)
 config.py – jedyne źródło ustawień (dataclass `Settings` z .env)
 scripts/convert_questions.py – eval/pytania_ministranci.jsonl → eval/pytania.jsonl
 scripts/summ.py – zestawienie pomiarów retrievalu z eval/results/ obok siebie
@@ -101,6 +102,11 @@ Kluczowe kontrakty:
 - **Sędzia** (`judge.py`): `answer_correctness` i `faithfulness` (Ragas) dopisywane do wierszy
   zapisanego wyniku, `JUDGE_MODEL` (domyślnie `LLM_MODEL`). Statystyki użycia Ragas są wyłączone
   (`RAGAS_DO_NOT_TRACK`) – nie włączaj ich. Ragas importuj tylko w `judge.py` (wolny import).
+- **Graf** (`graph.py`, GraphRAG etap 1): `networkx` w pamięci, budowany z `chunks.jsonl`
+  (bez Qdranta, bez LLM); węzły `scena:`/`postac:`/`miejsce:`, krawędzie `MOWI_W`, `DZIEJE_SIE_W`,
+  `NASTEPNA`. Warianty imion scala tabela w `characters.py` (ręcznie sprawdzona – nie zgaduj
+  podobieństwem nazw); chunki i pole `postacie` zostają bez zmian. Na razie graf nie wpływa na
+  odpowiedzi.
 - **Qdrant** obsługujemy przez `qdrant-client`, nie `langchain-qdrant`: potrzebny jest własny BM25
   (polskie rdzenie, numery scen), filtr scen i płaski payload, na którym stoją pomiary referencyjne.
 
@@ -115,6 +121,7 @@ make eval [ARGS=--generate]            # uv run rag eval --golden $(GOLDEN), dom
 make eval ARGS="--generate --split dev --ids q031,q057"   # pomiar częściowy (tylko wybrane pytania)
 uv run python scripts/summ.py [pliki]  # porównanie pomiarów (domyślnie eval/results/*_dev_*.json)
 uv run rag grade <arkusz.csv>          # podsumowanie ręcznej oceny
+uv run rag graph [--postac X | --miejsce Y | --eksport graf.graphml]   # graf z metadanych (GraphRAG etap 1)
 uv run rag rescore <wynik.json>        # przelicz heurystyki bez pytania modelu
 uv run rag rejudge <wynik.json>        # oceń odpowiedzi sędzią LLM (Ragas), bez ponownej generacji
 uv run python scripts/convert_questions.py --force   # po zmianie pytania_ministranci.jsonl
