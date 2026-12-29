@@ -507,7 +507,7 @@ nazwa. Plik służy do oglądania – źródłem grafu zostaje `chunks.jsonl`, w
 | `scena –NASTEPNA→ scena` | kolejność scen | czas fabuły: sieć dynamiczna [1], łańcuch scen [6] |
 
 Sieć postaci (para → liczba wspólnych scen z kwestiami obu) liczy `co_occurrence` – postacie
-połączone, gdy występują w tej samej scenie [2]. Na scenariuszu: 140 scen, 33 postacie, 75 miejsc,
+połączone, gdy występują w tej samej scenie [2]. Na scenariuszu: 140 scen, 32 postacie, 75 miejsc,
 272 krawędzie `MOWI_W`; najsilniejsze pary to FILIP–GUCCI (42 sceny), FILIP–KURCZAK (34),
 GUCCI–KURCZAK (33).
 
@@ -515,17 +515,17 @@ GUCCI–KURCZAK (33).
 zamiast dopasowania podobieństwa nazw – `MAŁY KURCZAK` i `KURCZAK` to dwaj bracia, a `MATKA`
 w scenie 8 to matka Gucciego. Scalone: `KSIĄDZ PROBOSZCZ` → `PROBOSZCZ`, `REKOLEKCJONISTA` →
 `KSIĄDZ REKOLEKCJONISTA`, `MATKA` → `MATKA FILIPA` (poza sceną 8 → `MATKA GUCCIEGO`), `OJCIEC
-KURCZAKA` → `OJCIEC KURCZAKÓW`, `NAUCZYCIELKA` → `NAUCZYCIELKA HISTORII`; grupa `KURCZAKOWIE` →
-obaj bracia; `WSZYSCY` i `TŁUM` nie są postaciami. Wynik: 41 etykiet → 33 postacie (PROBOSZCZ
-11 → 15 scen, MATKA FILIPA 6 → 13). Scalanie działa tylko w grafie – chunki i pole `postacie`
+KURCZAKA` → `OJCIEC KURCZAKÓW`, `NAUCZYCIELKA` → `NAUCZYCIELKA HISTORII`, `KSIĄDZ` w scenie 1 →
+`PROBOSZCZ` („Ksiądz Proboszcz kibicuje…”, zaraz potem kwestia `KSIĄDZ`; wykryte kontrolą adnotacji
+z etapu 2); grupa `KURCZAKOWIE` → obaj bracia; `WSZYSCY` i `TŁUM` nie są postaciami. Wynik:
+41 etykiet → 32 postacie (PROBOSZCZ 11 → 16 scen, MATKA FILIPA 6 → 13). Scalanie działa tylko w grafie – chunki i pole `postacie`
 w Qdrancie zostają bez zmian, żeby nie zmieniać danych pod pomiarami E1–E7.
 
 **Ograniczenie: postacie niemówiące.** Krawędź `MOWI_W` powstaje tylko z kwestii, a 48 ze 140 scen
 nie ma żadnej (akcja bez dialogu, np. 40A). Postać obecna w scenie, ale milcząca, nie ma do niej
-krawędzi, więc „w ilu scenach występuje X” z samego grafu jest zaniżone. Wstępny pomiar wzmianek
-w opisach akcji (wyrażenia regularne z rdzeniami imion, odmiana polska) daje postacie w 31 z 48
-takich scen i 146 nowych par postać–scena, ale z fałszywymi trafieniami (np. „Ojciec Dominiki”
-dopasowuje też DOMINIKĘ, która w scenie nie występuje). Propozycja i decyzja: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana).
+krawędzi, więc „w ilu scenach występuje X” z samego grafu jest zaniżone. Reguły na rdzeniach imion
+dawały fałszywe trafienia („Ojciec Dominiki” dopasowuje też DOMINIKĘ), więc uzupełnia to adnotacja
+scen – [etap 2](#postacie-i-przedmioty-z-adnotacji-scen-entitiespy-graphrag-etap-2).
 
 **Literatura.**
 
@@ -542,6 +542,65 @@ dopasowuje też DOMINIKĘ, która w scenie nie występuje). Propozycja i decyzja
    2024, [arXiv:2404.16130](https://arxiv.org/abs/2404.16130v2).
 6. P. J. Gorinski, M. Lapata, *Movie Script Summarization as Graph-based Scene Extraction*,
    NAACL 2015, s. 1066–1076, [ACL N15-1113](https://aclanthology.org/N15-1113/).
+
+## Postacie i przedmioty z adnotacji scen (`entities.py`, GraphRAG etap 2)
+
+Etap 2 dokłada do grafu to, czego nie ma w metadanych: postacie obecne bez kwestii, postacie
+tylko wspomniane i przedmioty ważne dla akcji. Źródłem jest plik
+[graph/encje_sceny.jsonl](../graph/encje_sceny.jsonl) – 1 linia = 1 scena:
+
+```json
+{"scena": "43", "obecne": ["KURCZAK", "PARAFIANKA 1"], "wspomniane": [], "przedmioty": ["kominiarka", "koperta"]}
+```
+
+**Pochodzenie: adnotacja, nie ekstrakcja skryptem.** Plik przygotował Claude (model Anthropic,
+Opus 5.5) 2026-12-29, czytając po kolei tekst wszystkich 140 scen – na prośbę autora projektu,
+zamiast ekstrakcji przez lokalny `qwen3.5:4b-mlx` (próbny prompt na 4b zwracał np. samą listę
+postaci zamiast obiektu z dwiema listami). Nie ma kodu, który ją odtwarza: zmiana scenariusza
+albo podziału na sceny = poprawienie pliku ręcznie (albo ponowna adnotacja) i `rag graph --sprawdz`.
+Plik zawiera tylko nazwy, bez cytatów ze scenariusza, więc leży w gicie (scenariusz w `data/raw/`
+nie). Leży poza `data/`, bo ingest wczytuje rekurencyjnie każdy `.jsonl` z `data/` jako chunki.
+
+Zasady adnotacji:
+
+- `obecne` – postać jest w scenie: działa, mówi, jest widziana albo słychać ją z nagrania spowiedzi
+  czy zza drzwi; także bez imienia, jeśli da się ją wskazać (`OJCIEC BŁAŻEJKA`, `PARAFIANKA 1`,
+  `OCHRONIARZ`), i pies `PIMPEK`. Grupa „ministranci” = czterej bohaterowie, jeśli z kontekstu
+  wynika, że są wszyscy. Bez zbiorowości (tłum, dresiarze, chór, policja jako grupa);
+- `wspomniane` – ktoś o postaci mówi albo myśli, a jej w scenie nie ma (s4: „Ukradłem staremu” –
+  `OJCIEC KURCZAKÓW`); postać słyszana tylko jako awantura zza okna (s66) też tu;
+- `przedmioty` – przedmioty ważne dla akcji (kominiarka, koperta, kamerka, klucz, sejf…),
+  w mianowniku, małymi literami; tak, jak nazywa je tekst sceny. Synonimy nie są scalane:
+  czapki z dziurami w s42 to `czapka`, w s47 i s102 jest `maska`, w pozostałych `kominiarka`.
+
+W grafie: `postac –OBECNA_W→ scena`, `postac –WSPOMNIANA_W→ scena`, `przedmiot –POJAWIA_SIE_W→
+scena` (węzły `przedmiot:<nazwa>`). Postać, która w scenie mówi, ma tylko `MOWI_W` (etykiety
+kwestii są pewniejsze). `character_scenes(g, x)` domyślnie zwraca sceny z kwestiami (jak w etapie 1),
+`rels=(MOWI_W, OBECNA_W)` – wszystkie sceny, w których postać jest. Sieć postaci (`co_occurrence`)
+i miejsca postaci liczą się nadal z `MOWI_W`.
+
+```bash
+uv run rag graph --sprawdz                 # kontrola adnotacji (błędy → kod wyjścia 1)
+uv run rag graph --postac dominika         # sceny z kwestiami + obecna bez kwestii + wspomniana
+uv run rag graph --przedmiot kominiarka    # sceny z przedmiotem (dokładna nazwa albo rdzeń)
+```
+
+**Kontrola automatyczna** (`check_entities`, bez oceny ręcznej): **błędy** – brak sceny albo scena
+spoza chunków, postać mówiąca w scenie (etykieta kwestii) nie jest w `obecne`, ta sama postać
+obecna i wspomniana, nazwa niekanoniczna; **do przejrzenia** – nazwa postaci spoza etykiet kwestii
+albo przedmiotu, której rdzenia (3–5 pierwszych liter każdego słowa) nie ma w tekście sceny.
+Wynik na repo: 0 błędów (po dopisaniu wyjątku `KSIĄDZ` w scenie 1), 2 do przejrzenia – oba
+poprawne: s47 („kobieta się przewróciła” = `PARAFIANKA 1`) i s98 („Dziadek leje psa” = `PIMPEK`).
+Kontrola sprawdza spójność z tekstem i metadanymi, nie trafność: obecności postaci bez kwestii
+nie da się sprawdzić automatycznie bez drugiej, niezależnej adnotacji.
+
+**Wynik.** 218 krawędzi `OBECNA_W`, 57 `WSPOMNIANA_W`, 277 `POJAWIA_SIE_W`, 118 przedmiotów,
+8 nowych postaci bez kwestii (BŁAŻEJEK, OJCIEC BŁAŻEJKA, PARAFIANKA 1, PIMPEK, HEJTERKA,
+OCHRONIARZ, RATOWNIK, BABCIA KURCZAKÓW). Sceny bez żadnej obecnej postaci: 48 → 3 (95A, 103A, 117A
+– sceny „brak opisu”). Sceny z kwestiami → wszystkie sceny obecności: FILIP 70 → 121, GUCCI
+49 → 78, KURCZAK 38 → 65, MAŁY KURCZAK 25 → 66, WIKARY 7 → 18, DOMINIKA 6 → 14, BŁAŻEJEK 0 → 4.
+Najczęstsze przedmioty: pieniądze (25 scen), telefon (12), konfesjonał i koperta (11),
+kominiarka (9), kamerka (8). Odpowiedzi systemu nadal bez zmian (E7).
 
 ## Testy
 

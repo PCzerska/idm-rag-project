@@ -20,7 +20,9 @@ wariantów – `characters.py`), `miejsce:<NAZWA>`. Krawędzie (`rel`):
 Sieć postaci (kto z kim dzieli sceny) wyliczamy z grafu: `co_occurrence`.
 
 Ograniczenie etapu 1: postać, która w scenie nic nie mówi, nie ma krawędzi do tej sceny
-(48 ze 140 scen nie ma żadnej kwestii). Opis i propozycja: docs/przeplyw_danych.md.
+(48 ze 140 scen nie ma żadnej kwestii). Etap 2 uzupełnia to z adnotacji scen (`entities.py`):
+`postac –OBECNA_W→ scena`, `postac –WSPOMNIANA_W→ scena`, `przedmiot –POJAWIA_SIE_W→ scena`.
+Opis: docs/przeplyw_danych.md.
 """
 
 from __future__ import annotations
@@ -42,6 +44,10 @@ from rag.screenplay import character_names
 MOWI_W = "MOWI_W"
 DZIEJE_SIE_W = "DZIEJE_SIE_W"
 NASTEPNA = "NASTEPNA"
+# Z adnotacji scen (etap 2, `entities.py`) – osobne typy, żeby było widać źródło krawędzi:
+OBECNA_W = "OBECNA_W"  # postać jest w scenie, ale nic nie mówi
+WSPOMNIANA_W = "WSPOMNIANA_W"  # ktoś o postaci mówi albo myśli – wzmianka, nie obecność
+POJAWIA_SIE_W = "POJAWIA_SIE_W"  # przedmiot w scenie
 
 # Kwestia w tekście chunka: `ETYKIETA: tekst` (etykieta wielkimi literami, z dopiskami jak O.S.).
 CUE_LINE_RE = re.compile(r"^([A-ZĄĆĘŁŃÓŚŹŻ0-9][A-ZĄĆĘŁŃÓŚŹŻ0-9 ./*]*):\s")
@@ -81,11 +87,8 @@ def count_lines(text: str, scene: str) -> Counter[str]:
     return counts
 
 
-def build_graph(scenes: list[dict[str, Any]]) -> nx.MultiDiGraph:
-    """Graf z listy scen: `{"scena", "obiekt", "pora", "wn_pl", "strona", "postacie", "tekst"}`.
-
-    Części długiej sceny (ten sam numer) są łączone w jeden węzeł.
-    """
+def merge_scenes(scenes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Sceny w kolejności fabuły; części długiej sceny (ten sam numer) sklejone w jedną."""
     merged: dict[str, dict[str, Any]] = {}
     for s in scenes:
         if s["scena"] in merged:
@@ -94,9 +97,19 @@ def build_graph(scenes: list[dict[str, Any]]) -> nx.MultiDiGraph:
             prev["tekst"] = f"{prev['tekst']}\n{s.get('tekst', '')}"
         else:
             merged[s["scena"]] = {**s, "postacie": list(s.get("postacie", []))}
+    return sorted(merged.values(), key=lambda s: scene_sort_key(s["scena"]))
 
+
+def build_graph(
+    scenes: list[dict[str, Any]], entities: dict[str, dict[str, Any]] | None = None
+) -> nx.MultiDiGraph:
+    """Graf z listy scen: `{"scena", "obiekt", "pora", "wn_pl", "strona", "postacie", "tekst"}`.
+
+    `entities` – adnotacja scen (`entities.load_entities`: numer sceny → `obecne`, `wspomniane`,
+    `przedmioty`); dokłada krawędzie `OBECNA_W`, `WSPOMNIANA_W` i węzły przedmiotów.
+    """
     g = nx.MultiDiGraph()
-    ordered = sorted(merged.values(), key=lambda s: scene_sort_key(s["scena"]))
+    ordered = merge_scenes(scenes)
     for order, s in enumerate(ordered):
         number = s["scena"]
         g.add_node(
@@ -118,11 +131,35 @@ def build_graph(scenes: list[dict[str, Any]]) -> nx.MultiDiGraph:
             g.add_edge(scene_node(number), place_node(place), key=DZIEJE_SIE_W)
     for prev, nxt in zip(ordered, ordered[1:], strict=False):
         g.add_edge(scene_node(prev["scena"]), scene_node(nxt["scena"]), key=NASTEPNA)
+    for number, row in (entities or {}).items():
+        if scene_node(number) in g:
+            add_entities(g, number, row)
     return g
 
 
-def load_graph(settings: Settings) -> nx.MultiDiGraph:
-    """Graf z chunków w `DATA_DIR` (`chunks.jsonl` z `prepare_data.py`), bez Qdranta i sieci."""
+def item_node(name: str) -> str:
+    """Id węzła przedmiotu (małe litery)."""
+    return f"przedmiot:{' '.join(name.lower().split())}"
+
+
+def add_entities(g: nx.MultiDiGraph, number: str, row: dict[str, list[str]]) -> None:
+    """Krawędzie z adnotacji jednej sceny; `MOWI_W` z etykiet kwestii ma pierwszeństwo."""
+    scene = scene_node(number)
+    for rel, names in ((OBECNA_W, row["obecne"]), (WSPOMNIANA_W, row["wspomniane"])):
+        for name in names:
+            node = f"postac:{name}"
+            if g.has_edge(node, scene, MOWI_W):
+                continue  # mówi w scenie – to już wiemy z etykiet kwestii
+            g.add_node(node, typ="postac", nazwa=name)
+            g.add_edge(node, scene, key=rel)
+    for item in row["przedmioty"]:
+        node = item_node(item)
+        g.add_node(node, typ="przedmiot", nazwa=item)
+        g.add_edge(node, scene, key=POJAWIA_SIE_W)
+
+
+def load_scenes(settings: Settings) -> list[dict[str, Any]]:
+    """Sceny z chunków w `DATA_DIR` (`chunks.jsonl` z `prepare_data.py`), w kolejności fabuły."""
     scenes = [
         {**chunk.metadata, "tekst": chunk.page_content}
         for chunk in build_chunks([Path(settings.data_dir)])
@@ -133,7 +170,18 @@ def load_graph(settings: Settings) -> nx.MultiDiGraph:
             f"Brak chunków scen w DATA_DIR={settings.data_dir!r}. "
             "Zbuduj chunks.jsonl skryptem prepare_data.py."
         )
-    return build_graph(scenes)
+    return merge_scenes(scenes)
+
+
+def load_graph(settings: Settings, with_entities: bool = True) -> nx.MultiDiGraph:
+    """Graf z `chunks.jsonl`, bez Qdranta i sieci; z adnotacją scen, jeśli jej plik istnieje.
+
+    Adnotacja (`entities.ENTITIES_PATH`) dokłada etap 2; bez niej graf ma tylko metadane (etap 1).
+    """
+    from rag.entities import load_entities
+
+    entities = load_entities() if with_entities else None
+    return build_graph(load_scenes(settings), entities or None)
 
 
 # --------------------------------------------------------------------------- zapytania
@@ -165,10 +213,32 @@ def find_place(g: nx.MultiDiGraph, name: str) -> str:
     return node
 
 
-def character_scenes(g: nx.MultiDiGraph, name: str) -> list[str]:
-    """Sceny, w których postać mówi, w kolejności fabuły."""
+def character_scenes(g: nx.MultiDiGraph, name: str, rels: tuple[str, ...] = (MOWI_W,)) -> list[str]:
+    """Sceny postaci w kolejności fabuły: domyślnie te, w których mówi.
+
+    `rels=(MOWI_W, OBECNA_W)` – sceny, w których postać jest (mówi albo milczy; z adnotacji).
+    """
     node = find_character(g, name)
-    return _in_story_order(g, [v for _, v, k in g.out_edges(node, keys=True) if k == MOWI_W])
+    return _in_story_order(g, [v for _, v, k in g.out_edges(node, keys=True) if k in rels])
+
+
+def find_item(g: nx.MultiDiGraph, name: str) -> str:
+    """Węzeł przedmiotu: dokładna nazwa albo rdzeń (pierwsze 5 liter, odmiana polska)."""
+    node = item_node(name)
+    if node in g:
+        return node
+    stem = name.lower().strip()[:5]
+    matches = [n for n in _nodes(g, "przedmiot") if g.nodes[n]["nazwa"].startswith(stem)]
+    if len(matches) == 1:
+        return matches[0]
+    known = ", ".join(sorted(g.nodes[n]["nazwa"] for n in matches or _nodes(g, "przedmiot")))
+    raise ValueError(f"Nie ma jednego przedmiotu {name!r} w grafie. Przedmioty: {known or '–'}.")
+
+
+def item_scenes(g: nx.MultiDiGraph, name: str) -> list[str]:
+    """Sceny z przedmiotem (z adnotacji), w kolejności fabuły."""
+    node = find_item(g, name)
+    return _in_story_order(g, [v for _, v, k in g.out_edges(node, keys=True) if k == POJAWIA_SIE_W])
 
 
 def character_places(g: nx.MultiDiGraph, name: str) -> Counter[str]:
@@ -207,15 +277,17 @@ def graph_stats(g: nx.MultiDiGraph) -> dict[str, Any]:
     edges = Counter(k for _, _, k in g.edges(keys=True))
     scenes = _nodes(g, "scena")
     silent = [g.nodes[n]["numer"] for n in scenes if not scene_characters(g, g.nodes[n]["numer"])]
-    top = Counter({g.nodes[n]["nazwa"]: g.out_degree(n) for n in _nodes(g, "postac")}).most_common(
-        10
-    )
+    speaks = Counter(g.nodes[u]["nazwa"] for u, _, k in g.edges(keys=True) if k == MOWI_W)
+    top = speaks.most_common(10)
+    present = {v for _, v, k in g.edges(keys=True) if k in (MOWI_W, OBECNA_W)}
     return {
         "sceny": len(scenes),
         "postacie": len(_nodes(g, "postac")),
         "miejsca": len(_nodes(g, "miejsce")),
+        "przedmioty": len(_nodes(g, "przedmiot")),
         "krawedzie": dict(edges),
         "sceny_bez_kwestii": _in_story_order(g, [scene_node(n) for n in silent]),
+        "sceny_bez_postaci": _in_story_order(g, [n for n in scenes if n not in present]),
         "najwiecej_scen": top,
     }
 

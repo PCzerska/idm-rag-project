@@ -132,20 +132,24 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
 - [x] Graf z samych metadanych (bez LLM): postacie, miejsca, kolejność scen – zrobione
       2026-12-29 na gałęzi `graf-metadane` (`graph.py`, `characters.py`, `rag graph`;
       [opis i literatura](przeplyw_danych.md#graf-scenariusza-z-metadanych-graphpy-graphrag-etap-1)):
-      140 scen, 33 postacie (po scaleniu 41 etykiet), 75 miejsc, krawędzie `MOWI_W`,
+      140 scen, 32 postacie (po scaleniu 41 etykiet), 75 miejsc, krawędzie `MOWI_W`,
       `DZIEJE_SIE_W`, `NASTEPNA`; sieć postaci `co_occurrence`. Odpowiedzi systemu bez zmian.
-  - [ ] **Decyzja: postacie niemówiące** (48 ze 140 scen bez kwestii) – propozycja: osobna
-        krawędź `WSPOMNIANA_W` z opisów akcji (reguły na rdzeniach imion, bez LLM; wstępnie
-        31 z 48 scen, 146 nowych par, część fałszywych), oddzielona od `MOWI_W`; obecność
-        sprawdza potem LLM w etapie ekstrakcji (obecna / tylko wspomniana).
-  - [ ] Pierwsze zapytania w odpowiedziach („w ilu scenach występuje X”, „gdzie bywa X”) jako
-        rozszerzenie `SCENE_COUNT` – dopiero po decyzji o postaciach niemówiących (bez nich
-        liczby są zaniżone); pomiar na dev względem E7.
-- [ ] Ekstrakcja encji i relacji z każdej sceny przez `structured.complete_structured()` (schemat
-      Pydantic, `llm.py`), zapis do pliku w `data/processed/` (np. `graph.jsonl`) obok
-      `chunks.jsonl`; scalanie wariantów nazw (kominiarka / worek na głowę, `PROBOSZCZ` /
-      `KSIĄDZ PROBOSZCZ`). Ręczne sprawdzenie próbki scen przed użyciem. Koszt: 140 wywołań LLM
-      przy przygotowaniu danych (raz).
+  - [x] **Decyzja: postacie niemówiące** – decyzja 2026-12-29: bez reguł na rdzeniach imion
+        (fałszywe trafienia) i bez ekstrakcji przez qwen; adnotacja scen przez Claude (etap 2
+        niżej), z rozróżnieniem obecna / tylko wspomniana.
+  - [ ] Pierwsze zapytania w odpowiedziach („w ilu scenach występuje X”, „gdzie bywa X”,
+        „w ilu scenach jest kominiarka”) jako rozszerzenie `SCENE_COUNT`, na krawędziach
+        `MOWI_W` + `OBECNA_W` i `POJAWIA_SIE_W`; pomiar na dev względem E7.
+- [x] Postacie i przedmioty w każdej scenie – zrobione 2026-12-29 (`entities.py`,
+      `graph/encje_sceny.jsonl`, `rag graph --sprawdz`;
+      [opis](przeplyw_danych.md#postacie-i-przedmioty-z-adnotacji-scen-entitiespy-graphrag-etap-2)):
+      adnotacja przez Claude (Opus 5.5) zamiast ekstrakcji przez `4b-mlx` (decyzja autora),
+      kontrola automatyczna spójności z etykietami kwestii i tekstem sceny (0 błędów).
+      218 `OBECNA_W`, 57 `WSPOMNIANA_W`, 118 przedmiotów; sceny bez obecnej postaci 48 → 3.
+  - [ ] Synonimy przedmiotów (kominiarka / czapka / maska) – na razie nazwy jak w tekście sceny;
+        scalić jawną tabelą jak imiona, jeśli zapytania o przedmioty będą je rozdzielać.
+  - [ ] Relacje `Postać –MA / DAJE / ZABIERA→ Przedmiot` i `Zdarzenie –POWODUJE→ Zdarzenie`
+        (pytania „dlaczego”) – jeszcze nie ma.
 - [ ] Retrieval po grafie: encje z pytania → sąsiednie sceny w grafie (np. wszystkie sceny
       z przedmiotem, w kolejności fabuły) → kontekst dla modelu; jako dodatek do hybrid
       (fuzja z rankingiem Qdranta), włączany flagą (np. `GRAPH=off|expand|only`).
@@ -167,8 +171,8 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
 - Gotowa biblioteka GraphRAG czy własny kod: zasady repo – LangChain i bez drugiego frameworka
   (np. LlamaIndex), czytelność dydaktyczna; własny kod na `complete_structured` jest bliżej
   reszty projektu. Ewentualne nowe zależności tylko przez `uv add`.
-- Ekstrakcja na `4b-mlx` (decyzja 2026-12-28: tylko 4b) – jakość sprawdzić ręcznie na kilku
-  scenach przed budową grafu; przy słabej ekstrakcji zostaje graf z samych metadanych.
+- ~~Ekstrakcja na `4b-mlx`~~ – decyzja 2026-12-29: postacie i przedmioty adnotuje Claude,
+  nie qwen (adnotacja ręczna, bez skryptu odtwarzającego; opis pochodzenia w `entities.py`).
 - Dokumentacja: nowy schemat wersji w [schematy.md](schematy.md), opis w
   [przeplyw_danych.md](przeplyw_danych.md), pomiary w [zestawienie.md](zestawienie.md).
 
@@ -410,8 +414,8 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
       `KSIĄDZ REKOLEKCJONISTA`, `MATKA` / `MATKA FILIPA` – zrobione 2026-12-29 w grafie
       (`characters.py`, plus `OJCIEC KURCZAKA`, `NAUCZYCIELKA`, wyjątek: `MATKA` w scenie 8 =
       matka Gucciego); chunki bez zmian, żeby nie ruszać danych pod pomiarami E1–E7.
-- [ ] Postacie niemówiące: sceny bez dialogu (np. 40A) mają pustą listę `postacie` – czy
-      uzupełniać je z opisu akcji (propozycja w sekcji [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana)).
+- [x] Postacie niemówiące: sceny bez dialogu (np. 40A) mają pustą listę `postacie` – uzupełnione
+      w grafie z adnotacji scen (2026-12-29, `entities.py`); chunki i pole `postacie` bez zmian.
 
 ## Retrieval – eksperymenty (każdy jako osobna kolekcja / flaga, porównanie z wynikiem bazowym)
 

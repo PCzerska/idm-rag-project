@@ -453,18 +453,25 @@ def cmd_check(_: argparse.Namespace) -> None:
 
 
 def cmd_graph(args: argparse.Namespace) -> None:
-    """Graf scenariusza z metadanych scen (GraphRAG, etap 1): statystyki i proste zapytania."""
+    """Graf scenariusza (GraphRAG): statystyki, proste zapytania i kontrola adnotacji scen."""
     from rag.characters import canonical_name
     from rag.graph import (
+        MOWI_W,
+        OBECNA_W,
+        WSPOMNIANA_W,
         character_places,
         character_scenes,
         co_occurrence,
         export_graphml,
         graph_stats,
+        item_scenes,
         load_graph,
         place_scenes,
     )
 
+    if args.sprawdz:
+        check_annotation()
+        return
     g = load_graph(get_settings())
     if args.eksport:
         path = export_graphml(g, Path(args.eksport))
@@ -477,6 +484,16 @@ def cmd_graph(args: argparse.Namespace) -> None:
         )
         places = ", ".join(f"{p} ({n})" for p, n in character_places(g, args.postac).most_common())
         console.print(f"Miejsca: {places}")
+        for rel, label in ((OBECNA_W, "obecna bez kwestii"), (WSPOMNIANA_W, "tylko wspomniana")):
+            extra = character_scenes(g, args.postac, rels=(rel,))
+            if extra:
+                console.print(f"{label} (adnotacja): {len(extra)} scen: {', '.join(extra)}")
+        both = character_scenes(g, args.postac, rels=(MOWI_W, OBECNA_W))
+        console.print(f"Razem jest w {len(both)} scenach.")
+        return
+    if args.przedmiot:
+        scenes = item_scenes(g, args.przedmiot)
+        console.print(f"[bold]{args.przedmiot}[/]: {len(scenes)} scen: {', '.join(scenes)}")
         return
     if args.miejsce:
         scenes = place_scenes(g, args.miejsce)
@@ -489,10 +506,36 @@ def cmd_graph(args: argparse.Namespace) -> None:
     )
     top = ", ".join(f"{name} ({n})" for name, n in stats["najwiecej_scen"])
     console.print(f"Najwięcej scen z kwestiami: {top}")
-    silent = stats["sceny_bez_kwestii"]
-    console.print(f"[yellow]Sceny bez kwestii (brak krawędzi do postaci): {len(silent)}[/]")
+    console.print(
+        f"Przedmioty: {stats['przedmioty']} · sceny bez kwestii: {len(stats['sceny_bez_kwestii'])}"
+        f" · sceny bez żadnej obecnej postaci: {len(stats['sceny_bez_postaci'])}"
+    )
+    if not stats["przedmioty"]:
+        console.print("[dim]Bez adnotacji scen (etap 2): brak pliku graph/encje_sceny.jsonl[/]")
     pairs = ", ".join(f"{a}–{b} ({n})" for (a, b), n in co_occurrence(g).most_common(args.pary))
     console.print(f"Pary postaci dzielące najwięcej scen: {pairs}")
+
+
+def check_annotation() -> None:
+    """Kontrola adnotacji scen (`entities.check_entities`); błędy kończą komendę kodem 1."""
+    from rag.entities import ENTITIES_PATH, check_entities, load_entities
+    from rag.graph import build_graph, load_scenes, scene_characters
+
+    entities = load_entities()
+    if not entities:
+        raise RuntimeError(f"Brak adnotacji scen: {ENTITIES_PATH}. Uruchom z katalogu repo.")
+    scenes = load_scenes(get_settings())
+    g = build_graph(scenes)
+    speakers = {s["scena"]: scene_characters(g, s["scena"]) for s in scenes}
+    result = check_entities(scenes, entities, speakers)
+    console.print(f"Adnotacja: {ENTITIES_PATH} ({len(entities)} scen, chunków: {len(scenes)})")
+    for line in result["do_przejrzenia"]:
+        console.print(f"[yellow]do przejrzenia[/] {line}")
+    for line in result["bledy"]:
+        console.print(f"[red]błąd[/] {line}")
+    if result["bledy"]:
+        raise SystemExit(1)
+    console.print("[green]Bez błędów.[/]")
 
 
 def cmd_reset_cache(_: argparse.Namespace) -> None:
@@ -580,6 +623,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--miejsce", help="sceny w miejscu (np. KOŚCIÓŁ)")
     p.add_argument("--pary", type=int, default=10, help="ile par postaci pokazać (domyślnie 10)")
     p.add_argument("--eksport", metavar="PLIK", help="zapisz graf jako GraphML (np. graf.graphml)")
+    p.add_argument("--przedmiot", help="sceny z przedmiotem (z adnotacji, np. kominiarka)")
+    p.add_argument(
+        "--sprawdz", action="store_true", help="kontrola spójności adnotacji scen (etap 2)"
+    )
     p.set_defaults(func=cmd_graph)
 
     p = sub.add_parser("reset-cache", help="usuń cache wykrytego trybu structured output")

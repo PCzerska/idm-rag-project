@@ -24,6 +24,7 @@ ALIASES = {
 
 # Wyjątki zależne od sceny: (numer sceny, wariant) → nazwa kanoniczna.
 SCENE_ALIASES = {
+    ("1", "KSIĄDZ"): "PROBOSZCZ",  # scena 1: „Ksiądz Proboszcz kibicuje” – i zaraz kwestia KSIĄDZ
     ("8", "MATKA"): "MATKA GUCCIEGO",  # scena 8 dzieje się w domu Gucciego („Cześć mamo”)
 }
 
