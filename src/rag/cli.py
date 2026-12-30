@@ -7,6 +7,7 @@ import logging
 import sys
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from rich.console import Console
 from rich.logging import RichHandler
@@ -15,6 +16,9 @@ from rich.markup import escape
 from rich.table import Table
 
 from rag.config import get_settings
+
+if TYPE_CHECKING:
+    import networkx as nx
 
 console = Console()
 
@@ -455,6 +459,7 @@ def cmd_check(_: argparse.Namespace) -> None:
 def cmd_graph(args: argparse.Namespace) -> None:
     """Graf scenariusza (GraphRAG): statystyki, proste zapytania i kontrola adnotacji scen."""
     from rag.characters import canonical_name
+    from rag.events import causes, event_node, event_order, events_of
     from rag.graph import (
         MOWI_W,
         OBECNA_W,
@@ -463,11 +468,14 @@ def cmd_graph(args: argparse.Namespace) -> None:
         character_scenes,
         co_occurrence,
         export_graphml,
+        find_character,
+        find_item,
         graph_stats,
         item_scenes,
         load_graph,
         place_scenes,
     )
+    from rag.graph_text import character_lines, scene_text
 
     if args.sprawdz:
         check_annotation()
@@ -476,6 +484,50 @@ def cmd_graph(args: argparse.Namespace) -> None:
     if args.eksport:
         path = export_graphml(g, Path(args.eksport))
         console.print(f"Zapisano graf: {path} (GraphML – np. Gephi, yEd)")
+        return
+    if args.przyczyny:
+        chain = [*causes(g, args.przyczyny), event_node(args.przyczyny)]
+        console.print(
+            f"[bold]Łańcuch przyczyn {args.przyczyny}[/] ({len(chain) - 1} wcześniejszych):"
+        )
+        print_events(g, chain)
+        return
+    if args.zdarzenia is not None:
+        if args.zdarzenia:
+            try:
+                entity = find_character(g, args.zdarzenia)
+            except ValueError:
+                entity = find_item(g, args.zdarzenia)
+            nodes = events_of(g, entity)
+        elif args.scena:
+            nodes = [n for n, d in g.nodes(data=True) if d["typ"] == "zdarzenie"]
+            nodes = sorted(
+                (n for n in nodes if g.nodes[n]["scena"] == args.scena),
+                key=lambda n: event_order(g, n),
+            )
+        else:
+            raise ValueError(
+                "Podaj postać albo przedmiot (--zdarzenia FILIP) albo scenę (--scena 42)."
+            )
+        console.print(f"[bold]{args.zdarzenia or 's' + args.scena}[/]: {len(nodes)} zdarzeń")
+        print_events(g, nodes)
+        return
+    if args.scena:
+        if f"scena:{args.scena}" not in g:
+            raise ValueError(f"Nie ma sceny {args.scena!r} w grafie. Podaj numer, np. 42 albo 13A.")
+        console.print(scene_text(g, args.scena), markup=False, highlight=False)
+        return
+    if args.kwestie:
+        scenes = None
+        if args.przedmiot:
+            scenes = item_scenes(g, args.przedmiot)
+        elif args.miejsce:
+            scenes = place_scenes(g, args.miejsce)
+        lines = character_lines(g, args.kwestie, scenes)
+        where = f" w scenach z {args.przedmiot or args.miejsce}" if scenes is not None else ""
+        console.print(f"[bold]{canonical_name(args.kwestie)}[/]: {len(lines)} kwestii{where}")
+        for scene, text in lines:
+            console.print(f"  s{scene}: {text}", markup=False, highlight=False)
         return
     if args.postac:
         scenes = character_scenes(g, args.postac)
@@ -510,16 +562,37 @@ def cmd_graph(args: argparse.Namespace) -> None:
         f"Przedmioty: {stats['przedmioty']} · sceny bez kwestii: {len(stats['sceny_bez_kwestii'])}"
         f" · sceny bez żadnej obecnej postaci: {len(stats['sceny_bez_postaci'])}"
     )
+    console.print(
+        f"Treść: {stats['kwestie']} kwestii, {stats['akcje']} opisów akcji · "
+        f"zdarzenia: {stats['zdarzenia']}"
+    )
     if not stats["przedmioty"]:
         console.print("[dim]Bez adnotacji scen (etap 2): brak pliku graph/encje_sceny.jsonl[/]")
     pairs = ", ".join(f"{a}–{b} ({n})" for (a, b), n in co_occurrence(g).most_common(args.pary))
     console.print(f"Pary postaci dzielące najwięcej scen: {pairs}")
 
 
+def print_events(g: nx.MultiDiGraph, nodes: list[str]) -> None:
+    """Zdarzenia jako lista: id, opis, powód i bezpośrednie przyczyny."""
+    from rag.events import POWODUJE
+
+    for node in nodes:
+        d = g.nodes[node]
+        why = f" [dim]– dlaczego: {d['dlaczego']}[/]" if d.get("dlaczego") else ""
+        cause = [u.split(":", 1)[1] for u, _, k in g.in_edges(node, keys=True) if k == POWODUJE]
+        after = f" [dim](po {', '.join(cause)})[/]" if cause else ""
+        console.print(f"  {node.split(':', 1)[1]}: {d['opis']}{why}{after}")
+
+
 def check_annotation() -> None:
-    """Kontrola adnotacji scen (`entities.check_entities`); błędy kończą komendę kodem 1."""
+    """Kontrola adnotacji scen (`entities.check_entities`) i treści w grafie (`text_check`).
+
+    Błędy kończą komendę kodem 1.
+    """
     from rag.entities import ENTITIES_PATH, check_entities, load_entities
+    from rag.events import EVENTS_PATH, check_events, load_events
     from rag.graph import build_graph, load_scenes, scene_characters
+    from rag.graph_text import text_check
 
     entities = load_entities(merge_items=False)  # nazwy jak w adnotacji – porównujemy z tekstem
     if not entities:
@@ -533,7 +606,19 @@ def check_annotation() -> None:
         console.print(f"[yellow]do przejrzenia[/] {line}")
     for line in result["bledy"]:
         console.print(f"[red]błąd[/] {line}")
-    if result["bledy"]:
+    broken = text_check(g, scenes)
+    for scene in broken:
+        console.print(f"[red]błąd[/] s{scene}: tekst odtworzony z grafu różni się od chunka")
+    console.print(f"Treść w grafie: {len(scenes) - len(broken)}/{len(scenes)} scen odtwarzalnych")
+    events = load_events()
+    ev = check_events(build_graph(scenes, load_entities()), events, entities)
+    covered = len({e["scena"] for e in events})
+    console.print(f"Zdarzenia: {EVENTS_PATH} ({len(events)} zdarzeń, {covered} scen)")
+    for line in ev["do_przejrzenia"]:
+        console.print(f"[yellow]do przejrzenia[/] {line}")
+    for line in ev["bledy"]:
+        console.print(f"[red]błąd[/] {line}")
+    if result["bledy"] or broken or ev["bledy"]:
         raise SystemExit(1)
     console.print("[green]Bez błędów.[/]")
 
@@ -618,7 +703,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("check", help="smoke test środowiska")
     p.set_defaults(func=cmd_check)
 
-    p = sub.add_parser("graph", help="graf scenariusza z metadanych scen (GraphRAG, etap 1)")
+    p = sub.add_parser("graph", help="graf scenariusza: encje i treść scen (GraphRAG)")
     p.add_argument("--postac", help='sceny i miejsca postaci (np. FILIP, "ksiądz proboszcz")')
     p.add_argument("--miejsce", help="sceny w miejscu (np. KOŚCIÓŁ)")
     p.add_argument("--pary", type=int, default=10, help="ile par postaci pokazać (domyślnie 10)")
@@ -626,6 +711,20 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--przedmiot", help="sceny z przedmiotem (z adnotacji, np. kominiarka)")
     p.add_argument(
         "--sprawdz", action="store_true", help="kontrola spójności adnotacji scen (etap 2)"
+    )
+    p.add_argument("--scena", help="tekst sceny odtworzony z węzłów grafu (np. 42)")
+    p.add_argument(
+        "--zdarzenia",
+        metavar="ENCJA",
+        help="zdarzenia postaci albo przedmiotu (etap 5); z --scena: zdarzenia sceny",
+        nargs="?",
+        const="",
+    )
+    p.add_argument("--przyczyny", metavar="ID", help="łańcuch przyczyn zdarzenia (np. 13A.4)")
+    p.add_argument(
+        "--kwestie",
+        metavar="POSTAC",
+        help="kwestie postaci z grafu; z --przedmiot / --miejsce tylko w tych scenach",
     )
     p.set_defaults(func=cmd_graph)
 

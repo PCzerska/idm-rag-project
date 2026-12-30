@@ -22,7 +22,8 @@ Sieć postaci (kto z kim dzieli sceny) wyliczamy z grafu: `co_occurrence`.
 Ograniczenie etapu 1: postać, która w scenie nic nie mówi, nie ma krawędzi do tej sceny
 (48 ze 140 scen nie ma żadnej kwestii). Etap 2 uzupełnia to z adnotacji scen (`entities.py`):
 `postac –OBECNA_W→ scena`, `postac –WSPOMNIANA_W→ scena`, `przedmiot –POJAWIA_SIE_W→ scena`.
-Opis: docs/przeplyw_danych.md.
+Treść scen (kwestie i opisy akcji jako węzły, `postac –MOWI→ kwestia`) dokłada `graph_text.py`,
+więc z grafu da się odtworzyć cały scenariusz. Opis: docs/przeplyw_danych.md.
 """
 
 from __future__ import annotations
@@ -101,13 +102,18 @@ def merge_scenes(scenes: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def build_graph(
-    scenes: list[dict[str, Any]], entities: dict[str, dict[str, Any]] | None = None
+    scenes: list[dict[str, Any]],
+    entities: dict[str, dict[str, Any]] | None = None,
+    with_text: bool = True,
 ) -> nx.MultiDiGraph:
     """Graf z listy scen: `{"scena", "obiekt", "pora", "wn_pl", "strona", "postacie", "tekst"}`.
 
     `entities` – adnotacja scen (`entities.load_entities`: numer sceny → `obecne`, `wspomniane`,
     `przedmioty`); dokłada krawędzie `OBECNA_W`, `WSPOMNIANA_W` i węzły przedmiotów.
+    `with_text` – treść scen jako węzły kwestii i akcji (`graph_text.add_scene_text`).
     """
+    from rag.graph_text import add_scene_text
+
     g = nx.MultiDiGraph()
     ordered = merge_scenes(scenes)
     for order, s in enumerate(ordered):
@@ -129,6 +135,8 @@ def build_graph(
         for place in place_names(s.get("obiekt", "")):
             g.add_node(place_node(place), typ="miejsce", nazwa=place)
             g.add_edge(scene_node(number), place_node(place), key=DZIEJE_SIE_W)
+        if with_text and s.get("tekst"):
+            add_scene_text(g, number, s["tekst"])
     for prev, nxt in zip(ordered, ordered[1:], strict=False):
         g.add_edge(scene_node(prev["scena"]), scene_node(nxt["scena"]), key=NASTEPNA)
     for number, row in (entities or {}).items():
@@ -174,14 +182,19 @@ def load_scenes(settings: Settings) -> list[dict[str, Any]]:
 
 
 def load_graph(settings: Settings, with_entities: bool = True) -> nx.MultiDiGraph:
-    """Graf z `chunks.jsonl`, bez Qdranta i sieci; z adnotacją scen, jeśli jej plik istnieje.
+    """Graf z `chunks.jsonl`, bez Qdranta i sieci; z adnotacjami scen, jeśli ich pliki istnieją.
 
-    Adnotacja (`entities.ENTITIES_PATH`) dokłada etap 2; bez niej graf ma tylko metadane (etap 1).
+    Adnotacja `entities.ENTITIES_PATH` dokłada etap 2, `events.EVENTS_PATH` – zdarzenia (etap 5);
+    bez nich graf ma metadane i treść scen (etapy 1 i 4).
     """
     from rag.entities import load_entities
+    from rag.events import add_events, load_events
 
     entities = load_entities() if with_entities else None
-    return build_graph(load_scenes(settings), entities or None)
+    g = build_graph(load_scenes(settings), entities or None)
+    if with_entities:
+        add_events(g, load_events())
+    return g
 
 
 # --------------------------------------------------------------------------- zapytania
@@ -285,6 +298,9 @@ def graph_stats(g: nx.MultiDiGraph) -> dict[str, Any]:
         "postacie": len(_nodes(g, "postac")),
         "miejsca": len(_nodes(g, "miejsce")),
         "przedmioty": len(_nodes(g, "przedmiot")),
+        "kwestie": len(_nodes(g, "kwestia")),
+        "zdarzenia": len(_nodes(g, "zdarzenie")),
+        "akcje": len(_nodes(g, "akcja")),
         "krawedzie": dict(edges),
         "sceny_bez_kwestii": _in_story_order(g, [scene_node(n) for n in silent]),
         "sceny_bez_postaci": _in_story_order(g, [n for n in scenes if n not in present]),

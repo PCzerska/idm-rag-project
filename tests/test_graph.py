@@ -56,8 +56,8 @@ def test_scenes_follow_story_order_and_merge_variants(g):
 
 
 def test_edges_and_line_counts(g):
-    rels = {k for _, _, k in g.edges(keys=True)}
-    assert rels == {MOWI_W, DZIEJE_SIE_W, NASTEPNA}
+    rels = {k for _, _, k in build_graph(SCENES, with_text=False).edges(keys=True)}
+    assert rels == {MOWI_W, DZIEJE_SIE_W, NASTEPNA}  # sama struktura; treść – test_graph_text.py
     assert g.edges["postac:MATKA FILIPA", "scena:10", MOWI_W]["kwestie"] == 2  # z dopiskiem O.S.
     assert count_lines("FILIP: A\nOpis akcji: bez kwestii.\nFILIP: B", "1") == {"FILIP": 2}
     assert g.has_edge("scena:9", "scena:10", NASTEPNA)

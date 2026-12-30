@@ -117,8 +117,9 @@ def _word_matches(name_word: str, question_word: str) -> int:
 
 def _names(g: nx.MultiDiGraph) -> list[tuple[str, str, str]]:
     """(węzeł, typ, nazwa) dla postaci i przedmiotów; dla postaci też warianty z `ALIASES`."""
-    out = [(n, d["typ"], d["nazwa"]) for n, d in g.nodes(data=True) if d["typ"] != "scena"]
-    out = [o for o in out if o[1] in ("postac", "przedmiot")]
+    # tylko encje – węzły scen, miejsc i fragmentów treści (`graph_text.py`) nie mają tu znaczenia
+    entity_types = ("postac", "przedmiot")
+    out = [(n, d["typ"], d["nazwa"]) for n, d in g.nodes(data=True) if d["typ"] in entity_types]
     nodes = {n for n, _, _ in out}
     out += [(f"postac:{c}", "postac", v) for v, c in ALIASES.items() if f"postac:{c}" in nodes]
     out += [
