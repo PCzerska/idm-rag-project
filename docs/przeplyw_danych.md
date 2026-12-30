@@ -599,7 +599,8 @@ poprawne: s47 („kobieta się przewróciła” = `PARAFIANKA 1`) i s98 („Dzia
 Kontrola sprawdza spójność z tekstem i metadanymi, nie trafność: obecności postaci bez kwestii
 nie da się sprawdzić automatycznie bez drugiej, niezależnej adnotacji.
 
-**Wynik.** 218 krawędzi `OBECNA_W`, 57 `WSPOMNIANA_W`, 279 `POJAWIA_SIE_W`, 119 przedmiotów,
+**Wynik.** 218 krawędzi `OBECNA_W`, 57 `WSPOMNIANA_W`, 279 przedmiotów w scenach w adnotacji
+(120 nazw; po scaleniu synonimów 115 przedmiotów i 276 krawędzi `POJAWIA_SIE_W`),
 8 nowych postaci bez kwestii (BŁAŻEJEK, OJCIEC BŁAŻEJKA, PARAFIANKA 1, PIMPEK, HEJTERKA,
 OCHRONIARZ, RATOWNIK, BABCIA KURCZAKÓW). Sceny bez żadnej obecnej postaci: 48 → 3 (95A, 103A, 117A
 – sceny „brak opisu”). Sceny z kwestiami → wszystkie sceny obecności: FILIP 70 → 121, GUCCI
@@ -615,6 +616,167 @@ Nadmiarowe sceny tam, gdzie pytanie zawęża przedmiot, a graf zna tylko nazwę:
 drzwi Filipa w s6A), q079 (inne koszyki), q082 (wino mszalne w s79), q052 (głośnik bez marki
 JBL). q083: s100 (Staruszek woła pimpka, którego nie ma) jest w adnotacji wzmianką, w złotym zbiorze
 sceną z pimpkiem.
+
+## Treść scen w grafie (`graph_text.py`, GraphRAG etap 4)
+
+Etapy 1–2 zapisują w grafie tylko encje (kto i co jest w scenie), a treść zostaje w chunkach.
+Etap 4 dokłada samą treść, żeby graf był pełnym źródłem: z węzłów da się odtworzyć tekst każdej
+sceny słowo w słowo. Bez LLM – podział robi kod według zapisu z
+[etapu 3](#etap-3-akapity--build_paragraphs): akapit `ETYKIETA: tekst` to kwestia, każdy inny
+akapit to opis akcji (kolejne opisy, też znaczniki montażu jak `QUICK CUT:`, sklejamy w jeden
+fragment). Nagłówek chunka („Scena 12 | …”, „Postacie: …”) to metadane, nie treść.
+
+| element | węzeł / krawędź | atrybuty |
+|---|---|---|
+| kwestia | `kwestia:<scena>:<poz>` | `etykieta` (jak w scenariuszu), `tekst`, `scena`, `poz` |
+| opis akcji | `akcja:<scena>:<poz>` | `tekst`, `scena`, `poz` |
+| tekst sceny | atrybut `tekst` węzła `scena:` | cała treść bez nagłówka |
+| przynależność | `fragment –W_SCENIE→ scena` | – |
+| kto mówi | `postac –MOWI→ kwestia` | po scaleniu wariantów imion (`characters.py`) |
+| kolejność | `fragment –NASTEPNY→ fragment` | tylko w obrębie sceny (sceny łączy `NASTEPNA`) |
+
+`poz` to wspólna numeracja kwestii i akcji w scenie (od 0). Kwestia „WSZYSCY” albo „TŁUM” ma tylko
+etykietę, bez krawędzi `MOWI` – tak jak `MOWI_W` w etapie 1. `MOWI_W` (postać → scena, z liczbą
+kwestii) zostaje bez zmian; `MOWI` schodzi poziom niżej, do konkretnej wypowiedzi.
+
+**Wynik.** 881 kwestii, 460 opisów akcji, 1341 krawędzi `W_SCENIE`, 879 `MOWI`, 1201
+`NASTEPNY`. Odtworzenie tekstu z węzłów (`graph_text.scene_text`) zgadza się z chunkiem
+w 140/140 scenach – sprawdza to `rag graph --sprawdz`. Graf buduje się dalej w < 1 s.
+
+**Zapytania.** `rag graph --scena 42` – tekst sceny złożony z węzłów grafu; `rag graph --kwestie
+FILIP` – kwestie postaci w kolejności fabuły, z `--przedmiot kominiarka` albo `--miejsce KOŚCIÓŁ`
+tylko w scenach z przedmiotem / w miejscu (połączenie encji z etapu 2 z treścią: 14 kwestii Filipa
+w scenach z kominiarką). W kodzie: `character_lines(g, name, scenes)`.
+
+**Wpływ na odpowiedzi.** Brak – treść w węzłach to ten sam tekst, który retrieval bierze
+z Qdranta, a `graph_answers` dopasowuje pytanie tylko do postaci i przedmiotów (plany odpowiedzi
+na 160 pytaniach identyczne z grafem bez treści, więc E8 obowiązuje). Treść w grafie to podstawa
+dla następnego kroku: zdarzeń z relacjami (kto, co, komu, czym, dlaczego) przypiętych do
+fragmentów, i retrievalu po grafie (wyszukanie fragmentu → przejście krawędziami do scen i encji).
+
+## Zdarzenia z relacjami (`events.py`, GraphRAG etap 5)
+
+Etapy 1–4 mówią, kto i co jest w scenie i co dokładnie jest powiedziane, ale nie – co się dzieje.
+Etap 5 dokłada zdarzenia: jedno zdanie o akcji fabuły z rolami postaci, przedmiotami, fragmentami
+tekstu, z których wynika, i związkami przyczynowymi (też między odległymi scenami). To odpowiednik
+łańcuchów narracyjnych (Chambers i Jurafsky 2008) i par encja–relacja z GraphRAG (Edge i in. 2024).
+
+**Skąd dane.** Plik `graph/zdarzenia_sceny.jsonl` (poza `data/`, jak adnotacja etapu 2) to
+adnotacja zrobiona przez Claude (Opus 5.5) przy czytaniu wszystkich scen z numerami fragmentów
+(`graph_text.py`), w 7 partiach po ~20 scen, każda sprawdzona `rag graph --sprawdz` – jak etap 2,
+bez qwen i bez skryptu z LLM. Jeden wiersz na zdarzenie:
+
+```json
+{"id": "13A.3", "scena": "13A", "opis": "Filip chce przerwać wyzwanie, ale Gucci i Kurczak go
+ powstrzymują…", "kto": ["FILIP", "GUCCI", "KURCZAK"], "komu": ["BŁAŻEJEK"],
+ "przedmioty": ["telefon"], "fragmenty": [9, 10, 11, 12, 13, 14, 15, 16, 17],
+ "dlaczego": "Gucci boi się, że jedna wpadka i Filipa wyrzucą ze szkoły",
+ "przyczyny": ["12.2", "13A.1"]}
+```
+
+| pole | znaczenie | reguła |
+|---|---|---|
+| `kto` | postacie, które działają | nazwy kanoniczne (`characters.py`), obecne w scenie |
+| `komu` | kogo zdarzenie dotyczy | może być postać tylko wspomniana (ojciec okradziony z papierosów) |
+| `przedmioty` | czym / czego dotyczy | nazwy z adnotacji etapu 2, synonimy scala `canonical_item` |
+| `fragmenty` | skąd to wiemy | `poz` kwestii i akcji sceny – krawędzie `OPISUJE` |
+| `dlaczego` | powód | tylko gdy tekst go podaje (cytat albo parafraza), bez domysłów |
+| `przyczyny` | bez czego by się nie wydarzyło | wcześniejsze zdarzenia (kontrola pilnuje kolejności fabuły) |
+
+Węzły `zdarzenie:<id>`; krawędzie `postac –ROBI→ zdarzenie`, `zdarzenie –DOTYCZY→ postac |
+przedmiot`, `zdarzenie –W_SCENIE→ scena`, `zdarzenie –OPISUJE→ kwestia | akcja`, `zdarzenie
+–POWODUJE→ zdarzenie`.
+
+**Kontrola** (`rag graph --sprawdz`, `events.check_events`). Błędy: nieznana scena, zły format
+id, powtórzone id, pusty opis albo `kto`, brak `fragmenty` albo fragment spoza sceny, nazwa
+niekanoniczna, przyczyna nieznana albo nie wcześniej w fabule. Do przejrzenia: działa postać
+nieobecna w scenie, `komu` spoza adnotacji sceny, przedmiot spoza adnotacji sceny, ta sama postać
+w `kto` i `komu`. Wynik: 0 błędów, 1 do przejrzenia – 24.2 (Gucci pisze SMS-a, więc działa,
+choć nie ma go w scenie; poprawne).
+
+**Wynik.** 216 zdarzeń w 137 scenach (bez zdarzeń tylko sceny „brak opisu”: 95A, 103A, 117A),
+418 krawędzi `ROBI`, 549 `DOTYCZY`, 1350 `OPISUJE`, 204 `POWODUJE`; `dlaczego` w 30 zdarzeniach,
+51 zdarzeń bez przyczyny (początki wątków). Najdłuższy łańcuch przyczyn ma 59 ogniw – od
+przegranej na zawodach (s1) do zakończenia (s122). Najczęstsze przedmioty w zdarzeniach:
+pieniądze (26), koperta (14), telefon (13), konfesjonał i kominiarka (11); najaktywniejsze postacie:
+FILIP (143), GUCCI (79), KURCZAK (61), MAŁY KURCZAK (54).
+
+**Zapytania.** `rag graph --zdarzenia FILIP` albo `--zdarzenia kominiarka` – zdarzenia postaci
+(robi albo dotyczy jej) / przedmiotu w kolejności fabuły; `rag graph --zdarzenia --scena 102` –
+zdarzenia sceny; `rag graph --przyczyny 79.1` – cały łańcuch przyczyn zdarzenia (np. umorzenie
+opłat przez kurię ← szantaż Rekolekcjonisty ← przesłuchanie ← … ← zbiórka w s19). W kodzie:
+`events_of(g, węzeł)`, `causes(g, id)`.
+
+**Wpływ na odpowiedzi.** Na razie brak: `graph_answers` dopasowuje pytania tylko do postaci
+i przedmiotów (plany na 160 pytaniach bez zmian, E8 obowiązuje). Zdarzenia to dane pod retrieval
+po grafie – wyszukanie zdarzeń pasujących do pytania (embedding / BM25 na `opis`), przejście
+`OPISUJE` / `W_SCENIE` do tekstu i `POWODUJE` do przyczyn dla pytań „dlaczego”.
+
+## Retrieval po zdarzeniach (`event_search.py`, `GRAPH_EVENTS=fuse`, GraphRAG etap 6)
+
+Opisy zdarzeń są pisane językiem streszczenia („Mały Kurczak wyjmuje klucze z kurtki
+Proboszcza…”), a scenariusz – dialogiem i didaskaliami. Pytanie bywa bliżej opisu zdarzenia niż
+tekstu sceny, więc zdarzenia mogą podsunąć sceny, których retrieval po chunkach nie znalazł.
+
+| krok | co robi |
+|---|---|
+| 1. indeks zdarzeń | embedding (`embed_documents`, ten sam model co chunki) tekstu zdarzenia: `opis` + `Powód: dlaczego`; liczony raz na proces (216 tekstów, kilka sekund) |
+| 2. zdarzenia do pytania | cosinus z embeddingiem pytania (tym samym, którego używa Qdrant) → `EVENT_TOP` najlepszych |
+| 3. „dlaczego / czemu / po co” | do każdego zdarzenia dochodzą jego bezpośrednie przyczyny (`POWODUJE`) |
+| 4. sceny | sceny zdarzeń (`scena`), bez powtórzeń, w kolejności zdarzeń; chunki z Qdranta (`scene_count.all_scenes`) |
+| 5. fuzja | z `RERANK=cross`: chunki scen ze zdarzeń dopisane do 20 kandydatów, top-k wybiera cross-encoder (przypięte sceny jak zwykle pierwsze); bez rerankingu: RRF obu rankingów (`Hit.score` = score RRF) |
+
+Chunk dołączony ze zdarzenia ma w metadanych `zdarzenie` (id), żeby było widać, skąd przyszedł.
+Każdy kandydat, którego scena ma dopasowane zdarzenie (także chunk, który był już w puli
+z Qdranta), dostaje w metadanych `zdarzenia` – listę id tych zdarzeń.
+
+**Opis zdarzenia dla cross-encodera** (`EVENT_RERANK=off|prefix`, domyślnie `off`, wymaga
+`GRAPH_EVENTS=fuse` i `RERANK=cross`). Cross-encoder ocenia parę pytanie + tekst sceny, więc
+sam nie wie, dlaczego scena trafiła do kandydatów. Z `prefix` dostaje przed tekstem sceny opisy
+jej dopasowanych zdarzeń (`event_search.rerank_text`):
+
+```
+Zdarzenie: Mały Kurczak wyjmuje klucze z kurtki Proboszcza… Powód: …
+
+Scena 27 | WN. KOŚCIÓŁ – ZAKRYSTIA | DZIEŃ …
+```
+
+Opis idzie na początek, bo para jest obcinana do 512 tokenów (`rerank.py`) i koniec długiej sceny
+by przepadł. To zmienia tylko scoring: `Hit.text`, kontekst modelu i cytowania zostają bez zmian.
+Ustawienia: `GRAPH_EVENTS=off|fuse` (domyślnie `off`), `EVENT_TOP` (domyślnie 5). Przy
+`QUERY_REWRITE=hyde` zdarzenia są pomijane (wektor zapytania to wtedy embedding dokumentu).
+Retrieval z `fuse` działa wszędzie, gdzie `retrieve.py` – w `rag ask`, ewaluacji, agencie
+(`search_docs`) i podpytaniach `SPLIT_QUESTIONS`.
+
+**Pomiar samego retrievalu** (dev, 120 pytań, hybrid + pin + cross, bez LLM;
+[zestawienie R16–R18](zestawienie.md#1-retrieval-bez-generacji)):
+
+| wariant | R@1 | R@3 | R@5 | MRR | lepiej / gorzej (R@5) |
+|---|---|---|---|---|---|
+| bez zdarzeń (R16) | 0.516 | 0.718 | 0.787 | 0.916 | – |
+| `EVENT_TOP=5` (R17) | 0.513 | 0.719 | 0.790 | 0.919 | 2 / 0 |
+| `EVENT_TOP=10` (R18) | 0.515 | 0.726 | 0.797 | 0.933 | 5 / 2 |
+| `EVENT_TOP=10` + `EVENT_RERANK=prefix` (R19) | 0.518 | 0.732 | 0.813 | 0.938 | 7 / 5 względem R18 |
+
+Zysk jest mały: sceny ze zdarzeń zwykle już są wśród 20 kandydatów z Qdranta (hybrid z BM25 dobrze
+łapie nazwy przedmiotów i imiona), a nowe kandydatki muszą jeszcze wygrać u cross-encodera, który
+widzi tylko pytanie i tekst sceny, nie opis zdarzenia. Pomogło w `ciaglosc_przedmiotu` i
+`kilka_zrodel` – pytania o przebieg, gdzie trafna scena nie zawiera słów z pytania.
+Opis zdarzenia dla cross-encodera (`EVENT_RERANK=prefix`, R19) dokłada R@5 +0.016 – reranker
+wie już, czemu scena trafiła do kandydatów („Gucci wyjmuje pieniądze z sejfu” pasuje do opisu
+zdarzenia, a w tekście sceny 33 to tylko didaskalia). Straty są głównie w pytaniach liczących,
+na które w pełnym pipeline odpowiada kod.
+Z generacją (E9_zdrr, [zestawienie G19](zestawienie.md#2-generacja-pełny-pipeline)) zysk znika:
+refusal_ok 0.942 → 0.925, `list_f1` 0.734 → 0.655, citation_hit bez zmian – większość różnic to
+pytania z prawie tym samym retrievalem (zmienność modelu) i q081 (lista bez numerów scen).
+Dlatego `EVENT_RERANK` zostaje domyślnie `off` i poza E9.
+
+Pełny pomiar z generacją **E9** = E8 + `GRAPH_EVENTS=fuse` `EVENT_TOP=10` (dev, 2026-12-30,
+`eval/baseline/E9.*`, [zestawienie G18](zestawienie.md#2-generacja-pełny-pipeline)): refusal_ok
+0.933 → 0.942, false_refusal 0.076 → 0.067, citation_hit 0.876 → 0.905, `cited_recall`
+0.751 → 0.784, `list_f1` 0.747 → 0.734. Lepszy retrieval przekłada się głównie na mniej
+fałszywych odmów i trafniejsze cytaty; ceną jest czas (36 → 50 s/pytanie), bo cross-encoder ocenia
+do 30 kandydatów w każdym retrievalu, również w podpytaniach `SPLIT_QUESTIONS`.
 
 ## Odpowiedzi z grafu (`graph_answers`, `GRAPH_ANSWERS=lists|expand`, GraphRAG etap 3)
 
@@ -653,7 +815,47 @@ puszczają muzykę z głośnika JBL” – warunku „puszczają muzykę” graf
 listy – q031, q051, q055, q067, q068, q069 (wszystkie zgodne ze złotym zbiorem); kontekst
 (`expand`) – q040, q041, q052, q053, q054, q076, q077, q078, q081, q082, q083, q087. Ryzyko:
 q087 („czyta lub cytuje Pismo Święte”) dostaje sceny z biblią jako przedmiotem, a cytaty są też
-w scenach bez niej (60, 75A, 84, 86). Pomiar: pomiar częściowy `--ids` na tych pytaniach względem E7.
+w scenach bez niej (60, 75A, 84, 86).
+
+**Pomiar częściowy** (2026-12-29, ustawienia E7 + `GRAPH_ANSWERS`, 18 pytań dev z listy wyżej,
+`--ids`; pliki `eval/baseline/graf_lists_18.*` i `graf_expand_18.*`; E7 na tych samych pytaniach):
+
+| na 18 pytaniach | E7 | `lists` | `expand` |
+|---|---|---|---|
+| refusal_ok | 0.944 | 0.889 | 0.944 |
+| citation_hit | 0.889 | 0.889 | 0.944 |
+| cited_recall | 0.602 | 0.690 | 0.759 |
+| `count_ok` (3 pytania) | 0.333 | **1.000** | **1.000** |
+| `list_f1` (7 pytań) | 0.742 | **0.814** | 0.677 |
+| średni czas [s] | 54.9 | 30.4 | 10.8 |
+
+Część różnic to zmienność modelu: q041, q076 i q087 w `lists` idą tą samą ścieżką co w E7,
+a zmieniły wynik (q041 – odmowa, stąd refusal_ok 0.889). Dlatego liczą się pytania, które
+naprawdę przeszły przez graf:
+
+- **`lists`, 6 list z kodu – same poprawy:** q068 (koperta) i q069 (kamerka) `count_ok` źle →
+  dobrze, q031 (Błażejek) `list_f1` 0.667 → 1.0, q055 (ostatnia kominiarka) cytuje właściwą scenę
+  87; q051 i q067 dobre jak w E7. Bez LLM – poniżej sekundy na pytanie.
+- **`expand`, 12 pytań z kontekstem z grafu – wynik mieszany (3 lepiej, 3 gorzej):** lepiej
+  q053 (stuła: odmowa → odpowiedź), q040 (Hejterka, `list_f1` 0.571 → 0.667), q087 (0.4 → 0.5);
+  gorzej q081 (`list_f1` 0.889 → 0.0 – z 11 scen model wypisał napisy z samymi znacznikami [n],
+  bez numerów scen, i doliczył zdania mówione), q041 (odmowa: s90 z ciastem w kontekście, „nic
+  nie dzieje się na basenie”; w `lists` też odmowa, więc częściowo zmienność), q076 (10 scen
+  streszczone zakresami „w scenach 43–65”). Kontekst z grafu jest kompletny, ale 4b źle układa
+  10–11 scen naraz.
+
+Decyzja: `GRAPH_ANSWERS=lists` do wersji E8 (E7 + `lists`, pełny pomiar na dev); `expand` zostaje
+eksperymentem – do poprawy (fuzja z rankingiem Qdranta zamiast zastąpienia, numery scen
+w odpowiedzi, mniejszy limit scen).
+
+Pełny dev (**E8** = E7 + `GRAPH_ANSWERS=lists`, 2026-12-29, `eval/baseline/E8.*`): graf odpowiada
+na 6 pytań, pozostałe idą jak w E7. `count_ok` 0.85 → 0.95, `list_f1` 0.725 → 0.747,
+citation_hit 0.867 → 0.876, `cited_recall` 0.728 → 0.751; refusal_ok, false_refusal, R@5 i MRR bez
+zmian. Jedyne pogorszenie (q076) jest na ścieżce bez grafu. Zestawienie: wiersz G17
+w [zestawieniu](zestawienie.md).
+Na zbiorze test (`eval/baseline/E8_test.*`) wynik jest identyczny z `E7_test`: graf odpowiada
+tylko na q149, a pozostałe pytania o listy mają warunek spoza grafu (treść sceny) albo określenie
+przedmiotu spoza `_FILLER` (q150 „radiowóz policji”, q153 „kamerka do nagrywania spowiedzi”).
 
 ## Testy
 

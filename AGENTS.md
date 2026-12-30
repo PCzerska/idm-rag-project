@@ -47,7 +47,10 @@ cli.py ──► ingest.py ──► prepared.py (.jsonl → Document) ──►
    └─► check.py ────► wszystko powyżej (smoke test)
 graph.py ──► characters.py, ingest.py     graf scenariusza z metadanych (GraphRAG etap 1, networkx)
    ├─► graph_answers.py (GRAPH_ANSWERS)  listy scen / kontekst z grafu; woła go generate.py (etap 3)
-   └─► entities.py                       postacie i przedmioty scen z graph/encje_sceny.jsonl (etap 2)
+   ├─► entities.py                       postacie i przedmioty scen z graph/encje_sceny.jsonl (etap 2)
+   ├─► graph_text.py                     treść scen: kwestie i opisy akcji jako węzły (etap 4)
+   ├─► events.py                         zdarzenia z relacjami z graph/zdarzenia_sceny.jsonl (etap 5)
+   └─► event_search.py (GRAPH_EVENTS)    sceny zdarzeń podobnych do pytania jako kandydaci; woła retrieve.py (etap 6)
 config.py – jedyne źródło ustawień (dataclass `Settings` z .env)
 scripts/convert_questions.py – eval/pytania_ministranci.jsonl → eval/pytania.jsonl
 scripts/summ.py – zestawienie pomiarów retrievalu z eval/results/ obok siebie
@@ -112,7 +115,16 @@ Kluczowe kontrakty:
   adnotacja zrobiona przez Claude przy czytaniu scen, nie wynik skryptu ani LLM w repo; nie
   generuj jej ponownie bez prośby, poprawki ręczne + `rag graph --sprawdz` (0 błędów). Plik leży
   poza `data/` (ingest wczytuje każdy `.jsonl` z `data/`). Synonimy przedmiotów: jawna tabela
-  `ITEM_ALIASES` w `entities.py` (jak imiona).
+  `ITEM_ALIASES` w `entities.py` (jak imiona). Etap 4 (`graph_text.py`): treść scen w grafie –
+  węzły `kwestia:`/`akcja:` (`postac –MOWI→ kwestia`, `–W_SCENIE→ scena`, `NASTEPNY`), tekst
+  sceny odtwarzalny z grafu słowo w słowo (`--sprawdz`); kod, który przegląda węzły, filtruje
+  po `typ` (fragmenty nie mają `nazwa`). Etap 5 (`events.py`): zdarzenia z
+  `graph/zdarzenia_sceny.jsonl` (`ROBI`, `DOTYCZY`, `OPISUJE`, `POWODUJE`) – też adnotacja Claude,
+  te same zasady co etap 2 (bez regeneracji bez prośby, `--sprawdz` = 0 błędów).
+  `GRAPH_EVENTS=off|fuse` (`event_search.py`): sceny `EVENT_TOP` zdarzeń najbliższych pytaniu
+  (embedding opisu) dołączane do kandydatów przed rerankingiem; trafia do bloku `experiment`.
+  `EVENT_RERANK=prefix` (wymaga `fuse` i `RERANK=cross`): opisy dopasowanych zdarzeń przed tekstem
+  sceny tylko dla cross-encodera (`rerank_text`); `Hit.text` i kontekst modelu bez zmian.
 - **Odpowiedzi z grafu** (`GRAPH_ANSWERS=off|lists|expand`, `graph_answers.py`): „w których /
   w ilu scenach jest X” – listę składa kod z grafu (`RagResult.mode` = `graph`, pierwsza linia
   jak w `per_scene`); `expand` – sceny z grafu jako kontekst pytań o przebieg (`graph+…`).
@@ -133,7 +145,9 @@ make eval ARGS="--generate --split dev --ids q031,q057"   # pomiar częściowy (
 uv run python scripts/summ.py [pliki]  # porównanie pomiarów (domyślnie eval/results/*_dev_*.json)
 uv run rag grade <arkusz.csv>          # podsumowanie ręcznej oceny
 uv run rag graph [--postac X | --miejsce Y | --przedmiot Z | --eksport graf.graphml]   # graf (GraphRAG)
-uv run rag graph --sprawdz              # kontrola adnotacji scen graph/encje_sceny.jsonl (etap 2)
+uv run rag graph --sprawdz              # kontrola adnotacji scen (etap 2) i odtwarzalności treści (etap 4)
+uv run rag graph --scena 42 | --kwestie FILIP [--przedmiot X]   # treść scen z grafu (etap 4)
+uv run rag graph --zdarzenia FILIP | --zdarzenia --scena 42 | --przyczyny 79.1   # zdarzenia (etap 5)
 uv run rag rescore <wynik.json>        # przelicz heurystyki bez pytania modelu
 uv run rag rejudge <wynik.json>        # oceń odpowiedzi sędzią LLM (Ragas), bez ponownej generacji
 uv run python scripts/convert_questions.py --force   # po zmianie pytania_ministranci.jsonl

@@ -142,14 +142,46 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
         listy „w których / w ilu scenach jest X” z kodu, sceny z grafu jako kontekst pytań
         o przebieg. Bez LLM obejmuje 6 list na dev (wszystkie zgodne ze złotym zbiorem) i 12 pytań
         z kontekstem.
-  - [ ] Pomiar `GRAPH_ANSWERS` na dev względem E7: pomiar częściowy `--ids` na pytaniach, które
-        obejmuje graf (lista w [opisie](przeplyw_danych.md#odpowiedzi-z-grafu-graph_answers-graph_answerslistsexpand-graphrag-etap-3)),
-        osobno `lists` i `expand`; potem decyzja o wersji końcowej.
+  - [x] Pomiar częściowy `GRAPH_ANSWERS` na 18 pytaniach dev (2026-12-29,
+        `eval/baseline/graf_lists_18.*`, `graf_expand_18.*`,
+        [wyniki](przeplyw_danych.md#odpowiedzi-z-grafu-graph_answers-graph_answerslistsexpand-graphrag-etap-3)):
+        `lists` – 6 list z kodu, same poprawy (`count_ok` 0.33 → 1.00 na 3 pytaniach); `expand` –
+        3 lepiej, 3 gorzej. Decyzja: `lists` do E8, `expand` zostaje eksperymentem.
+  - [x] Pełny pomiar E8 = E7 + `GRAPH_ANSWERS=lists` na dev (2026-12-29, `eval/baseline/E8.*`,
+        wiersz G17 w [zestawieniu](zestawienie.md)): `count_ok` 0.85 → 0.95, `list_f1`
+        0.725 → 0.747, citation_hit 0.867 → 0.876, refusal_ok bez zmian; lepiej q031, q055, q068,
+        q069, gorzej tylko q076 (ścieżka bez grafu – zmienność modelu).
+  - [ ] Poprawa `expand`: fuzja scen z grafu z rankingiem Qdranta zamiast zastąpienia, numery scen
+        w odpowiedzi (q081), mniejszy limit scen (q076: 10 scen streszczone zakresami).
 - [x] Postacie i przedmioty w każdej scenie – zrobione 2026-12-29 (`entities.py`,
       `graph/encje_sceny.jsonl`, `rag graph --sprawdz`;
       [opis](przeplyw_danych.md#postacie-i-przedmioty-z-adnotacji-scen-entitiespy-graphrag-etap-2)):
       adnotacja przez Claude (Opus 5.5) zamiast ekstrakcji przez `4b-mlx` (decyzja autora),
       kontrola automatyczna spójności z etykietami kwestii i tekstem sceny (0 błędów).
+- [x] Treść scen w grafie – zrobione 2026-12-29 (`graph_text.py`, `rag graph --scena`,
+      `--kwestie`; [opis](przeplyw_danych.md#treść-scen-w-grafie-graph_textpy-graphrag-etap-4)):
+      881 kwestii i 460 opisów akcji jako węzły (`MOWI`, `W_SCENIE`, `NASTEPNY`), tekst każdej
+      sceny odtwarzalny z grafu (140/140, sprawdza `rag graph --sprawdz`). Odpowiedzi bez zmian.
+- [x] Zdarzenia z relacjami – zrobione 2026-12-29 (`events.py`, `graph/zdarzenia_sceny.jsonl`,
+      `rag graph --zdarzenia`, `--przyczyny`;
+      [opis](przeplyw_danych.md#zdarzenia-z-relacjami-eventspy-graphrag-etap-5)): adnotacja przez
+      Claude (jak etap 2), 216 zdarzeń w 137 scenach z rolami (`ROBI`, `DOTYCZY`), fragmentami
+      (`OPISUJE`) i przyczynami (`POWODUJE`, 204 krawędzie); kontrola 0 błędów. Odpowiedzi bez zmian.
+  - [x] Retrieval po zdarzeniach – `GRAPH_EVENTS=fuse` (2026-12-29, `event_search.py`,
+        [opis](przeplyw_danych.md#retrieval-po-zdarzeniach-event_searchpy-graph_eventsfuse-graphrag-etap-6)):
+        embedding opisów zdarzeń, sceny `EVENT_TOP` najlepszych (+ przyczyny w „dlaczego”) dołączone
+        do kandydatów przed cross-encoderem. Sam retrieval na dev: `EVENT_TOP=10` R@5
+        0.787 → 0.797, MRR 0.916 → 0.933 (5 pytań lepiej, 2 gorzej); `EVENT_TOP=5` prawie bez zmian.
+  - [x] Pomiar z generacją E9 = E8 + `GRAPH_EVENTS=fuse` `EVENT_TOP=10` na dev (2026-12-30,
+        `eval/baseline/E9.*`): refusal_ok 0.933 → 0.942, citation_hit 0.876 → 0.905,
+        `cited_recall` 0.751 → 0.784, `list_f1` 0.747 → 0.734, czas 36 → 50 s/pytanie.
+  - [x] Opis zdarzenia dla cross-encodera – `EVENT_RERANK=prefix` (2026-12-30): sam retrieval na
+        dev (R19) R@5 0.797 → 0.813, MRR 0.933 → 0.938 (7 pytań lepiej, 5 gorzej).
+  - [x] Pomiar z generacją E9 + `EVENT_RERANK=prefix` na dev (2026-12-30, `eval/baseline/E9_zdrr.*`):
+        retrieval lepszy (R@5 0.813), generacja nie – refusal_ok 0.942 → 0.925, `list_f1`
+        0.734 → 0.655 (głównie q081); E9 zostaje bez `EVENT_RERANK`.
+  - [ ] Opis zdarzenia w kontekście dla modelu (dziś widzi tylko tekst sceny).
+  - [ ] E9 na zbiorze test – dopiero jeśli E9 zostaje wersją końcową (jednorazowo).
       218 `OBECNA_W`, 57 `WSPOMNIANA_W`, 119 przedmiotów; sceny bez obecnej postaci 48 → 3.
   - [x] Synonimy przedmiotów – jawna tabela `ITEM_ALIASES` w `entities.py` (2026-12-29):
         `czapka` → `kominiarka` (s42), `komórka` → `telefon`, `obuwie` → `buty`, `pismo święte` →
@@ -166,8 +198,12 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
       o fabułę – podejście „global search” z GraphRAG.
 - [ ] Pomiar na `dev` względem E7 (`eval/baseline/E7.*`), osobno dla kategorii `ciaglosc_przedmiotu`, `kilka_zrodel`,
       `agregacja_liczenie`; ręczna ocena zmienionych odpowiedzi.
-- [ ] Pomiar końcowy gotowej wersji z grafem: raz na `test`, porównanie z `E7_test`
-      ([zasady pomiarów](#najbliższe-kroki)).
+- [x] Pomiar E8 (E7 + `GRAPH_ANSWERS=lists`) na `test`, porównanie z `E7_test` (2026-12-29,
+      `eval/baseline/E8_test.*`, [omówienie](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test)):
+      wszystkie metryki jak w E7_test; graf odpowiada na 1 pytanie (q149, poprawnie, 0 s).
+      W q150 i q153 lista z grafu byłaby poprawna, ale pytanie ma określenie spoza `_FILLER` –
+      do sprawdzenia na dev (bez strojenia na teście). Kolejna wersja z grafem = nowy pomiar
+      na test dopiero po zmianach zmierzonych na dev.
 
 **Decyzje otwarte.**
 

@@ -19,7 +19,7 @@ chunków – argumentacja zmian i wnioski w jednym miejscu: [podsumowanie_chunki
 - **Szum**: 1 pytanie = 0.8 p.p. w metrykach ogółem, w kategorii 3–20 p.p. (kategorie mają
   5–30 pytań: `falszywa_przeslanka` i `spoza_zakresu` po 5, `kilka_zrodel` 30).
   Różnice ogółem poniżej ~0.02 traktujemy jako brak efektu.
-- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E6, `E7`, `E6_lista`, `E6_split`, `E6_retry`, `E6_ctx`, `agent`, `agent_hints`, `E1_test`, `E5_test`, `E6_test`, `E7_test`, `agent_test`), pozostałe
+- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E6, `E7`, `E8`, `E9`, `E9_zdrr`, `E6_lista`, `E6_split`, `E6_retry`, `E6_ctx`, `agent`, `agent_hints`, `graf_lists_18`, `graf_expand_18`, `E1_test`, `E5_test`, `E6_test`, `E7_test`, `E8_test`, `agent_test`), pozostałe
   w `eval/results/` (poza gitem) – znacznik czasu w kolumnie „pomiar”. Pomiary z `-dirty`
   w `git_commit` są eksploracyjne (kod niezacommitowany w chwili pomiaru).
 - Porównanie dowolnych plików obok siebie: `uv run python scripts/summ.py <pliki>`.
@@ -42,10 +42,34 @@ chunków – argumentacja zmian i wnioski w jednym miejscu: [podsumowanie_chunki
 | R12 | `20261206-203027` | hybrid | pin | off | rewrite | 0.412 | 0.588 | 0.680 | 0.779 |
 | R13 | `20261206-203916` | hybrid | pin | off | hyde | 0.394 | 0.578 | 0.693 | 0.749 |
 | R14 | `20261206-232711` | hybrid | pin | cross | rewrite | 0.501 | 0.702 | 0.770 | 0.892 |
-| R15 | `20261207-001408` | hybrid | pin | cross | hyde | 0.503 | 0.712 | 0.781 | **0.913** |
+| R15 | `20261207-001408` | hybrid | pin | cross | hyde | 0.503 | 0.712 | 0.781 | 0.913 |
+| R16 | `20261229-205820` (R10 powtórzony) | hybrid | pin | cross | off | 0.516 | 0.718 | 0.787 | 0.916 |
+| R17 | `20261229-211358` + `GRAPH_EVENTS=fuse`, `EVENT_TOP=5` | hybrid | pin | cross | off | 0.513 | 0.719 | 0.790 | 0.919 |
+| R18 | `20261229-215539` + `GRAPH_EVENTS=fuse`, `EVENT_TOP=10` | hybrid | pin | cross | off | 0.515 | 0.726 | 0.797 | 0.933 |
+| R19 | `20261230-093231` + `GRAPH_EVENTS=fuse`, `EVENT_TOP=10`, `EVENT_RERANK=prefix` | hybrid | pin | cross | off | **0.518** | **0.732** | **0.813** | **0.938** |
 
 R11 – reranker `jinaai/jina-reranker-v2-base-multilingual` zamiast bge (porównanie:
 [Reranking](zloty_zbior.md#reranking-sam-retrieval)).
+
+R16–R18 (2026-12-29, retrieval po zdarzeniach z grafu,
+[opis](przeplyw_danych.md#retrieval-po-zdarzeniach-event_searchpy-graph_eventsfuse-graphrag-etap-6)):
+R16 to konfiguracja R10 zmierzona ponownie tego dnia (punkt odniesienia; różnica z R10 ±0.005 –
+reranker na CPU, inna wersja bibliotek). Sceny `EVENT_TOP` zdarzeń najbardziej podobnych do
+pytania dołączone do 20 kandydatów przed cross-encoderem. `EVENT_TOP=5`: lepiej 2 pytania (q057,
+q094), gorzej 0. `EVENT_TOP=10`: R@5 +0.010, MRR +0.017; lepiej 5 (q031, q053, q057, q065, q094),
+gorzej 2 (q073, q096); zysk w `ciaglosc_przedmiotu` (0.719 → 0.744), `kilka_zrodel`
+(0.735 → 0.748) i `agregacja_liczenie` (0.608 → 0.617), pozostałe kategorie bez zmian. Pliki
+w `eval/results/` (eksploracyjne – kod niezacommitowany).
+
+R19 (2026-12-30) = R18 + `EVENT_RERANK=prefix`: cross-encoder czyta opisy dopasowanych zdarzeń
+przed tekstem sceny. Względem R18: R@5 0.797 → 0.813, MRR 0.933 → 0.938; lepiej 7 pytań (q073,
+q084, q085, q086, q093, q095, q117 – np. q117 „W której scenie Gucci wyjmuje pieniądze z sejfu?”
+R@5 0 → 1), gorzej 5 (q057, q062, q069, q081, q120). Trzy z gorszych (q057, q062, q069) i jedno
+z lepszych (q073) to pytania liczące, na które w E8/E9 odpowiada kod (`SCENE_COUNT`, graf), nie
+retrieval; realnie gorzej q081 i q120. Zysk w `ciaglosc_przedmiotu` (0.744 → 0.783), `kilka_zrodel` (0.748 → 0.767)
+i `falszywa_przeslanka` (0.8 → 0.9). Uwaga: opis podnosi score cross-encodera scen ze
+zdarzeniem (q117: 1.6 → 3.1), więc progi na score (`REFUSAL_RETRY_MIN_SCORE`) trzeba by
+skalibrować ponownie.
 
 ### Wkład składników retrievalu
 
@@ -87,13 +111,16 @@ Ta sama zmiana zmierzona w różnych konfiguracjach (Δ R@5 / Δ MRR):
 | G7 | E4 | hybrid | pin | cross | base | 0.787 | 0.883 | 0.114 | 0.87 | 0.819 | 0.654 | 0.10 |
 | G8 | `20261207-042856` | vector | pin | cross | premise | 0.718 | 0.883 | 0.114 | 0.87 | 0.848 | 0.553 | 0.05 |
 | G9 | `20261207-021157` | hybrid | off | cross | premise | 0.777 | 0.908 | 0.105 | 1.00 | 0.848 | **0.722** | 0.10 |
-| G10 | E5 | hybrid | pin | cross | premise | **0.787** | 0.917 | 0.095 | **1.00** | 0.848 | **0.722** | 0.10 |
-| G11 | `20261216-171119` | hybrid | pin | cross | notes | **0.787** | 0.783 | 0.229 | 0.87 | 0.752 | 0.497 | 0.05 |
-| G12 | **E6** (E5 + `SCENE_COUNT=meta`) | hybrid | pin | cross | premise | **0.787** | 0.925 | 0.086 | **1.00** | 0.857 | 0.709 | 0.80 |
+| G10 | E5 | hybrid | pin | cross | premise | 0.787 | 0.917 | 0.095 | **1.00** | 0.848 | **0.722** | 0.10 |
+| G11 | `20261216-171119` | hybrid | pin | cross | notes | 0.787 | 0.783 | 0.229 | 0.87 | 0.752 | 0.497 | 0.05 |
+| G12 | **E6** (E5 + `SCENE_COUNT=meta`) | hybrid | pin | cross | premise | 0.787 | 0.925 | 0.086 | **1.00** | 0.857 | 0.709 | 0.80 |
 | G13 | agent (`--agent`, narzędzia) | hybrid | pin | cross | prompt agenta | 0.787* | 0.742 | 0.276 | 0.87 | 0.705 | 0.309 | 0.40 |
-| G14 | E6_lista (E6 + `LIST_MODE=per_scene`) | hybrid | pin | cross | premise | **0.787** | 0.925 | 0.086 | **1.00** | 0.848 | **0.725** | **0.85** |
-| G15 | **E7** – wersja końcowa (E6 + `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm`) | hybrid | pin | cross | premise | **0.787** | **0.933** | **0.076** | **1.00** | **0.867** | **0.725** | **0.85** |
+| G14 | E6_lista (E6 + `LIST_MODE=per_scene`) | hybrid | pin | cross | premise | 0.787 | 0.925 | 0.086 | **1.00** | 0.848 | **0.725** | **0.85** |
+| G15 | **E7** – wersja końcowa (E6 + `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm`) | hybrid | pin | cross | premise | 0.787 | 0.933 | 0.076 | **1.00** | 0.867 | **0.725** | **0.85** |
 | G16 | agent_hints (agent + `AGENT_HINTS=on`) | hybrid | pin | cross | prompt agenta + `HINT_RULES` | 0.787* | 0.733 | 0.286 | 0.87 | 0.714 | 0.300 | 0.55 |
+| G17 | **E8** (E7 + `GRAPH_ANSWERS=lists`) | hybrid | pin | cross | premise | 0.787 | 0.933 | 0.076 | **1.00** | 0.876 | **0.747** | **0.95** |
+| G18 | **E9** (E8 + `GRAPH_EVENTS=fuse`, `EVENT_TOP=10`) | hybrid | pin | cross | premise | 0.797 | **0.942** | **0.067** | **1.00** | **0.905** | 0.734 | **0.95** |
+| G19 | E9_zdrr (E9 + `EVENT_RERANK=prefix`) | hybrid | pin | cross | premise | **0.813** | 0.925 | 0.076 | 0.93 | **0.905** | 0.655 | **0.95** |
 
 Dodatkowo, sprzed przejścia na `-mlx` (te same 120 pytań, inne tagi modelu – nie porównujemy
 wprost z G1–G10): E1 `qwen3.5:4b` refusal_ok 0.817, citation_hit 0.686, list_f1 0.499, 11.7 s;
@@ -171,7 +198,46 @@ G11 i G12 ([omówienie](zloty_zbior.md#prompt-notes-promptnotes--wynik-negatywny
   q053 (nowa fałszywa odmowa), q023, q083, q087 (split) i q031 (per_scene). Zmienność modelu:
   q100 (citation_hit 1 → 0), q079, q035. Najlepszy wynik na dev, ale zysk jest mały
   (1 pytanie = 0.8 p.p.) i kosztuje czas: 21.9 → 36.4 s na pytanie. Na teście zysk jest większy
-  i E7 zostało wersją końcową ([E7 na zbiorze test](#5-dev-a-test-e1-i-e5-na-zbiorze-test))
+  i E7 zostało wersją końcową ([E7 na zbiorze test](#5-dev-a-test-e1-i-e5-na-zbiorze-test);
+  [omówienie](zloty_zbior.md#pomiar-łączny-e7-e6--list_modeper_scene--split_questionsllm)).
+- **Graf, pomiar częściowy** (2026-12-29, `eval/baseline/graf_lists_18.*`, `graf_expand_18.*`;
+  18 pytań dev, które obejmuje `GRAPH_ANSWERS` – nie porównuj średnich z wierszami G):
+  `lists` `count_ok` 0.333 → 1.000 (3 pytania), `list_f1` 0.742 → 0.814 (7), czas 54.9 → 30.4 s;
+  `expand` `list_f1` 0.677 i cited_recall 0.602 → 0.759, ale 3 pytania gorzej. `lists` → E8
+  ([omówienie](przeplyw_danych.md#odpowiedzi-z-grafu-graph_answers-graph_answerslistsexpand-graphrag-etap-3)).
+- **G19 = E9_zdrr, opis zdarzeń dla cross-encodera** (2026-12-30, `eval/baseline/E9_zdrr.*`, pełny
+  dev, kod niezacommitowany): E9 + `EVENT_RERANK=prefix`. Retrieval jak w R19 (R@5 0.797 → 0.813,
+  MRR 0.933 → 0.938), ale generacja nie zyskuje: refusal_ok 0.942 → 0.925, false_refusal
+  0.067 → 0.076, `correct_refusal` 1.00 → 0.93, citation_hit bez zmian (0.905), `cited_recall`
+  0.784 → 0.780, `list_f1` 0.734 → 0.655, `count_ok` bez zmian. Lepiej q117 (fałszywa przesłanka
+  „Gucci wyjmuje pieniądze z sejfu” – scena 33 w top-5, model koryguje, że tylko liczy), q086,
+  q092, q100, q116. Gorzej q081 (`list_f1` 0.8 → 0: s45 zamiast s62 w top-5, a odpowiedź bez
+  numerów scen w pierwszej linii – sam ten jeden wiersz to większość spadku `list_f1`), q108
+  (pytanie bez odpowiedzi w dokumentach: zamiast odmowy „kręcimy w dzień, jak podaje nagłówek”),
+  q033 i q039 (odmowy przy prawie tym samym retrievalu – zmienność modelu) oraz q014.
+  Wniosek: lepszy ranking nie przekłada się na odpowiedzi modelu 4b; E9 zostaje bez
+  `EVENT_RERANK`. Średni czas jak w E9 (50.5 s/pytanie; przebieg szedł przy prawie pełnym swapie).
+- **G18 = E9, retrieval po zdarzeniach** (2026-12-30, `eval/baseline/E9.*`, pełny dev, commit
+  `f86f00d-dirty` – kod etapów 4–6 jeszcze niezacommitowany): E8 + `GRAPH_EVENTS=fuse`
+  `EVENT_TOP=10`. Retrieval jak w R18 (R@5 0.787 → 0.797, MRR 0.916 → 0.933). Względem E8:
+  refusal_ok 0.933 → 0.942, false_refusal 0.076 → 0.067, citation_hit 0.876 → 0.905,
+  `cited_recall` 0.751 → 0.784, `count_ok` bez zmian (0.95), `list_f1` 0.747 → 0.734.
+  Lepiej m.in. q039 (zamiast odmowy poprawne „Brolin i Zanieś”), q053 (stuła w s16 zamiast odmowy),
+  q094 (`cited_recall` 0.17 → 0.67, s26 i s47 trafiły do top-5), q079, q080, q002, q014.
+  Gorzej q040 (nowa kandydatka s92 wypchnęła s42, model odmówił), `list_f1` w q081 i q096
+  (q096 straciła s26 w top-5) oraz `cited_recall` w q088 i q090 przy prawie tym samym
+  retrievalu (zmienność modelu). Koszt: 36.2 → 50.4 s/pytanie (pytania rozbite 77 → 118 s,
+  pozostałe 27 → 35 s) – cross-encoder ocenia do 30 kandydatów zamiast 20, także w każdym
+  podpytaniu.
+- **G17 = E8, odpowiedzi z grafu** (2026-12-29, `eval/baseline/E8.*`, pełny dev, commit
+  `f86f00d`): E7 + `GRAPH_ANSWERS=lists`. Graf odpowiada na 6 pytań (q031, q051, q055, q067–q069),
+  pozostałe 114 idą jak w E7. Względem E7: citation_hit 0.867 → 0.876, `cited_recall`
+  0.728 → 0.751, `count_ok` 0.85 → 0.95, `list_f1` 0.725 → 0.747; R@5, MRR, refusal_ok,
+  false_refusal i `correct_refusal` bez zmian. Lepiej q031 (`list_f1` 0.67 → 1.0), q055 (cytat
+  z właściwej sceny), q068 i q069 (`count_ok`); q051 i q067 były dobre już w E7, teraz bez LLM
+  (0 s zamiast 47–65 s). Gorzej tylko q076 (`list_f1` 0.67 → 0.57) – ścieżka bez grafu, czyli
+  zmienność modelu. Średni czas bez zmian (36.4 → 36.2 s/pytanie): oszczędność ~5 min na 6
+  pytaniach zjadła zmienność czasu pozostałych.
 - **G16, agent z podpowiedziami** (2026-12-29, `eval/baseline/agent_hints.*`, `--agent` +
   `AGENT_HINTS=on`): podpowiedzi przy pustym / za szerokim wyniku `find_scenes`, zasada „odmawiaj
   po drugiej nieudanej próbie” i blokada powtórzonego `get_scene`. Względem G13: refusal_ok 0.742 → 0.733, false_refusal 0.276 → 0.286, citation_hit 0.705 → 0.714, `count_ok` 0.40 → 0.55, `list_f1` 0.309 → 0.300; wywołań
@@ -179,8 +245,6 @@ G11 i G12 ([omówienie](zloty_zbior.md#prompt-notes-promptnotes--wynik-negatywny
   `count_ok` 0.40 → 0.55), straty w `potoczne_parafrazy` (refusal_ok 0.80 → 0.50) i
   `falszywa_przeslanka` (0.60 → 0.20). Wynik negatywny – agent dalej daleko za E6/E7
   ([omówienie](zloty_zbior.md#podpowiedzi-agenta-agent_hintson--wynik-negatywny)).
-
-  ([omówienie](zloty_zbior.md#pomiar-łączny-e7-e6--list_modeper_scene--split_questionsllm)).
 
 ### Wkład składników: E5 bez jednego składnika
 
@@ -285,6 +349,7 @@ Od E5 odejmujemy po jednym składniku, reszta bez zmian (Δ = wynik bez składni
 | E6_retry (+ `REFUSAL_RETRY=top`, 24 pytania z odmową) | 27.6 | jak E6 (28.2 s): druga próba tylko w 8 pytaniach, krótki kontekst |
 | E6_split (+ `SPLIT_QUESTIONS=llm`, 22 pytania) | 77.2 | E6 na tych pytaniach 28.4 s: +1 wywołanie LLM i 2–3 dodatkowe retrievale z rerankingiem (do ~4 min na pytanie z 3 podpytaniami) |
 | E7 (E6 + `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm`) | 36.4 | pytania rozbite (22) 28.4 → 71.8 s, per_scene (10) 24.2 → 66.5 s, pozostałe (88) 20.0 → 24.1 s |
+| E9 (E8 + `GRAPH_EVENTS=fuse`, `EVENT_TOP=10`) | 50.4 | E8 36.2 s: do 10 dodatkowych kandydatów dla cross-encodera w każdym retrievalu; pytania rozbite 77 → 118 s, pozostałe 27 → 35 s |
 | E6_lista (+ `LIST_MODE=per_scene`) | 46.3 | pytania list 24.2 → 82.8 s (10 kolejnych wywołań LLM); pozostałe pytania też 2× wolniej (21.7 → 43.0 s) – mocne obciążenie laptopa, czasów nie porównujemy wprost |
 | query rewriting | – | +~2 s (`rewrite`) / ~5 s (`hyde`) na pytanie, +1 wywołanie LLM |
 | E2 (`9b` zamiast `4b`) | 50.1 | 4× wolniej niż E1 |
@@ -388,6 +453,23 @@ testu jest lepszy niż zysk na dev, bo w teście wszystkie pytania o liczbę dot
 tam per_scene pomaga najbardziej. Czasy nie są porównywalne wprost (E6_test mierzony na
 baterii). Wniosek: **E7 zostaje wersją końcową**; przy 40 pytaniach (1 pytanie = 2.5 p.p.)
 wynik jest orientacyjny.
+
+**E8 na zbiorze test** (`eval/baseline/E8_test.*`, 2026-12-29, jednorazowy pomiar wersji z G17,
+kod z commita `f86f00d`; `-dirty` w wyniku to tylko niezacommitowana dokumentacja): wszystkie
+metryki jakości **identyczne z E7_test** (refusal_ok 0.875, false_refusal 0.139, citation_hit
+0.806, `cited_recall` 0.649, `count_ok` 0.667, `list_f1` 0.615; R@5 i MRR bez zmian), również
+pytanie po pytaniu. Graf odpowiedział na 1 pytanie (q149 „w ilu scenach pojawia się Zanieś”:
+3 sceny, poprawnie – jak per_scene w E7, ale w 0 s zamiast 58 s). Pozostałe pytania o listy i
+liczby w teście mają warunek, którego graf nie zna, więc zgodnie z regułą idą zwykłą ścieżką
+(q143 „wątek sejfu”, q144 „napis na kopertach”, q148 „Filip mówi, że…”, q151 „pada imię”,
+q152 „pali papierosa”, q154 bez encji). Dwa przypadki pokazują koszt ostrożnej reguły: w q150
+(„radiowóz policji”) i q153 („mała kamerka do nagrywania spowiedzi”) lista z grafu byłaby
+zgodna ze złotym zbiorem, ale słowa „policji” i „do nagrywania spowiedzi” nie są w `_FILLER`.
+Tych pytań **nie używamy do strojenia** (zasady testu) – wniosek o rozpoznawaniu określeń
+przedmiotu trzeba sprawdzić na dev. Średni czas 36.4 → 46.3 s/pytanie (pytania per_scene
+wolniejsze o 5–25 s – zmienność obciążenia, bo ścieżka się nie zmieniła). Wniosek: E8 nie
+pogarsza testu i przyspiesza pytania obsłużone grafem, ale na teście poprawy nie widać –
+w teście pytania o liczbę dotyczą głównie treści scen, nie samej obecności encji.
 
 ### Ocena ręczna pełnych arkuszy (2026-12-16)
 
