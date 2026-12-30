@@ -1,7 +1,7 @@
 # Schematy kolejnych wersji systemu
 
 Jak zmieniał się przepływ pytania przez system „Ministranci” od wersji bazowej (E1) do
-końcowej (E7). Na każdym schemacie **pogrubiona ramka** oznacza to, co doszło w tej wersji.
+końcowej (E9): E1–E7 to RAG na chunkach scen, E8–E9 dokładają graf scenariusza (GraphRAG). Na każdym schemacie **pogrubiona ramka** oznacza to, co doszło w tej wersji.
 Wyniki pomiarów: [zestawienie.md](zestawienie.md), szczegóły modułów:
 [przeplyw_danych.md](przeplyw_danych.md).
 
@@ -13,11 +13,13 @@ Wyniki pomiarów: [zestawienie.md](zestawienie.md), szczegóły modułów:
 | [E4](#e4-reranking-cross-encoderem) | reranking cross-encoderem | `RERANK=cross` | 0.787 | 0.911 | 0.883 | 27.5 |
 | [E5](#e5-prompt-premise) | prompt `premise` | `PROMPT=premise` | 0.787 | 0.911 | 0.917 | 29.6 |
 | [E6](#e6-liczenie-scen-w-kodzie) | liczenie scen w kodzie | `SCENE_COUNT=meta` | 0.787 | 0.916 | 0.925 | 21.9 |
-| [E7](#e7-osobne-pytanie-do-każdej-sceny-i-rozbijanie-pytań-wersja-końcowa) | osobne pytanie do każdej sceny, rozbijanie pytań dwuczęściowych | `LIST_MODE=per_scene`, `SPLIT_QUESTIONS=llm` | 0.787 | 0.916 | 0.933 | 36.4 |
+| [E7](#e7-osobne-pytanie-do-każdej-sceny-i-rozbijanie-pytań-wersja-końcowa-etapu-chunków) | osobne pytanie do każdej sceny, rozbijanie pytań dwuczęściowych | `LIST_MODE=per_scene`, `SPLIT_QUESTIONS=llm` | 0.787 | 0.916 | 0.933 | 36.4 |
+| [E8](#e8--e9-graphrag--scenariusz-jako-graf-wersja-końcowa) | listy scen z grafu (kod, bez LLM) | `GRAPH_ANSWERS=lists` | 0.787 | 0.916 | 0.933 | 36.2 |
+| [**E9**](#e8--e9-graphrag--scenariusz-jako-graf-wersja-końcowa) | sceny zdarzeń z grafu jako kandydaci retrievalu – **wersja końcowa** | `GRAPH_EVENTS=fuse`, `EVENT_TOP=10` | 0.797 | 0.933 | 0.942 | 50.4 |
 
 Wyniki na 120 pytaniach `dev`; E1 w wierszu to E1mlx (`qwen3.5:4b-mlx`, jak E3–E5), E2 mierzony
-na innym tagu modelu. Na zbiorze `test` (40 pytań): E1 R@5 0.694, E5 0.807; refusal_ok E6 0.825,
-E7 0.875
+na innym tagu modelu. Na zbiorze `test` (40 pytań): E1 R@5 0.694, E5 0.807, E9 0.834;
+refusal_ok E6 0.825, E7–E9 0.875
 ([dev a test](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test)).
 
 ## Indeks: wspólny dla wszystkich wersji
@@ -180,7 +182,7 @@ Włączenie E6 w `.env`: ustawienia E5 oraz
 SCENE_COUNT=meta
 ```
 
-## E7: osobne pytanie do każdej sceny i rozbijanie pytań (wersja końcowa)
+## E7: osobne pytanie do każdej sceny i rozbijanie pytań (wersja końcowa etapu chunków)
 
 Konfiguracja E6 plus dwie nowe ścieżki generacji. Pytanie, którego odpowiedzią jest zbiór scen
 („w których / w ilu scenach…”), idzie do `scene_list.py`: model ocenia osobno każdą z 10 scen
@@ -252,7 +254,7 @@ flowchart TB
 | kontekst w kolejności scen | `CONTEXT_ORDER=scene` | wstrzymane | mieszany na 20 pytaniach `ciaglosc_przedmiotu`: pytania o przebieg lepiej, `list_f1` 0.71 → 0.57 ([opis](zloty_zbior.md#kontekst-w-kolejności-scen-context_orderscene--wynik-mieszany)) |
 | druga próba po odmowie | `REFUSAL_RETRY=top` | odrzucone | ~0 na 24 pytaniach z odmową: przyjęta 1 z 8 prób, poprawne odmowy bez zmian ([opis](zloty_zbior.md#druga-próba-po-odmowie-refusal_retrytop--wynik-zerowy)) |
 | rozbijanie pytań dwuczęściowych | `SPLIT_QUESTIONS=llm` | w E7 | na 22 pytaniach dwuczęściowych: false_refusal 0.091 → 0.045, citation_hit 0.818 → 0.909 ([opis](zloty_zbior.md#rozbijanie-pytań-dwuczęściowych-split_questionsllm)) |
-| pomiar łączny E7 | `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm` | wersja końcowa | dev: refusal_ok 0.925 → 0.933, `count_ok` 0.80 → 0.85; test: refusal_ok 0.825 → 0.875, `count_ok` 0.33 → 0.67; czas 21.9 → 36.4 s ([opis](zloty_zbior.md#pomiar-łączny-e7-e6--list_modeper_scene--split_questionsllm)) |
+| pomiar łączny E7 | `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm` | w E7 (wersja końcowa etapu chunków) | dev: refusal_ok 0.925 → 0.933, `count_ok` 0.80 → 0.85; test: refusal_ok 0.825 → 0.875, `count_ok` 0.33 → 0.67; czas 21.9 → 36.4 s ([opis](zloty_zbior.md#pomiar-łączny-e7-e6--list_modeper_scene--split_questionsllm)) |
 | filtr metadanych | `rag ask --filter pole=wartość` | na żądanie | warunek przed rankingiem (AND), nie mierzony w `eval` |
 | filtr postaci w agencie | `search_docs(postac=…)` | w agencie | mierzony razem z agentem (wiersz niżej) |
 | agent z narzędziami | `rag agent`, `rag eval --agent` | odrzucony przy 4b | refusal_ok 0.925 → 0.742, `count_ok` 0.80 → 0.40 na dev, na teście remis w ocenie ręcznej ([opis](#agent-z-narzędziami-etap-e3-kursu-zmierzony-odrzucony-przy-4b)) |
@@ -282,49 +284,83 @@ flowchart LR
 tylko przy fałszywej przesłance (0.20 → 0.60). Agent zwykle kończy po jednym wywołaniu,
 a `find_scenes` przy frazie spoza tekstu zwraca 0 scen
 ([omówienie](zloty_zbior.md#agent-z-narzędziami-rag-eval---agent--wynik-negatywny-przy-4b)).
-Agent nie wszedł do wersji końcowej (E6, potem E7).
+Agent nie wszedł do wersji końcowej (E6, potem E7 i E9).
 
-## Plan: GraphRAG – scenariusz jako graf (etap 1 zrobiony)
+## E8 / E9: GraphRAG – scenariusz jako graf (wersja końcowa)
 
-Największa planowana zmiana po E7. **Etap 1 – graf z metadanych, bez LLM – jest zbudowany**
-(`graph.py`, [opis](przeplyw_danych.md#graf-scenariusza-z-metadanych-graphpy-graphrag-etap-1)),
-ale nie zmienia jeszcze odpowiedzi; ekstrakcja przez LLM i retrieval po grafie są niezaczęte
-(etapy i decyzje otwarte: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana)).
-GraphRAG to RAG, w którym obok chunków tekstu jest **graf wiedzy**: punkty (węzły) to sceny,
-postacie, miejsca i przedmioty, a połączenia (krawędzie) mówią, kto występuje w której scenie,
-gdzie pojawia się przedmiot, co następuje po czym. Retrieval nie szuka wtedy tylko scen podobnych
-do pytania, ale idzie po połączeniach – np. zbiera wszystkie sceny z kamerką w kolejności fabuły.
-Celuje to w najsłabsze kategorie E5 (ocena ręczna, dev): śledzenie przedmiotu (0.20), pytania
-o kilka źródeł (0.27) i liczenie scen po treści.
+Obok chunków w Qdrancie scenariusz jest **grafem wiedzy** (`networkx`, w pamięci): węzły to
+sceny, postacie, miejsca, przedmioty, fragmenty treści (kwestie, opisy akcji) i zdarzenia,
+a krawędzie mówią, kto mówi / jest obecny w scenie, gdzie pojawia się przedmiot, co następuje po
+czym i które zdarzenie powoduje które. Opis etapów: [przeplyw_danych.md](przeplyw_danych.md#graf-scenariusza-z-metadanych-graphpy-graphrag-etap-1),
+lista zadań: [TODO](TODO.md#graphrag--scenariusz-jako-graf-zrobione-wersja-końcowa-e9).
 
-Budowa grafu (raz, przy przygotowaniu danych):
+Budowa grafu (przy każdym uruchomieniu, bez LLM i bez Qdranta):
 
 ```mermaid
 flowchart LR
-    CH["chunks.jsonl<br>(140 scen)"] --> MD["metadane sceny<br>postacie, obiekt, kolejność"]:::nowe
-    CH --> EX["LLM: encje i relacje<br>z treści sceny<br>(complete_structured)"]:::nowe
-    MD --> GR[("graf<br>Scena, Postać, Miejsce,<br>Przedmiot, Zdarzenie")]:::nowe
-    EX --> GR
-    CH --> QD[("Qdrant<br>dense + bm25")]
+    CH["chunks.jsonl<br>(140 scen)"] --> MD["etap 1: metadane<br>postacie, obiekt, kolejność"]:::nowe
+    EN["graph/encje_sceny.jsonl<br>(adnotacja Claude)"] --> E2["etap 2: obecne / wspomniane<br>postacie, przedmioty"]:::nowe
+    CH --> TX["etap 4: kwestie i opisy akcji<br>(tekst odtwarzalny z grafu)"]:::nowe
+    ZD["graph/zdarzenia_sceny.jsonl<br>(adnotacja Claude)"] --> E5["etap 5: 216 zdarzeń<br>ROBI, DOTYCZY, OPISUJE, POWODUJE"]:::nowe
+    MD --> GR[("graf scenariusza")]
+    E2 --> GR
+    TX --> GR
+    E5 --> GR
     classDef nowe stroke-width:3px
 ```
 
-Odpowiadanie (propozycja; nowa ścieżka włączana flagą, np. `GRAPH=off|expand|only`):
+Odpowiadanie w E9 (pogrubione: E8 – listy z grafu, E9 – zdarzenia w retrievalu):
 
 ```mermaid
 flowchart LR
-    U(["pytanie"]) --> C{"liczba / lista<br>po treści?"}:::nowe
-    C -- "tak" --> GQ["zapytanie do grafu<br>(kod, bez LLM)"]:::nowe
-    GQ --> O1(["liczba + lista scen<br>z cytatami"]):::nowe
-    C -- "nie" --> EN["encje z pytania<br>(postać, przedmiot)"]:::nowe
-    EN --> NB["sceny powiązane w grafie<br>w kolejności fabuły"]:::nowe
-    U --> E6["ścieżka E6:<br>hybrid + pin → rerank"]
-    NB --> F["połączenie rankingów"]:::nowe
-    E6 --> F
-    F --> G["prompt premise → LLM"]
+    U(["pytanie"]) --> C{"scene_count:<br>o nagłówki?"}
+    C -- "tak" --> O1(["liczba + lista scen, bez LLM"])
+    C -- "nie" --> GA{"graph_answers:<br>„w których / w ilu scenach<br>jest X” (1 encja)?"}:::nowe
+    GA -- "tak" --> O3(["lista i liczba scen z grafu,<br>bez retrievalu i LLM"]):::nowe
+    GA -- "nie" --> P["ścieżki E7: per_scene /<br>podpytania / zwykła"]
+    P --> R["retrieval: hybrid + pin<br>→ 20 kandydatów"]
+    U --> EV["embedding pytania vs opisy zdarzeń<br>→ 10 zdarzeń (+ przyczyny w „dlaczego”)"]:::nowe
+    EV --> F["+ sceny tych zdarzeń<br>(do 30 kandydatów)"]:::nowe
+    R --> F
+    F --> X["cross-encoder → top-k"]
+    X --> G["prompt premise → LLM"]
     G --> O(["odpowiedź z cytatami"])
     classDef nowe stroke-width:3px
 ```
 
-Pomiar: na `dev` względem E6, osobno dla `ciaglosc_przedmiotu`, `kilka_zrodel` i
-`agregacja_liczenie`; gotowa wersja raz na `test`, porównanie z `E7_test`.
+**Efekt** (dev): E7 → E8 `count_ok` 0.85 → 0.95, `list_f1` 0.725 → 0.747; E8 → E9 R@5
+0.787 → 0.797, refusal_ok 0.933 → 0.942, false_refusal 0.076 → 0.067, citation_hit
+0.876 → 0.905, `cited_recall` 0.751 → 0.784, `list_f1` 0.747 → 0.734; czas 36 → 50 s na
+pytanie. Test (`E9_test` względem `E7_test`/`E8_test`): R@5 0.807 → 0.834, `list_f1`
+0.615 → 0.648, pozostałe metryki odpowiedzi bez zmian poza `cited_recall` 0.649 → 0.630
+([zestawienie](zestawienie.md#2-generacja-pełny-pipeline)).
+
+Włączenie E9 w `.env`: ustawienia E7 oraz
+
+```bash
+GRAPH_ANSWERS=lists
+GRAPH_EVENTS=fuse
+EVENT_TOP=10
+```
+
+Pełna konfiguracja E9 (razem z ustawieniami E3–E7):
+
+```bash
+RETRIEVAL=hybrid
+SCENE_FILTER=pin
+RERANK=cross
+PROMPT=premise
+SCENE_COUNT=meta
+LIST_MODE=per_scene
+SPLIT_QUESTIONS=llm
+GRAPH_ANSWERS=lists
+GRAPH_EVENTS=fuse
+EVENT_TOP=10
+```
+
+| opcja grafu | ustawienie | stan | wynik |
+|---|---|---|---|
+| listy scen z grafu | `GRAPH_ANSWERS=lists` | w E8/E9 | 6 pytań dev bez LLM, wszystkie poprawne; na teście 1 pytanie |
+| sceny z grafu jako kontekst pytań o przebieg | `GRAPH_ANSWERS=expand` | eksperyment | 18 pytań dev: `cited_recall` 0.60 → 0.76, ale 3 pytania gorzej |
+| zdarzenia w retrievalu | `GRAPH_EVENTS=fuse`, `EVENT_TOP=10` | w E9 | jak wyżej |
+| opis zdarzeń dla cross-encodera | `EVENT_RERANK=prefix` | odrzucone | R@5 0.797 → 0.813, ale refusal_ok 0.942 → 0.925, `list_f1` 0.734 → 0.655 |

@@ -4,12 +4,14 @@ Lista zadań rozwojowych systemu. Uzasadnienia i wyniki: [notatki_dane.md](notat
 [notatki_testy.md](notatki_testy.md), opis przepływu danych: [przeplyw_danych.md](przeplyw_danych.md),
 ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_zbior.md) (zbiór i wyniki),
 [zestawienie.md](zestawienie.md) (wszystkie pomiary i wkład składników),
-[schematy.md](schematy.md) (schematy wersji E1–E7), [podsumowanie_chunki.md](podsumowanie_chunki.md)
+[schematy.md](schematy.md) (schematy wersji E1–E9), [podsumowanie_chunki.md](podsumowanie_chunki.md)
 (zamknięcie etapu chunków: zmiany, wpływ, wnioski).
 
-**Etap „RAG na chunkach scen” (E1–E7) jest zamknięty (2026-12-29)** – bez nowych przebiegów na tej
-reprezentacji; dalszy rozwój to [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana),
-porównywany z E7 i `E7_test`. Podsumowanie: [podsumowanie_chunki.md](podsumowanie_chunki.md).
+**Etap „RAG na chunkach scen” (E1–E7) jest zamknięty (2026-12-29)**, podsumowanie:
+[podsumowanie_chunki.md](podsumowanie_chunki.md). **Etap GraphRAG (E8–E9) jest zamknięty
+(2026-12-30)**: [GraphRAG](#graphrag--scenariusz-jako-graf-zrobione-wersja-końcowa-e9).
+**Rozwój systemu jest zakończony (2026-12-30), wersja końcowa: E9.** Otwarte punkty niżej to
+pomysły na dalszą pracę, nie zaległości.
 
 ## Stan obecny
 
@@ -18,8 +20,9 @@ porównywany z E7 i `E7_test`. Podsumowanie: [podsumowanie_chunki.md](podsumowan
 - Retrieval: dense (`qwen3-embedding:0.6b`), top-k = 5; opcjonalnie hybrid dense + BM25
   (`RETRIEVAL=hybrid`), filtr po numerze sceny (`SCENE_FILTER`), reranking cross-encoderem
   (`RERANK=cross`), query rewriting (`QUERY_REWRITE=rewrite|hyde` – wynik negatywny) i filtr
-  metadanych (`rag ask --filter`). Najlepszy retrieval: hybrid + `pin` + rerank (R@5 0.787,
-  MRR 0.911 na dev).
+  metadanych (`rag ask --filter`), sceny zdarzeń z grafu jako dodatkowi kandydaci
+  (`GRAPH_EVENTS=fuse`). Najlepszy retrieval w wersji końcowej: hybrid + `pin` + zdarzenia
+  (`EVENT_TOP=10`) + rerank (R@5 0.797, MRR 0.933 na dev; 0.834 / 0.884 na teście).
 - Generacja: `qwen3.5:4b-mlx` przez LangChain (`llm.py`, structured output w `structured.py`),
   warianty promptu `PROMPT=base|detail|premise|partial|strict|notes`; pytania „ile scen…”
   o nagłówki może liczyć kod po metadanych (`SCENE_COUNT=meta`, `scene_count.py`), a pytania
@@ -27,11 +30,16 @@ porównywany z E7 i `E7_test`. Podsumowanie: [podsumowanie_chunki.md](podsumowan
   Pozostałe flagi: `SPLIT_QUESTIONS=llm` (`decompose.py`, dodatnie na 22 pytaniach),
   `REFUSAL_RETRY=top` (efekt zerowy, odrzucone), `CONTEXT_ORDER=scene` (mieszany, wstrzymane),
   dla agenta `AGENT_HINTS=on` (wynik negatywny, odrzucone).
-- **Wersja końcowa: E7** (od 2026-12-29) = E6 + `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm`,
+- **Wersja końcowa: E9** (od 2026-12-30) = E7 + `GRAPH_ANSWERS=lists` (listy scen z grafu, E8)
+  + `GRAPH_EVENTS=fuse` `EVENT_TOP=10` (sceny zdarzeń w retrievalu). Dev: refusal_ok 0.942,
+  false_refusal 0.067, citation_hit 0.905, `count_ok` 0.95, `list_f1` 0.734; test (`E9_test`):
+  R@5 0.834, refusal_ok 0.875, citation_hit 0.806, `count_ok` 0.667, `list_f1` 0.648
+  ([zestawienie](zestawienie.md#2-generacja-pełny-pipeline), [schemat](schematy.md#e8--e9-graphrag--scenariusz-jako-graf-wersja-końcowa)).
+- Wersja końcowa etapu chunków: **E7** (2026-12-29) = E6 + `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm`,
   gdzie E6 = E5 (hybrid + `pin` + rerank + `PROMPT=premise`) + `SCENE_COUNT=meta`.
   Dev: refusal_ok 0.933, false_refusal 0.076, citation_hit 0.867, `count_ok` 0.85; test (`E7_test`): refusal_ok 0.825 → 0.875, false_refusal 0.194 → 0.139, citation_hit 0.778 → 0.806, `count_ok` 0.33 → 0.67, `list_f1` 0.56 → 0.62 względem `E6_test`
-  ([zestawienie](zestawienie.md#2-generacja-pełny-pipeline), [schemat](schematy.md#e7-osobne-pytanie-do-każdej-sceny-i-rozbijanie-pytań-wersja-końcowa)).
-  Poprzednia wersja końcowa E6: dev refusal_ok 0.925, `count_ok` 0.80; test jak E5 (R@5 0.807,
+  ([zestawienie](zestawienie.md#2-generacja-pełny-pipeline), [schemat](schematy.md#e7-osobne-pytanie-do-każdej-sceny-i-rozbijanie-pytań-wersja-końcowa-etapu-chunków)).
+  Wcześniej E6: dev refusal_ok 0.925, `count_ok` 0.80; test jak E5 (R@5 0.807,
   refusal_ok 0.825), bo w teście nie ma pytań o nagłówki.
   Domyślne wartości w `.env.example` zostają jak w starterze (reranking kosztuje ~11–20 s na
   pytanie na CPU, zależnie od obciążenia laptopa).
@@ -69,8 +77,8 @@ porównywany z E7 i `E7_test`. Podsumowanie: [podsumowanie_chunki.md](podsumowan
 1. ~~Commit zmian E6~~ – zrobione 2026-12-20 (6 commitów na `po-e5-rewrite-filtr-zestawienie`).
 2. ~~`ipykernel` w zależnościach deweloperskich~~ – zrobione 2026-12-29 (`uv add --dev ipykernel`,
    grupa `dev` w `pyproject.toml`). (Gałąź `e2-filtr-scen` już usunięta z GitHuba.)
-3. **Największa planowana zmiana: GraphRAG** – scenariusz jako graf (sceny, postacie, miejsca,
-   przedmioty, zdarzenia), opis i etapy w sekcji [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana).
+3. ~~GraphRAG~~ – zrobione 2026-12-29/30 (etapy 1–6, wersja końcowa E9): scenariusz jako graf
+   (sceny, postacie, miejsca, przedmioty, treść, zdarzenia), opis i etapy w sekcji [GraphRAG](#graphrag--scenariusz-jako-graf-zrobione-wersja-końcowa-e9).
 4. Błędy generacji mimo dobrego kontekstu: `blad_ekstrakcji` i `zla_odmowa` to 14 z 20 błędów
    E5 na teście. Poprawki zaimplementowane 2026-12-28 (`CONTEXT_ORDER`, `REFUSAL_RETRY`,
    `SPLIT_QUESTIONS`, sekcja [Generowanie odpowiedzi](#propozycje-poprawek-generacji-zaimplementowane-2026-12-28-do-zmierzenia));
@@ -106,7 +114,13 @@ wersję i porównujemy z `E7_test`. Błędów z testu nie używamy przy strojeni
 jest już opisana (np. q151, q152 przy propozycjach poprawek generacji), więc kolejny wynik na
 teście traktujemy jako orientacyjny.
 
-## GraphRAG – scenariusz jako graf (największa planowana zmiana)
+## GraphRAG – scenariusz jako graf (zrobione, wersja końcowa E9)
+
+**Stan 2026-12-30:** etapy 1–6 zrobione i zmierzone; do wersji końcowej E9 weszły
+`GRAPH_ANSWERS=lists` i `GRAPH_EVENTS=fuse` (`EVENT_TOP=10`), `GRAPH_ANSWERS=expand` zostaje
+eksperymentem, `EVENT_RERANK=prefix` odrzucone. Plan poniżej (model grafu, etapy) zostawiamy
+w pierwotnej postaci z zaznaczeniem, co zrobiono; schemat wersji końcowej:
+[schematy.md](schematy.md#e8--e9-graphrag--scenariusz-jako-graf-wersja-końcowa).
 
 **Po co.** Największe otwarte problemy (ocena ręczna E5, dev) dotyczą wielu scen naraz:
 śledzenie przedmiotu (`ciaglosc_przedmiotu` 0.20), pytania o kilka źródeł (`kilka_zrodel` 0.27),
@@ -158,6 +172,12 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
       [opis](przeplyw_danych.md#postacie-i-przedmioty-z-adnotacji-scen-entitiespy-graphrag-etap-2)):
       adnotacja przez Claude (Opus 5.5) zamiast ekstrakcji przez `4b-mlx` (decyzja autora),
       kontrola automatyczna spójności z etykietami kwestii i tekstem sceny (0 błędów).
+      218 `OBECNA_W`, 57 `WSPOMNIANA_W`, 119 przedmiotów; sceny bez obecnej postaci 48 → 3.
+  - [x] Synonimy przedmiotów – jawna tabela `ITEM_ALIASES` w `entities.py` (2026-12-29):
+        `czapka` → `kominiarka` (s42), `komórka` → `telefon`, `obuwie` → `buty`, `pismo święte` →
+        `biblia`, `banknot` → `pieniądze`; celowo bez `maska` (s47, s102 niejednoznaczne).
+  - [ ] Relacje `Postać –MA / DAJE / ZABIERA→ Przedmiot` – jeszcze nie ma (`Zdarzenie –POWODUJE→
+        Zdarzenie` zrobione w etapie 5).
 - [x] Treść scen w grafie – zrobione 2026-12-29 (`graph_text.py`, `rag graph --scena`,
       `--kwestie`; [opis](przeplyw_danych.md#treść-scen-w-grafie-graph_textpy-graphrag-etap-4)):
       881 kwestii i 460 opisów akcji jako węzły (`MOWI`, `W_SCENIE`, `NASTEPNY`), tekst każdej
@@ -184,12 +204,6 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
   - [x] E9 na zbiorze test (2026-12-30, `eval/baseline/E9_test.*`, commit `9404b5f`): R@5
         0.807 → 0.834, `list_f1` 0.615 → 0.648, pozostałe metryki odpowiedzi jak w E8_test
         (`cited_recall` 0.649 → 0.630).
-      218 `OBECNA_W`, 57 `WSPOMNIANA_W`, 119 przedmiotów; sceny bez obecnej postaci 48 → 3.
-  - [x] Synonimy przedmiotów – jawna tabela `ITEM_ALIASES` w `entities.py` (2026-12-29):
-        `czapka` → `kominiarka` (s42), `komórka` → `telefon`, `obuwie` → `buty`, `pismo święte` →
-        `biblia`, `banknot` → `pieniądze`; celowo bez `maska` (s47, s102 niejednoznaczne).
-  - [ ] Relacje `Postać –MA / DAJE / ZABIERA→ Przedmiot` i `Zdarzenie –POWODUJE→ Zdarzenie`
-        (pytania „dlaczego”) – jeszcze nie ma.
 - [x] Retrieval po grafie (pierwsza wersja): `GRAPH_ANSWERS=expand` – sceny z przedmiotem albo
       postacią w kolejności fabuły zastępują retrieval w pytaniach o przebieg. Do zrobienia:
       fuzja z rankingiem Qdranta zamiast zastąpienia (np. dla q087, gdzie część scen nie ma
@@ -279,7 +293,7 @@ tego wyniku i E6:
 - ~~Agent na `qwen3.5:9b-mlx`~~ – odrzucone 2026-12-28 (zostajemy przy 4b).
 - ~~Odmiana słów w `find_scenes`~~ („kominiarka” nie łapie „kominiarkach”, wyszło przy
   `AGENT_HINTS`) – pominięte przy zamknięciu etapu chunków (2026-12-29, [podsumowanie](podsumowanie_chunki.md#4-zmiany-odrzucone--i-dlaczego)): dotyczy tylko odrzuconego agenta.
-- Związek z [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana): `find_scenes`
+- Związek z [GraphRAG](#graphrag--scenariusz-jako-graf-zrobione-wersja-końcowa-e9): `find_scenes`
   to prosty zalążek wyszukiwania po encjach; graf usuwa jego główną słabość – szukanie po
   dokładnej frazie, której może nie być w tekście.
 
@@ -385,7 +399,7 @@ Każda zmiana jako osobna flaga, pomiar na dev względem E6. Kolejność według
 - [x] **Rozbijanie pytań dwuczęściowych** – zaimplementowane jako `SPLIT_QUESTIONS=llm`
       (`decompose.py`): LLM daje 2–3 podpytania, retrieval osobno dla każdego, wspólny kontekst
       (do 8 fragmentów), odpowiedź na oryginalne pytanie. Obejmuje 22 pytania dev (10
-      `kilka_zrodel`, 8 `ciaglosc_przedmiotu`). Częściowo pokrywa się z [GraphRAG](#graphrag--scenariusz-jako-graf-największa-planowana-zmiana).
+      `kilka_zrodel`, 8 `ciaglosc_przedmiotu`). Częściowo pokrywa się z [GraphRAG](#graphrag--scenariusz-jako-graf-zrobione-wersja-końcowa-e9).
   - [x] Pomiar na 22 pytaniach dwuczęściowych dev (2026-12-28, `eval/baseline/E6_split.*`):
         refusal_ok 0.909 → 0.955, citation_hit 0.818 → 0.909, `cited_recall` 0.607 → 0.689;
         q033, q094: odmowa → odpowiedź; gorzej q053, q023, q083; czas 28 → 77 s

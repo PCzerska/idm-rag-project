@@ -478,14 +478,15 @@ Pole `agent_hints` w bloku `experiment`, w nazwie pliku `…_hints`. Pomiar na d
 
 ## Graf scenariusza z metadanych (`graph.py`, GraphRAG etap 1)
 
-Pierwszy etap GraphRAG ([plan](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana)):
+Pierwszy etap GraphRAG ([plan](TODO.md#graphrag--scenariusz-jako-graf-zrobione-wersja-końcowa-e9)):
 graf z jawnej struktury scenariusza – nagłówków scen, etykiet kwestii i kolejności – **bez LLM**.
 Budowa trwa ułamek sekundy z `data/processed/chunks.jsonl` (bez Qdranta i bez sieci), więc graf
-nie jest zapisywany na dysk. Na razie nie zmienia odpowiedzi systemu (E7 bez zmian); służy do
-zapytań w kodzie i jest podstawą kolejnych etapów.
+nie jest zapisywany na dysk. Sam etap 1 nie zmienia odpowiedzi systemu; jest podstawą kolejnych
+etapów, a odpowiedzi zmieniają dopiero etapy 3 (E8) i 6 (E9, wersja końcowa).
 
 ```bash
 uv run rag graph                          # statystyki, postacie z największą liczbą scen, pary postaci
+uv run rag graph --pary 20                # więcej par postaci występujących razem (domyślnie 10)
 uv run rag graph --postac "ksiądz proboszcz"   # sceny (kolejność fabuły) i miejsca postaci
 uv run rag graph --miejsce zakrystia      # sceny w miejscu
 uv run rag graph --eksport graf.graphml   # zapis do GraphML (Gephi, yEd)

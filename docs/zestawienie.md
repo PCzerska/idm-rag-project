@@ -59,7 +59,7 @@ pytania dołączone do 20 kandydatów przed cross-encoderem. `EVENT_TOP=5`: lepi
 q094), gorzej 0. `EVENT_TOP=10`: R@5 +0.010, MRR +0.017; lepiej 5 (q031, q053, q057, q065, q094),
 gorzej 2 (q073, q096); zysk w `ciaglosc_przedmiotu` (0.719 → 0.744), `kilka_zrodel`
 (0.735 → 0.748) i `agregacja_liczenie` (0.608 → 0.617), pozostałe kategorie bez zmian. Pliki
-w `eval/results/` (eksploracyjne – kod niezacommitowany).
+w `eval/results/` (kod zacommitowany po pomiarach w `d63f68b` i `7700348`).
 
 R19 (2026-12-30) = R18 + `EVENT_RERANK=prefix`: cross-encoder czyta opisy dopasowanych zdarzeń
 przed tekstem sceny. Względem R18: R@5 0.797 → 0.813, MRR 0.933 → 0.938; lepiej 7 pytań (q073,
@@ -116,10 +116,10 @@ Ta sama zmiana zmierzona w różnych konfiguracjach (Δ R@5 / Δ MRR):
 | G12 | **E6** (E5 + `SCENE_COUNT=meta`) | hybrid | pin | cross | premise | 0.787 | 0.925 | 0.086 | **1.00** | 0.857 | 0.709 | 0.80 |
 | G13 | agent (`--agent`, narzędzia) | hybrid | pin | cross | prompt agenta | 0.787* | 0.742 | 0.276 | 0.87 | 0.705 | 0.309 | 0.40 |
 | G14 | E6_lista (E6 + `LIST_MODE=per_scene`) | hybrid | pin | cross | premise | 0.787 | 0.925 | 0.086 | **1.00** | 0.848 | **0.725** | **0.85** |
-| G15 | **E7** – wersja końcowa (E6 + `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm`) | hybrid | pin | cross | premise | 0.787 | 0.933 | 0.076 | **1.00** | 0.867 | **0.725** | **0.85** |
+| G15 | **E7** – wersja końcowa etapu chunków (E6 + `LIST_MODE=per_scene` + `SPLIT_QUESTIONS=llm`) | hybrid | pin | cross | premise | 0.787 | 0.933 | 0.076 | **1.00** | 0.867 | **0.725** | **0.85** |
 | G16 | agent_hints (agent + `AGENT_HINTS=on`) | hybrid | pin | cross | prompt agenta + `HINT_RULES` | 0.787* | 0.733 | 0.286 | 0.87 | 0.714 | 0.300 | 0.55 |
 | G17 | **E8** (E7 + `GRAPH_ANSWERS=lists`) | hybrid | pin | cross | premise | 0.787 | 0.933 | 0.076 | **1.00** | 0.876 | **0.747** | **0.95** |
-| G18 | **E9** (E8 + `GRAPH_EVENTS=fuse`, `EVENT_TOP=10`) | hybrid | pin | cross | premise | 0.797 | **0.942** | **0.067** | **1.00** | **0.905** | 0.734 | **0.95** |
+| G18 | **E9** – wersja końcowa (E8 + `GRAPH_EVENTS=fuse`, `EVENT_TOP=10`) | hybrid | pin | cross | premise | 0.797 | **0.942** | **0.067** | **1.00** | **0.905** | 0.734 | **0.95** |
 | G19 | E9_zdrr (E9 + `EVENT_RERANK=prefix`) | hybrid | pin | cross | premise | **0.813** | 0.925 | 0.076 | 0.93 | **0.905** | 0.655 | **0.95** |
 
 Dodatkowo, sprzed przejścia na `-mlx` (te same 120 pytań, inne tagi modelu – nie porównujemy
@@ -206,7 +206,7 @@ G11 i G12 ([omówienie](zloty_zbior.md#prompt-notes-promptnotes--wynik-negatywny
   `expand` `list_f1` 0.677 i cited_recall 0.602 → 0.759, ale 3 pytania gorzej. `lists` → E8
   ([omówienie](przeplyw_danych.md#odpowiedzi-z-grafu-graph_answers-graph_answerslistsexpand-graphrag-etap-3)).
 - **G19 = E9_zdrr, opis zdarzeń dla cross-encodera** (2026-12-30, `eval/baseline/E9_zdrr.*`, pełny
-  dev, kod niezacommitowany): E9 + `EVENT_RERANK=prefix`. Retrieval jak w R19 (R@5 0.797 → 0.813,
+  dev, `f86f00d-dirty` – kod zacommitowany po pomiarze w `7700348`): E9 + `EVENT_RERANK=prefix`. Retrieval jak w R19 (R@5 0.797 → 0.813,
   MRR 0.933 → 0.938), ale generacja nie zyskuje: refusal_ok 0.942 → 0.925, false_refusal
   0.067 → 0.076, `correct_refusal` 1.00 → 0.93, citation_hit bez zmian (0.905), `cited_recall`
   0.784 → 0.780, `list_f1` 0.734 → 0.655, `count_ok` bez zmian. Lepiej q117 (fałszywa przesłanka
@@ -217,8 +217,8 @@ G11 i G12 ([omówienie](zloty_zbior.md#prompt-notes-promptnotes--wynik-negatywny
   q033 i q039 (odmowy przy prawie tym samym retrievalu – zmienność modelu) oraz q014.
   Wniosek: lepszy ranking nie przekłada się na odpowiedzi modelu 4b; E9 zostaje bez
   `EVENT_RERANK`. Średni czas jak w E9 (50.5 s/pytanie; przebieg szedł przy prawie pełnym swapie).
-- **G18 = E9, retrieval po zdarzeniach** (2026-12-30, `eval/baseline/E9.*`, pełny dev, commit
-  `f86f00d-dirty` – kod etapów 4–6 jeszcze niezacommitowany): E8 + `GRAPH_EVENTS=fuse`
+- **G18 = E9, retrieval po zdarzeniach – wersja końcowa** (2026-12-30, `eval/baseline/E9.*`, pełny
+  dev, `f86f00d-dirty` – kod etapów 4–6 zacommitowany po pomiarze w `d63f68b` i `7700348`): E8 + `GRAPH_EVENTS=fuse`
   `EVENT_TOP=10`. Retrieval jak w R18 (R@5 0.787 → 0.797, MRR 0.916 → 0.933). Względem E8:
   refusal_ok 0.933 → 0.942, false_refusal 0.076 → 0.067, citation_hit 0.876 → 0.905,
   `cited_recall` 0.751 → 0.784, `count_ok` bez zmian (0.95), `list_f1` 0.747 → 0.734.
@@ -534,7 +534,7 @@ bo model częściej źle odczytuje sceny, które dostał, albo odmawia mimo ich 
 z dev w automatycznych metrykach odmów też się na teście nie potwierdził. Przy 40 pytaniach
 to wynik orientacyjny.
 
-Wersja końcowa to **E7** = E6 + osobne pytanie do każdej sceny (`LIST_MODE=per_scene`)
+Wersja końcowa etapu chunków to **E7** = E6 + osobne pytanie do każdej sceny (`LIST_MODE=per_scene`)
 + rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`), gdzie E6 = E5 + liczenie scen w kodzie.
 E6 rozwiązuje pytania „ile scen…” o nagłówki (0.05 w ocenie ręcznej E5), których nie naprawiał
 lepszy ranking – ograniczeniem był top-k i mały model. E7 zmienia, ile model czyta naraz: przy
@@ -556,10 +556,13 @@ Claude). Do wersji z grafem weszły dwie rzeczy: listy scen z grafu (**E8**, `co
 0.876 → 0.905; na teście R@5 0.807 → 0.834 przy odpowiedziach na poziomie E8_test). Opis
 zdarzeń dla cross-encodera (`EVENT_RERANK`) poprawia ranking, ale pogarsza odpowiedzi – odrzucony.
 Wniosek jak przy retrievalu: graf podaje lepsze sceny, ale ograniczeniem odpowiedzi pozostaje
-model 4b. Schemat: [schematy.md](schematy.md#plan-graphrag--scenariusz-jako-graf-etap-1-zrobiony),
-etapy: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana). Pozostałe
+model 4b. **Wersja końcowa systemu: E9** (decyzja 2026-12-30) – na dev lepsza od E7 w R@5,
+refusal_ok, citation_hit, `cited_recall`, `count_ok` i `list_f1`, na teście nie gorsza poza
+`cited_recall` (0.649 → 0.630) przy lepszym retrievalu i `list_f1`. Koszt: ~50 s na pytanie
+zamiast ~36 s. Schemat: [schematy.md](schematy.md#e8--e9-graphrag--scenariusz-jako-graf-wersja-końcowa),
+etapy: [TODO](TODO.md#graphrag--scenariusz-jako-graf-zrobione-wersja-końcowa-e9). Pozostałe
 propozycje poprawek są już zaimplementowane jako flagi (2026-12-28). Zmierzone: osobne pytanie do
-każdej sceny (G14), oba dodatnie razem (E7, G15 – wersja końcowa, potwierdzona na teście), rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`, 22 pytania, dodatnie)
+każdej sceny (G14), oba dodatnie razem (E7, G15 – wersja końcowa etapu chunków, potwierdzona na teście), rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`, 22 pytania, dodatnie)
 druga próba po odmowie (`REFUSAL_RETRY=top`, 24 pytania, efekt zerowy) i kontekst w kolejności
 scen (`CONTEXT_ORDER=scene`, 20 pytań, mieszany) oraz podpowiedzi agenta (`AGENT_HINTS=on`,
 G16, wynik negatywny). Opis:

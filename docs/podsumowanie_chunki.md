@@ -4,7 +4,10 @@ Zamknięcie pierwszej części projektu „Ministranci”, w której scenariusz 
 zbiór chunków (1 scena = 1 chunk) w Qdrancie. Dokument zbiera w jednym miejscu: co zmienialiśmy,
 dlaczego, jak każda zmiana wpłynęła na wynik i jakie wnioski z tego płyną. Stan na 2026-12-29;
 od tej chwili na tej reprezentacji nie robimy nowych przebiegów, a dalszy rozwój to graf
-([GraphRAG](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana)).
+([GraphRAG](TODO.md#graphrag--scenariusz-jako-graf-zrobione-wersja-końcowa-e9)). **Po etapie
+GraphRAG wersją końcową całego systemu jest E9** = E7 + listy scen z grafu + sceny zdarzeń
+w retrievalu ([schemat](schematy.md#e8--e9-graphrag--scenariusz-jako-graf-wersja-końcowa),
+[zestawienie](zestawienie.md#podsumowanie)); ten dokument opisuje stan do E7.
 
 Szczegóły, do których odsyłamy: tabele wszystkich pomiarów – [zestawienie.md](zestawienie.md),
 omówienia pojedynczych pomiarów z przykładami pytań – [zloty_zbior.md](zloty_zbior.md), metryki
@@ -13,7 +16,7 @@ działanie modułów – [przeplyw_danych.md](przeplyw_danych.md).
 
 ## 1. Wynik w skrócie
 
-**Wersja końcowa: E7** = hybrid search (dense + BM25) + filtr scen `pin` + reranking
+**Wersja końcowa etapu chunków: E7** = hybrid search (dense + BM25) + filtr scen `pin` + reranking
 cross-encoderem + prompt `premise` + liczenie scen w kodzie (`SCENE_COUNT=meta`) + osobne pytanie
 do każdej sceny przy listach (`LIST_MODE=per_scene`) + rozbijanie pytań dwuczęściowych
 (`SPLIT_QUESTIONS=llm`). LLM `qwen3.5:4b-mlx`, embeddingi `qwen3-embedding:0.6b`, top-k = 5.
@@ -160,8 +163,8 @@ Graf (sceny, postacie, miejsca, przedmioty i relacje między nimi) adresuje prob
 bez zwiększania kontekstu: pytania o liczbę i listy po treści rozwiązuje zapytanie do grafu (jak
 `SCENE_COUNT=meta` dla nagłówków), a pytania o ciągłość dostają wszystkie powiązane sceny
 w kolejności fabuły. Chunki scen zostają jako warstwa tekstu, do której graf odsyła. Plan:
-[TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana), schemat:
-[schematy.md](schematy.md#plan-graphrag--scenariusz-jako-graf-etap-1-zrobiony). Punkt odniesienia dla
+[TODO](TODO.md#graphrag--scenariusz-jako-graf-zrobione-wersja-końcowa-e9), schemat:
+[schematy.md](schematy.md#e8--e9-graphrag--scenariusz-jako-graf-wersja-końcowa). Punkt odniesienia dla
 grafu: E7 na dev (`eval/baseline/E7.*`) i raz na teście (`eval/baseline/E7_test.*`).
 
 ## 8. Odtworzenie wyników

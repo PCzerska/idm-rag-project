@@ -77,8 +77,9 @@ Pole `zbior` (w `pytania.jsonl`: `split`) mówi, do czego służy pytanie:
   (commit `70c6edf`) według zasad niżej. Pomiar końcowy E5: 2026-12-06 (`eval/baseline/E5_test.*`);
   pomiar odniesienia E1 na teście: 2026-12-06 (`eval/baseline/E1_test.*`). Porównanie:
   [zestawienie.md](zestawienie.md#5-dev-a-test-e1-i-e5-na-zbiorze-test). Później raz na teście
-  zmierzono E6 (`E6_test`, 2026-12-20), agenta (`agent_test`, 2026-12-28) i wersję końcową E7
-  (`E7_test`, 2026-12-29).
+  zmierzono E6 (`E6_test`, 2026-12-20), agenta (`agent_test`, 2026-12-28), wersję końcową etapu
+  chunków E7 (`E7_test`, 2026-12-29), E8 (`E8_test`, 2026-12-29) i wersję końcową E9
+  (`E9_test`, 2026-12-30).
 
 Wybór części: `make eval ARGS="--split dev"`. Bez `--split` liczone są wszystkie 160 pytań,
 razem z testowymi – **eksperymenty uruchamiaj zawsze z `--split dev`**.
