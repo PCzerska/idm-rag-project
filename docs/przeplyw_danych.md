@@ -778,6 +778,10 @@ Pełny pomiar z generacją **E9** = E8 + `GRAPH_EVENTS=fuse` `EVENT_TOP=10` (dev
 fałszywych odmów i trafniejsze cytaty; ceną jest czas (36 → 50 s/pytanie), bo cross-encoder ocenia
 do 30 kandydatów w każdym retrievalu, również w podpytaniach `SPLIT_QUESTIONS`.
 
+Na zbiorze test (`eval/baseline/E9_test.*`, jednorazowo) retrieval zyskuje więcej niż na dev
+(R@5 0.807 → 0.834 względem E8_test), ale metryki odpowiedzi prawie się nie zmieniają: refusal_ok,
+citation_hit i `count_ok` jak w E8_test, `list_f1` 0.615 → 0.648, `cited_recall` 0.649 → 0.630.
+
 ## Odpowiedzi z grafu (`graph_answers`, `GRAPH_ANSWERS=lists|expand`, GraphRAG etap 3)
 
 Pytania „w których / w ilu scenach jest X” (postać albo przedmiot) mają w grafie gotową

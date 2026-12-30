@@ -181,7 +181,9 @@ rozwiązać zapytanie do grafu (kod), a reszta dostaje kontekst złożony po gra
         retrieval lepszy (R@5 0.813), generacja nie – refusal_ok 0.942 → 0.925, `list_f1`
         0.734 → 0.655 (głównie q081); E9 zostaje bez `EVENT_RERANK`.
   - [ ] Opis zdarzenia w kontekście dla modelu (dziś widzi tylko tekst sceny).
-  - [ ] E9 na zbiorze test – dopiero jeśli E9 zostaje wersją końcową (jednorazowo).
+  - [x] E9 na zbiorze test (2026-12-30, `eval/baseline/E9_test.*`, commit `9404b5f`): R@5
+        0.807 → 0.834, `list_f1` 0.615 → 0.648, pozostałe metryki odpowiedzi jak w E8_test
+        (`cited_recall` 0.649 → 0.630).
       218 `OBECNA_W`, 57 `WSPOMNIANA_W`, 119 przedmiotów; sceny bez obecnej postaci 48 → 3.
   - [x] Synonimy przedmiotów – jawna tabela `ITEM_ALIASES` w `entities.py` (2026-12-29):
         `czapka` → `kominiarka` (s42), `komórka` → `telefon`, `obuwie` → `buty`, `pismo święte` →

@@ -19,7 +19,7 @@ chunków – argumentacja zmian i wnioski w jednym miejscu: [podsumowanie_chunki
 - **Szum**: 1 pytanie = 0.8 p.p. w metrykach ogółem, w kategorii 3–20 p.p. (kategorie mają
   5–30 pytań: `falszywa_przeslanka` i `spoza_zakresu` po 5, `kilka_zrodel` 30).
   Różnice ogółem poniżej ~0.02 traktujemy jako brak efektu.
-- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E6, `E7`, `E8`, `E9`, `E9_zdrr`, `E6_lista`, `E6_split`, `E6_retry`, `E6_ctx`, `agent`, `agent_hints`, `graf_lists_18`, `graf_expand_18`, `E1_test`, `E5_test`, `E6_test`, `E7_test`, `E8_test`, `agent_test`), pozostałe
+- **Pliki**: pomiary referencyjne w `eval/baseline/` (E1…E6, `E7`, `E8`, `E9`, `E9_zdrr`, `E6_lista`, `E6_split`, `E6_retry`, `E6_ctx`, `agent`, `agent_hints`, `graf_lists_18`, `graf_expand_18`, `E1_test`, `E5_test`, `E6_test`, `E7_test`, `E8_test`, `E9_test`, `agent_test`), pozostałe
   w `eval/results/` (poza gitem) – znacznik czasu w kolumnie „pomiar”. Pomiary z `-dirty`
   w `git_commit` są eksploracyjne (kod niezacommitowany w chwili pomiaru).
 - Porównanie dowolnych plików obok siebie: `uv run python scripts/summ.py <pliki>`.
@@ -471,6 +471,18 @@ wolniejsze o 5–25 s – zmienność obciążenia, bo ścieżka się nie zmieni
 pogarsza testu i przyspiesza pytania obsłużone grafem, ale na teście poprawy nie widać –
 w teście pytania o liczbę dotyczą głównie treści scen, nie samej obecności encji.
 
+**E9 na zbiorze test** (`eval/baseline/E9_test.*`, 2026-12-30, jednorazowy pomiar wersji z G18,
+commit `9404b5f`, czysty kod): retrieval lepszy niż w E7_test/E8_test – R@3 0.711 → 0.752, R@5
+0.807 → 0.834, MRR 0.882 → 0.884 (lepiej q142 i q155, gorzej żadne), czyli zysk z dev
+(R@5 +0.010) utrzymuje się i jest większy. Odpowiedzi: refusal_ok (0.875), false_refusal (0.139),
+`correct_refusal` (1.00), citation_hit (0.806) i `count_ok` (0.667) bez zmian; `list_f1`
+0.615 → 0.648 (q153), `cited_recall` 0.649 → 0.630. Lepiej q142 (`ciaglosc_przedmiotu`: druga
+scena w top-5 i zacytowana, `cited_recall` 0.5 → 1.0) i q153 (`list_f1` 0.4 → 0.5); gorzej
+`cited_recall` w q135–q137 (`kilka_zrodel`: odpowiedź poprawna, ale cytuje 1 z 2–3 scen).
+Średni czas 46.3 → 45.3 s/pytanie. Wniosek: zdarzenia z grafu poprawiają retrieval także na
+teście, ale model 4b prawie nie zamienia tego na lepsze odpowiedzi – na teście zmiana jest
+w granicach szumu (2 pytania lepiej, 3 gorzej w `cited_recall`).
+
 ### Ocena ręczna pełnych arkuszy (2026-12-16)
 
 Wszystkie 200 odpowiedzi ocenione ręcznie i sprawdzone z tekstem scenariusza (zastępuje ocenę
@@ -511,7 +523,9 @@ Wersja opisowa z argumentacją każdej zmiany: [podsumowanie_chunki.md](podsumow
 | druga próba po odmowie (`REFUSAL_RETRY=top`) | – | ~0 (1 z 9 fałszywych odmów naprawiona częściowo, poprawne odmowy bez zmian) | +1 wywołanie LLM przy odmowie z wysokim score | odrzucone |
 | rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`) | – | dodatni na 22 pytaniach dwuczęściowych (false_refusal −0.05, citation_hit +0.09, `cited_recall` +0.08); na pełnym dev razem z per_scene (E7) refusal_ok +0.008, citation_hit +0.010; na teście q136 odmowa → odpowiedź, gorzej q138 | ~+45 s na pytanie dwuczęściowe | w E7 |
 | osobne pytanie do każdej sceny (`LIST_MODE=per_scene`) | – | średni dla list i liczenia po treści (`count_ok` 0.80 → 0.85, `list_f1` +0.016 na dev); **duży na teście** w E7 (`count_ok` 0.33 → 0.67, q150 odmowa → odpowiedź) | +10 krótkich wywołań LLM na pytanie listy | w E7 |
-| GraphRAG (scenariusz jako graf) | niezmierzone | niezmierzone | ekstrakcja grafu: 140 wywołań LLM (raz) | planowane |
+| GraphRAG: listy scen z grafu (`GRAPH_ANSWERS=lists`) | – | dodatni na dev (`count_ok` 0.85 → 0.95, `list_f1` +0.022), na teście 0 (graf obsługuje 1 pytanie) | ~0 (6 pytań bez LLM) | w E8 |
+| GraphRAG: retrieval po zdarzeniach (`GRAPH_EVENTS=fuse`, `EVENT_TOP=10`) | mały dodatni (R@5 +0.010 dev, +0.027 test) | dodatni na dev (citation_hit +0.029, refusal_ok +0.009), ~0 na teście | +14 s/pytanie (więcej kandydatów dla cross-encodera); adnotacja zdarzeń ręczna (Claude) | w E9 |
+| opis zdarzeń dla cross-encodera (`EVENT_RERANK=prefix`) | dodatni (R@5 +0.016 dev) | ujemny na dev (refusal_ok −0.017, `list_f1` −0.079) | ~0 | odrzucone |
 
 Najwięcej dał **retrieval** (hybrid + reranking): wyższy recall utrzymuje się na zbiorze
 testowym (R@5 +0.11), a błędów z braku sceny w kontekście jest tam mniej (11 → 6).
@@ -535,13 +549,14 @@ pojawia się…” – w teście to wszystkie pytania o liczbę), śledzenie prz
 o kilka źródeł (0.27). Fałszywa przesłanka wypada dobrze (0.80) – niskie refusal_ok (0.20) to
 głównie skutek heurystyki odmów ([TODO](TODO.md)).
 
-**Dalszy rozwój: GraphRAG** (planowane, bez pomiarów). Otwarte problemy łączy to, że odpowiedź
-jest rozłożona na wiele scen, a retrieval „1 scena = 1 chunk, top-k = 5” podaje modelowi tylko
-kilka z nich. W GraphRAG scenariusz jest dodatkowo zapisany jako graf: sceny, postacie, miejsca
-i przedmioty połączone relacjami (kto występuje gdzie, gdzie pojawia się przedmiot, co następuje
-po czym). Pytania o liczbę i listy po treści może wtedy rozwiązać zapytanie do grafu (jak
-`SCENE_COUNT=meta` dla nagłówków), a pytania o ciągłość dostają wszystkie powiązane sceny
-w kolejności fabuły. Schemat: [schematy.md](schematy.md#plan-graphrag--scenariusz-jako-graf-etap-1-zrobiony),
+**GraphRAG** (etapy 1–6, zmierzone 2026-12-29/30). Scenariusz jest dodatkowo grafem: sceny,
+postacie, miejsca, przedmioty, treść scen i zdarzenia z relacjami przyczynowymi (adnotacja
+Claude). Do wersji z grafem weszły dwie rzeczy: listy scen z grafu (**E8**, `count_ok` na dev
+0.85 → 0.95) i sceny zdarzeń jako kandydaci retrievalu (**E9**, citation_hit na dev
+0.876 → 0.905; na teście R@5 0.807 → 0.834 przy odpowiedziach na poziomie E8_test). Opis
+zdarzeń dla cross-encodera (`EVENT_RERANK`) poprawia ranking, ale pogarsza odpowiedzi – odrzucony.
+Wniosek jak przy retrievalu: graf podaje lepsze sceny, ale ograniczeniem odpowiedzi pozostaje
+model 4b. Schemat: [schematy.md](schematy.md#plan-graphrag--scenariusz-jako-graf-etap-1-zrobiony),
 etapy: [TODO](TODO.md#graphrag--scenariusz-jako-graf-największa-planowana-zmiana). Pozostałe
 propozycje poprawek są już zaimplementowane jako flagi (2026-12-28). Zmierzone: osobne pytanie do
 każdej sceny (G14), oba dodatnie razem (E7, G15 – wersja końcowa, potwierdzona na teście), rozbijanie pytań dwuczęściowych (`SPLIT_QUESTIONS=llm`, 22 pytania, dodatnie)
