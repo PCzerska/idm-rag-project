@@ -19,8 +19,8 @@ Scenariusz jest dzielony na sceny poza starterem (`prepare_data.py` → `screenp
 (loadery PDF/MD/TXT, normalizacja, strategie chunkingu) jest usunięta – README nadal ją opisuje.
 LLM, embeddingi, structured output i agent działają przez **LangChain**, ocena treści odpowiedzi
 przez **Ragas**. Dokumentacja projektu: `docs/` (przepływ danych, notatki
-o danych, ewaluacja, złoty zbiór, zestawienie pomiarów, schematy wersji E1–E9, podsumowanie etapu
-chunków, TODO). Etapy „RAG na chunkach scen” (E1–E7) i GraphRAG (E8–E9) są zamknięte; **wersja
+o danych, ewaluacja, złoty zbiór, zestawienie pomiarów, schematy wersji E1–E9, krótki przegląd
+wersji i ich wyników `docs/wersje.md`, podsumowanie etapu chunków, TODO). Etapy „RAG na chunkach scen” (E1–E7) i GraphRAG (E8–E9) są zamknięte; **wersja
 końcowa to E9** (E7 + listy scen z grafu + sceny zdarzeń w retrievalu, `docs/schematy.md`).
 Nowe pomiary porównujemy z E9.
 

@@ -4,7 +4,7 @@ Lista zadań rozwojowych systemu. Uzasadnienia i wyniki: [notatki_dane.md](notat
 [notatki_testy.md](notatki_testy.md), opis przepływu danych: [przeplyw_danych.md](przeplyw_danych.md),
 ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_zbior.md) (zbiór i wyniki),
 [zestawienie.md](zestawienie.md) (wszystkie pomiary i wkład składników),
-[schematy.md](schematy.md) (schematy wersji E1–E9), [podsumowanie_chunki.md](podsumowanie_chunki.md)
+[schematy.md](schematy.md) (schematy wersji E1–E9), [wersje.md](wersje.md) (krótki przegląd wersji i wyników), [podsumowanie_chunki.md](podsumowanie_chunki.md)
 (zamknięcie etapu chunków: zmiany, wpływ, wnioski).
 
 **Etap „RAG na chunkach scen” (E1–E7) jest zamknięty (2026-12-29)**, podsumowanie:
