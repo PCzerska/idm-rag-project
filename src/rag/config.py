@@ -22,6 +22,8 @@ QUERY_REWRITE_MODES = ("off", "rewrite", "hyde")
 SCENE_COUNT_MODES = ("off", "meta")
 LIST_MODES = ("off", "per_scene")
 GRAPH_ANSWER_MODES = ("off", "lists", "expand")
+GRAPH_EVENT_MODES = ("off", "fuse")
+EVENT_RERANK_MODES = ("off", "prefix")
 CONTEXT_ORDERS = ("rank", "scene")
 REFUSAL_RETRY_MODES = ("off", "top")
 SPLIT_QUESTION_MODES = ("off", "llm")
@@ -101,6 +103,13 @@ class Settings:
     # w ilu scenach jest X” – listę składa kod z grafu) | expand (lists + sceny z grafu jako
     # kontekst pytań o przebieg: „prześledź…”, „w których scenach … i co się dzieje”).
     graph_answers: str = "off"
+    # Retrieval po zdarzeniach z grafu (rag/event_search.py): off | fuse – sceny `event_top`
+    # zdarzeń najbardziej podobnych do pytania dołączane do kandydatów przed rerankingiem.
+    graph_events: str = "off"
+    event_top: int = 5
+    # Opis zdarzeń dla cross-encodera (rag/event_search.py): off | prefix – przed tekstem sceny
+    # dopisujemy opisy dopasowanych zdarzeń (tylko do scoringu; model dostaje sam tekst sceny).
+    event_rerank: str = "off"
     # Kolejność fragmentów w kontekście (rag/generate.py): rank (ranking) | scene (kolejność scen
     # w scenariuszu – pytania „za pierwszym razem…”, śledzenie przedmiotu).
     context_order: str = "rank"
@@ -144,6 +153,17 @@ class Settings:
         if self.graph_answers not in GRAPH_ANSWER_MODES:
             raise ValueError(
                 f"GRAPH_ANSWERS={self.graph_answers!r}; dozwolone: {GRAPH_ANSWER_MODES}"
+            )
+        if self.graph_events not in GRAPH_EVENT_MODES:
+            raise ValueError(f"GRAPH_EVENTS={self.graph_events!r}; dozwolone: {GRAPH_EVENT_MODES}")
+        if self.event_top < 1:
+            raise ValueError("EVENT_TOP musi być dodatnie (np. 5)")
+        if self.event_rerank not in EVENT_RERANK_MODES:
+            raise ValueError(f"EVENT_RERANK={self.event_rerank!r}; dozwolone: {EVENT_RERANK_MODES}")
+        if self.event_rerank != "off" and (self.graph_events == "off" or self.rerank == "off"):
+            raise ValueError(
+                "EVENT_RERANK=prefix działa tylko z GRAPH_EVENTS=fuse i RERANK=cross "
+                "(opis zdarzenia czyta cross-encoder). Włącz oba albo ustaw EVENT_RERANK=off."
             )
         if self.list_candidates < 1:
             raise ValueError("LIST_CANDIDATES musi być dodatnie (np. 10)")
@@ -211,6 +231,9 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         list_mode=_env("LIST_MODE", "off"),
         list_candidates=int(_env("LIST_CANDIDATES", "10")),
         graph_answers=_env("GRAPH_ANSWERS", "off"),
+        graph_events=_env("GRAPH_EVENTS", "off"),
+        event_top=int(_env("EVENT_TOP", "5")),
+        event_rerank=_env("EVENT_RERANK", "off"),
         context_order=_env("CONTEXT_ORDER", "rank"),
         refusal_retry=_env("REFUSAL_RETRY", "off"),
         refusal_retry_min_score=float(_env("REFUSAL_RETRY_MIN_SCORE", "1.0")),

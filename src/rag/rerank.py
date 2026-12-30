@@ -66,9 +66,14 @@ def rerank(
     k: int,
     model_name: str,
     pinned_scenes: Iterable[str] = (),
+    texts: list[str] | None = None,
 ) -> list[Hit]:
-    """Top-k kandydatów po rerankingu; chunki przypiętych scen (pole `scena`) zostają na początku."""
-    scores = score_pairs(query, [h.text for h in hits], model_name)
+    """Top-k kandydatów po rerankingu; chunki przypiętych scen (pole `scena`) zostają na początku.
+
+    `texts` – opcjonalnie inne teksty do scoringu niż `Hit.text` (np. z opisem zdarzenia,
+    `EVENT_RERANK=prefix`); zwracane hity mają niezmieniony `text`.
+    """
+    scores = score_pairs(query, texts if texts is not None else [h.text for h in hits], model_name)
     scored = [replace(h, score=s) for h, s in zip(hits, scores, strict=True)]
     pinned = set(pinned_scenes)
 

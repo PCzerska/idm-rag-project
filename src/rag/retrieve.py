@@ -2,7 +2,9 @@
 
 Kroki: opcjonalnie przepisanie pytania przez LLM (`QUERY_REWRITE`, `query_rewrite.py`) →
 embedding pytania → wyszukiwanie w Qdrancie (dense albo hybrid, `RETRIEVAL`; filtr scen,
-`SCENE_FILTER`) → opcjonalnie reranking cross-encoderem (`RERANK`, `rerank.py`).
+`SCENE_FILTER`) → opcjonalnie sceny ze zdarzeń grafu (`GRAPH_EVENTS`, `event_search.py`) →
+opcjonalnie reranking cross-encoderem (`RERANK`, `rerank.py`; z `EVENT_RERANK=prefix` widzi
+też opisy dopasowanych zdarzeń).
 `filters` to dodatkowe warunki na metadane (`rag ask --filter`, `filters.py`).
 """
 
@@ -85,9 +87,22 @@ def retrieve(
         payload = dict(p.payload or {})
         hits.append(Hit(text=payload.pop("text", ""), score=p.score, metadata=payload))
     _check_embed_model(hits, settings)
+    if settings.graph_events != "off" and not sq.is_passage:
+        # GraphRAG: sceny zdarzeń podobnych do pytania jako dodatkowi kandydaci (event_search.py)
+        from rag.event_search import fuse_event_scenes
+
+        hits = fuse_event_scenes(
+            query, vector, hits, settings, collection, rerank_follows=settings.rerank != "off"
+        )
     if settings.rerank != "off":
         pinned = pinned_scene_ids(client, collection, query, settings.scene_filter)
-        hits = rerank(query, hits, k, settings.rerank_model, pinned)
+        texts = None
+        if settings.event_rerank != "off" and settings.graph_events != "off":
+            # cross-encoder czyta też opisy dopasowanych zdarzeń (EVENT_RERANK=prefix)
+            from rag.event_search import rerank_text
+
+            texts = [rerank_text(h, settings) for h in hits]
+        hits = rerank(query, hits, k, settings.rerank_model, pinned, texts)
     return hits
 
 

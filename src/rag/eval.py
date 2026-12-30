@@ -673,6 +673,17 @@ def describe_experiment(
         "scene_count": settings.scene_count if generate and not agent else None,
         "list_mode": settings.list_mode if generate and not agent else None,
         "graph_answers": _option(settings, "graph_answers", "off", generate and not agent),
+        "graph_events": _option(settings, "graph_events", "off", True),
+        "event_top": (
+            getattr(settings, "event_top", None)
+            if getattr(settings, "graph_events", "off") != "off"
+            else None
+        ),
+        "event_rerank": (
+            getattr(settings, "event_rerank", "off")
+            if getattr(settings, "graph_events", "off") != "off"
+            else None
+        ),
         "list_candidates": (
             settings.list_candidates
             if generate and not agent and settings.list_mode != "off"
@@ -739,6 +750,10 @@ def experiment_label(experiment: dict[str, Any], golden: str) -> str:
         parts.append(f"licz-{experiment['scene_count']}")
     if (experiment.get("list_mode") or "off") != "off":
         parts.append(f"lista-{experiment['list_mode']}")
+    if (experiment.get("graph_events") or "off") != "off":
+        parts.append(f"zdarz-{experiment['graph_events']}{experiment.get('event_top') or ''}")
+        if (experiment.get("event_rerank") or "off") != "off":
+            parts.append(f"zdrr-{experiment['event_rerank']}")
     if (experiment.get("graph_answers") or "off") != "off":
         parts.append(f"graf-{experiment['graph_answers']}")
     if (experiment.get("context_order") or "rank") != "rank":
@@ -783,6 +798,9 @@ def experiment_markdown(experiment: dict[str, Any]) -> str:
         "list_mode": "listy scen (LIST_MODE)",
         "list_candidates": "kandydaci dla LIST_MODE",
         "graph_answers": "odpowiedzi z grafu (GRAPH_ANSWERS)",
+        "graph_events": "retrieval po zdarzeniach (GRAPH_EVENTS)",
+        "event_top": "zdarzenia w EVENT_TOP",
+        "event_rerank": "opis zdarzeń dla cross-encodera (EVENT_RERANK)",
         "context_order": "kolejność kontekstu (CONTEXT_ORDER)",
         "refusal_retry": "druga próba po odmowie (REFUSAL_RETRY)",
         "refusal_retry_min_score": "próg score dla REFUSAL_RETRY",
