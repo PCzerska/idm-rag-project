@@ -13,6 +13,17 @@ ewaluacja: [ewaluacja.md](ewaluacja.md) (jak mierzyć), [zloty_zbior.md](zloty_z
 **Rozwój systemu jest zakończony (2026-12-30), wersja końcowa: E9.** Otwarte punkty niżej to
 pomysły na dalszą pracę, nie zaległości.
 
+## Po zakończeniu rozwoju (przed Demo Day 2027-01-11)
+
+- [x] Ocena `E9_test` i `agent_test` (2026-12-31): 21/40 i 20/40, E1_test i E5_test po 20/40 –
+      [wersje.md](wersje.md#poprawność-odpowiedzi-na-teście-ocena-ręczna).
+- [x] Sekcja „Ograniczenia” w [wersje.md](wersje.md#ograniczenia), uruchomienie wersji końcowej:
+      [uruchomienie.md](uruchomienie.md), `.env.e9.example`.
+- [ ] Powtórzyć `E9` (dev) z czystego commita (obecny pomiar ma `-dirty`), opisać `E7_test` (`-dirty`).
+- [ ] PR wersji końcowej do `main`, usunięcie zbędnych gałęzi (`e6-agent`, `e6-agent-fix`,
+      `agent-narzedzia`, `po-e5-rewrite-filtr-zestawienie` po scaleniu).
+- [ ] Demo Day: slajdy (na bazie `wersje.md`), 3–4 pytania do pokazu sprawdzone pod kątem czasu.
+
 ## Stan obecny
 
 - Źródło wiedzy: scenariusz (PDF) → 140 chunków (1 scena = 1 chunk, linia `Postacie:` w tekście

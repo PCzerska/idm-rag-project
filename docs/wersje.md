@@ -70,6 +70,50 @@ zmieniają testu, bo test prawie nie ma pytań, które obsługują (liczenie po 
 scen jednej postaci lub przedmiotu). E9 poprawia retrieval i `list_f1`, odpowiedzi poza tym
 bez zmian (`cited_recall` 0.649 → 0.630).
 
+## Poprawność odpowiedzi na teście (ocena ręczna)
+
+Metryki wyżej liczy kod; nie mówią, czy odpowiedź jest **poprawna**. Tę mierzy ocena arkusza
+`_ocena.csv` (`poprawna` / `bledna` / `poprawna_odmowa`, `rag grade`) według tych samych zasad
+dla wszystkich pomiarów: odpowiedź częściowa albo z dopisanym błędnym faktem = `bledna`, odmowa
+bez sprostowania przy fałszywej przesłance = `poprawna_odmowa`.
+
+| pomiar | poprawne | dokładność | `brak_fragmentu` | `blad_ekstrakcji` | `zla_odmowa` | `halucynacja` |
+|---|---|---|---|---|---|---|
+| E1_test | 20/40 | 0.50 | 11 | 8 | 1 | 0 |
+| E5_test | 20/40 | 0.50 | 6 | 10 | 4 | 0 |
+| **E9_test** | **21/40** | **0.53** | 5 | 10 | 3 | 1 |
+| agent_test | 20/40 | 0.50 | 8 | 10 | 0 | 2 |
+
+E1_test i E5_test ocenił człowiek z tekstem scenariusza (2026-12-16); E9_test i agent_test
+(2026-12-31) – model (Claude) na podstawie odpowiedzi wzorcowej i fraz ze scen ze złotego zbioru,
+według tych samych zasad, z oznaczeniem `NIEPEWNE` w `uwagach` (E9: 3 odpowiedzi, agent: 4).
+Różnica 21 vs 20 to jedno pytanie – w granicach szumu (1 pytanie = 2,5 p.p.).
+
+**Wniosek:** od E1 do E9 lepszy retrieval zmniejsza `brak_fragmentu` (11 → 5), ale liczba
+poprawnych odpowiedzi praktycznie się nie zmienia – rosną błędy ekstrakcji (8 → 10): model 4b
+dostaje właściwe sceny i źle z nich wyciąga odpowiedź (odwrócona kolejność zdarzeń w q145, q146,
+zły powód w q140, odmowy mimo sceny w q125, q128, q139). E9 naprawia względem E5 liczenie scen
+(q151, q152), psuje q129. Agent na teście ma inny rozkład błędów (brak odmów mimo sceny, więcej
+scen, do których narzędzia nie dotarły), ale tę samą dokładność co E1 i E5.
+
+## Ograniczenia
+
+- **Mały zbiór test**: 40 pytań, 1 pytanie = 2,5 p.p.; różnice poniżej ~2 pytań to szum.
+- **Zysk E6 i E8 potwierdzony tylko na dev**: reguły liczenia po nagłówkach i listy z grafu
+  powstały na pytaniach dev, a test prawie nie ma takich pytań – wynik dev jest optymistyczny.
+- **Heurystyki odpowiedzi** (`is_refusal`, `count_ok`, `list_f1`) nie sprawdzają treści; nie
+  widzą m.in. przyjętej fałszywej przesłanki (agent na teście) – dlatego ocena ręczna wyżej.
+- **Ocena E9_test i agent_test przez model**, nie człowieka (opis wyżej); przy E1_test i E5_test
+  ocena ręczna ze scenariuszem.
+- **Pomiary z `-dirty`**: `E9` (dev) i `E7_test` mierzono na niezacommitowanym kodzie
+  (`git_commit` z `-dirty`) – według [ewaluacja.md](ewaluacja.md) nie są referencyjne; `E9_test`
+  jest z czystego commita.
+- **Model**: wszystko na `qwen3.5:4b-mlx`; większego modelu nie sprawdzaliśmy na wersji końcowej
+  (`9b` tylko w E2), więc teza „ograniczeniem jest model” opiera się na rozkładzie błędów.
+- **Graf**: przedmioty, obecność postaci i zdarzenia pochodzą z adnotacji scen przygotowanych
+  przez LLM (`graph/*.jsonl`), nie wprost z tekstu scenariusza.
+- **Czas**: ~50 s na pytanie (E1: ~8 s), na MacBooku; na CPU bez GPU wolniej.
+
 ## Sprawdzone i odrzucone
 
 | zmiana | wynik (dev) |
@@ -95,6 +139,12 @@ bez zmian (`cited_recall` 0.649 → 0.630).
    głównym ograniczeniem (`EVENT_RERANK` poprawił ranking, a pogorszył odpowiedzi).
 4. **Koszt**: wersja końcowa odpowiada w ~50 s na pytanie (E1: ~8 s); większość czasu to
    cross-encoder na CPU i dodatkowe wywołania LLM przy listach i pytaniach dwuczęściowych.
+5. **Poprawność odpowiedzi na teście nie wzrosła** (E1 0.50 → E9 0.53, w granicach szumu,
+   [ocena ręczna](#poprawność-odpowiedzi-na-teście-ocena-ręczna)): system coraz lepiej znajduje
+   sceny, ale model 4b nie zamienia tego na więcej poprawnych odpowiedzi.
+6. **Agent z narzędziami (etap E3 kursu)** przy 4b nie zastępuje potoku: na dev gorszy we
+   wszystkich metrykach poza fałszywą przesłanką, na teście ta sama dokładność co E1 (0.50).
 
-Włączenie wersji końcowej: lista zmiennych `.env` w
+Włączenie wersji końcowej: [uruchomienie.md](uruchomienie.md) (gotowy `.env.e9.example`, także
+na Windowsie / bez GPU), lista zmiennych w
 [schematy.md](schematy.md#e8--e9-graphrag--scenariusz-jako-graf-wersja-końcowa).

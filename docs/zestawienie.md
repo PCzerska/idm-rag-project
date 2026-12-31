@@ -493,7 +493,20 @@ skróconego arkusza z 2026-12-12):
 | E1_test | 20/40 | 0.50 | 11 | 8 | 1 | 0 |
 | E5_test | 20/40 | 0.50 | 6 | 10 | 4 | 0 |
 | E5 (dev) | 55/120 | 0.46 | 30 | 28 | 2 | 5 |
+| E9_test¹ | 21/40 | 0.53 | 5 | 10 | 3 | 1 |
+| agent_test¹ | 20/40 | 0.50 | 8 | 10 | 0 | 2 |
 
+¹ 2026-12-31, ocena modelu (Claude) na podstawie odpowiedzi wzorcowej i fraz ze złotego zbioru,
+według tych samych zasad co E1_test i E5_test; niepewne oceny oznaczone `NIEPEWNE` w `uwagach`
+(E9: q133, q135, q142; agent: q125, q131, q135, q136).
+
+- **E9 na teście: 21/40, praktycznie jak E1 i E5 (20/40).** Względem E5 naprawia liczenie scen
+  (q151, q152), psuje q129 (dzierganie czapek przypisane Kurczakom). Bez zmian zostają odwrócone
+  kolejności zdarzeń (q145, q146), zły powód (q140) i odmowy mimo sceny w kontekście (q125, q128,
+  q139). `brak_fragmentu` maleje od E1 (11 → 5), błędów ekstrakcji przybywa (8 → 10).
+- **Agent na teście: 20/40.** Trafia tam, gdzie E5/E9 odmawiają (q125, q128, q143, q145), ale
+  przyjmuje fałszywą przesłankę (q156), zmyśla (q141, q159) i przy liczeniu zostaje z niepełną
+  listą, gdy `find_scenes` nie zwróci wszystkich scen (q150–q153).
 - **Na teście E1 i E5 mają tę samą dokładność.** E5 naprawia 5 pytań (q123, q144, q149, q154,
   q155) i psuje 5 innych (q125, q128, q131, q133, q140).
 - **Zmienia się przyczyna błędów**: lepszy retrieval zmniejsza `brak_fragmentu` (11 → 6), ale
