@@ -5,7 +5,7 @@ Format złotego zbioru (JSONL, jeden obiekt na linię):
      "tags": ["fakt_jedna_scena", "latwe", "fakt"], "needs_review": false,
      "elements": ["13A", "19"], "numbers": [4], "split": "dev"}
 
-`source_ids` to identyfikatory źródeł niezależne od chunkingu (patrz `ingest.source_ids_for`).
+`source_ids` to identyfikatory źródeł niezależne od chunkingu (patrz `prepared.source_ids_for_prepared`).
 Pusta lista oznacza pytanie spoza dokumentów – oczekujemy, że model odmówi odpowiedzi.
 `tags` = [kategoria, trudność, typ odpowiedzi]; wyniki są raportowane też per kategoria i trudność.
 `elements` (lista oczekiwanych elementów) i `numbers` (oczekiwane liczby) służą do automatycznej
@@ -41,6 +41,14 @@ Znaczniki [n] doklejone do odmowy nie liczą się jako cytaty.
   takie pytanie liczy się jako nieudane (brak odpowiedzi, cytatów i poprawnej odmowy), a przebieg
   idzie dalej,
 - latency_s: czas retrieval + generacja.
+
+Metryki sędziego (`--judge`, Ragas, opis w `judge.py`): answer_correctness, faithfulness.
+
+Tryb agenta (`--agent`, E3 z kursu, `agent.py`): odpowiedź daje agent z narzędziami zamiast
+potoku RAG. Cytaty to sceny wymienione w odpowiedzi („(scena 42)”), które agent dostał
+z narzędzi; reszta metryk odpowiedzi liczy się tak samo. Dodatkowo: `agent_recall` (część
+oczekiwanych scen wśród zwróconych przez narzędzia), `agent_steps` (liczba wywołań narzędzi),
+ślad `tool_calls`. recall@k i MRR to nadal retrieval z `.env` – dla porównania z potokiem RAG.
 """
 
 from __future__ import annotations
@@ -56,8 +64,11 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from openai import APIConnectionError, OpenAIError
+
 from rag.config import Settings
 from rag.generate import answer_question, is_refusal
+from rag.query_rewrite import rewrite_query
 from rag.retrieve import Hit, retrieve
 from rag.structured import StructuredOutputError
 
@@ -189,9 +200,18 @@ def scene_refs(text: str) -> set[str]:
     return {m.upper() for m in _SCENE_TOKEN.findall(_MARKER.sub(" ", text))}
 
 
+# „scena 8”, „w scenach 60, 13A i 26” – numery scen, a nie liczba scen. Bez formy „scen”,
+# bo po niej stoi zwykle wynik („liczba scen: 4”).
+_SCENE_LIST = re.compile(
+    r"\bscen(?:a|y|ie|ę|ą|ach|ami|om)\s*:?\s*\d+[A-Z]?\**(?:\s*(?:,|i|oraz)\s*\d+[A-Z]?\b\**)*",
+    re.IGNORECASE,
+)
+
+
 def count_ok(answer: str, numbers: list[int]) -> bool:
-    """Czy WSZYSTKIE oczekiwane liczby występują w odpowiedzi."""
-    return bool(numbers) and set(numbers) <= numbers_in(answer)
+    """Czy WSZYSTKIE oczekiwane liczby występują w odpowiedzi (numery scen się nie liczą)."""
+    text = _SCENE_LIST.sub(" ", _MARKER.sub(" ", answer))
+    return bool(numbers) and set(numbers) <= numbers_in(text)
 
 
 def list_scores(answer: str, elements: list[str]) -> dict[str, float]:
@@ -239,10 +259,12 @@ def evaluate(
     generate: bool = False,
     collection: str | None = None,
     on_row: Callable[[int, int, dict[str, Any]], None] | None = None,
+    agent: bool = False,
 ) -> dict[str, Any]:
     """Liczy metryki dla całego złotego zbioru. Zwraca wyniki per pytanie, średnie i podział na grupy.
 
     `on_row(numer, razem, wiersz)` jest wołane po każdym pytaniu (pasek postępu, zapis częściowy).
+    `agent=True` – odpowiedzi daje agent z narzędziami (`agent.py`), nie potok RAG.
     """
     max_k = max(ks)
     rows: list[dict[str, Any]] = []
@@ -259,7 +281,13 @@ def evaluate(
             "split": item.split,
         }
         hits: list[Hit] = retrieve(item.question, settings, k=max_k, collection=collection)
-        if generate:
+        # tekst od LLM (z cache) do przejrzenia przy analizie; getattr – atrapy ustawień w testach
+        if getattr(settings, "query_rewrite", "off") != "off":
+            row["search_query"] = rewrite_query(item.question, settings)
+        result = None
+        if agent:
+            row |= agent_row(item, settings)
+        elif generate:
             answerable = bool(item.source_ids)
             try:
                 result = answer_question(
@@ -280,6 +308,14 @@ def evaluate(
                 "inline_cited": result.has_inline_citations if answerable else None,
                 "gen_error": False,
             }
+            # PROMPT=notes: co model uznał za pasujące; getattr – atrapy wyniku w testach
+            if notes := getattr(result, "notes", None):
+                row["notes"] = notes
+            # SPLIT_QUESTIONS / REFUSAL_RETRY: podpytania i czy przyjęto drugą próbę
+            if sub_questions := getattr(result, "sub_questions", None):
+                row["sub_questions"] = sub_questions
+            if getattr(result, "retried", False):
+                row["retried"] = True
             row |= answer_scores(item, row)
             row |= auto_scores(item, result.answer.answer)
         row["ctx_chars"] = sum(len(h.text) for h in hits[: settings.top_k])
@@ -297,6 +333,42 @@ def evaluate(
         if on_row:
             on_row(position, len(items), row)
     return results_from_rows(rows, ks)
+
+
+def agent_row(item: GoldItem, settings: Settings) -> dict[str, Any]:
+    """Odpowiedź agenta (`agent.py`) jako wiersz wyniku – te same pola co przy `--generate`."""
+    from langchain_core.exceptions import OutputParserException
+
+    from rag.agent import run_agent_full
+
+    try:
+        result = run_agent_full(item.question, settings)
+    except APIConnectionError:
+        raise  # Ollama nie odpowiada – przerwij i zapisz wyniki częściowe (jak w potoku RAG)
+    except (OpenAIError, OutputParserException, ValueError) as err:
+        # np. zepsute wywołanie narzędzia od małego modelu – pytanie nieudane, przebieg idzie dalej
+        return failed_generation(item, str(err)) | {"structured_mode": "agent"}
+    answerable = bool(item.source_ids)
+    cited = result.cited_scenes
+    seen = {f"scenariusz#s{s}" for s in result.seen_scenes}
+    row: dict[str, Any] = {
+        "answer": result.answer,
+        "citations": cited,
+        "cited_sources": sorted(f"scenariusz#s{s}" for s in cited),
+        "latency_s": result.latency_s,
+        "structured_mode": "agent",
+        "inline_cited": bool(cited) if answerable else None,
+        "gen_error": False,
+        "agent_finished": result.finished,
+        "agent_steps": len(result.tool_calls),
+        "agent_scenes": result.seen_scenes,
+        "tool_calls": result.tool_calls,
+        "agent_recall": round(len(seen & set(item.source_ids)) / len(item.source_ids), 3)
+        if answerable
+        else None,
+    }
+    row |= answer_scores(item, row)
+    return row | auto_scores(item, result.answer)
 
 
 def answer_scores(item: GoldItem, row: dict[str, Any]) -> dict[str, Any]:
@@ -372,6 +444,8 @@ def _mean(rows: list[dict[str, Any]], key: str) -> float | None:
 
 
 METRIC_KEYS = [
+    "agent_recall",
+    "agent_steps",
     "mrr",
     "ctx_chars",
     "refusal_ok",
@@ -385,6 +459,8 @@ METRIC_KEYS = [
     "list_r",
     "list_f1",
     "gen_error",
+    "answer_correctness",
+    "faithfulness",
     "latency_s",
 ]
 
@@ -487,7 +563,12 @@ def _scene(source_id: str) -> str:
 
 
 def _retrieved_scenes(row: dict[str, Any], top_k: int | None) -> str:
-    """Sceny z kontekstu modelu w kolejności rankingu, np. „14, 3, 5” (puste dla starych wyników)."""
+    """Sceny z kontekstu modelu w kolejności rankingu, np. „14, 3, 5” (puste dla starych wyników).
+
+    Dla agenta: sceny zwrócone przez jego narzędzia (w kolejności pojawienia się).
+    """
+    if "agent_scenes" in row:
+        return ", ".join(row["agent_scenes"])
     hits = row.get("retrieved", [])[:top_k] if top_k else row.get("retrieved", [])
     return ", ".join(_scene(s) for h in hits for s in h["source_ids"])
 
@@ -496,7 +577,7 @@ def write_grading_sheet(results: dict[str, Any], path: Path, top_k: int | None =
     """CSV (średnik, UTF-8 z BOM – otwiera się w Excelu) do ręcznej oceny odpowiedzi.
 
     Kolumny `ocena` (poprawna / bledna / poprawna_odmowa) i `przyczyna_bledu`
-    (brak_fragmentu / blad_ekstrakcji / blad_cypher / halucynacja / zla_odmowa) wypełnia człowiek;
+    (brak_fragmentu / blad_ekstrakcji / halucynacja / zla_odmowa) wypełnia człowiek;
     `ocena_auto` to tylko podpowiedź. `znalezione_sceny` = top-k chunków, które dostał model
     (`brak_fragmentu`, gdy nie ma wśród nich oczekiwanej sceny). Podsumowanie: `uv run rag grade`.
     """
@@ -544,12 +625,21 @@ def git_commit() -> str | None:
     return f"{commit}-dirty" if dirty else commit
 
 
+def _option(settings: Settings, name: str, default: str, used: bool) -> str | None:
+    """Wartość ustawienia do bloku `experiment`; None, gdy w tym przebiegu nie ma znaczenia.
+
+    getattr – starsze atrapy ustawień w testach nie mają nowych pól.
+    """
+    return getattr(settings, name, default) if used else None
+
+
 def describe_experiment(
     settings: Settings,
     index: dict[str, Any],
     golden: str,
     split: str | None = None,
     generate: bool = False,
+    agent: bool = False,
 ) -> dict[str, Any]:
     """Opis eksperymentu zapisywany przy każdym wyniku: CO mierzyliśmy, żeby wyniki były porównywalne.
 
@@ -567,10 +657,53 @@ def describe_experiment(
         "embed_query_instruction": settings.embed_query_instruction,
         "index_embed_model": "+".join(sorted(index.get("embed_model", {}))) or "?",
         "top_k": settings.top_k,
+        "retrieval": settings.retrieval,
+        "scene_filter": settings.scene_filter,
+        "rerank": settings.rerank,
+        "rerank_model": settings.rerank_model if settings.rerank != "off" else None,
+        "rerank_candidates": settings.rerank_candidates if settings.rerank != "off" else None,
+        "query_rewrite": settings.query_rewrite,
+        # przepisywanie robi LLM także w pomiarze bez generacji – zapisujemy, który
+        "query_rewrite_model": settings.llm_model if settings.query_rewrite != "off" else None,
         "llm_model": settings.llm_model if generate else None,
         "llm_temperature": settings.llm_temperature if generate else None,
         "llm_reasoning_effort": settings.llm_reasoning_effort if generate else None,
         "structured_output": settings.structured_output if generate else None,
+        "prompt": ("agent" if agent else settings.prompt) if generate else None,
+        "scene_count": settings.scene_count if generate and not agent else None,
+        "list_mode": settings.list_mode if generate and not agent else None,
+        "graph_answers": _option(settings, "graph_answers", "off", generate and not agent),
+        "graph_events": _option(settings, "graph_events", "off", True),
+        "event_top": (
+            getattr(settings, "event_top", None)
+            if getattr(settings, "graph_events", "off") != "off"
+            else None
+        ),
+        "event_rerank": (
+            getattr(settings, "event_rerank", "off")
+            if getattr(settings, "graph_events", "off") != "off"
+            else None
+        ),
+        "list_candidates": (
+            settings.list_candidates
+            if generate and not agent and settings.list_mode != "off"
+            else None
+        ),
+        "context_order": _option(settings, "context_order", "rank", generate and not agent),
+        "refusal_retry": _option(settings, "refusal_retry", "off", generate and not agent),
+        "refusal_retry_min_score": (
+            settings.refusal_retry_min_score
+            if generate and not agent and getattr(settings, "refusal_retry", "off") != "off"
+            else None
+        ),
+        "refusal_retry_hits": (
+            settings.refusal_retry_hits
+            if generate and not agent and getattr(settings, "refusal_retry", "off") != "off"
+            else None
+        ),
+        "split_questions": _option(settings, "split_questions", "off", generate and not agent),
+        "agent": "search_docs+get_scene+find_scenes" if agent else None,
+        "agent_hints": _option(settings, "agent_hints", "off", agent),
         "git_commit": git_commit(),
     }
 
@@ -586,7 +719,11 @@ def structured_modes(rows: list[dict[str, Any]]) -> dict[str, int] | None:
 
 
 def experiment_label(experiment: dict[str, Any], golden: str) -> str:
-    """Nazwa pliku wyniku: `<zbiór>[_<split>]_<kolekcja>_<chunking>_<embedding>[_<LLM>]`."""
+    """Nazwa pliku: `<zbiór>[_<split>]_<kolekcja>_<chunking>_<embedding>[_<tryb>][_<LLM>][_prompt-…]`.
+
+    Tryb retrievalu (`hybrid`, filtr scen `pin`/`only`, `rerank-cross`, `qr-rewrite`) dopisujemy tylko, gdy nie
+    jest domyślny – nazwy pomiarów referencyjnych (`vector`, `off`) się nie zmieniają.
+    """
 
     def slug(value: Any) -> str:
         return re.sub(r"[^\w.-]+", "-", str(value)).strip("-")
@@ -595,8 +732,40 @@ def experiment_label(experiment: dict[str, Any], golden: str) -> str:
     if experiment["split"] != "wszystkie":
         parts.append(experiment["split"])
     parts += [experiment["collection"], experiment["chunking"], experiment["embed_model"]]
+    if experiment.get("retrieval", "vector") != "vector":
+        parts.append(experiment["retrieval"])
+    if experiment.get("scene_filter", "off") != "off":
+        parts.append(f"scen-{experiment['scene_filter']}")
+    if experiment.get("rerank", "off") != "off":
+        parts.append(f"rerank-{experiment['rerank']}")
+    if (experiment.get("query_rewrite") or "off") != "off":
+        parts.append(f"qr-{experiment['query_rewrite']}")
     if experiment.get("llm_model"):
         parts.append(experiment["llm_model"])
+    if experiment.get("agent"):
+        parts.append("agent")
+    elif (experiment.get("prompt") or "base") != "base":
+        parts.append(f"prompt-{experiment['prompt']}")
+    if (experiment.get("scene_count") or "off") != "off":
+        parts.append(f"licz-{experiment['scene_count']}")
+    if (experiment.get("list_mode") or "off") != "off":
+        parts.append(f"lista-{experiment['list_mode']}")
+    if (experiment.get("graph_events") or "off") != "off":
+        parts.append(f"zdarz-{experiment['graph_events']}{experiment.get('event_top') or ''}")
+        if (experiment.get("event_rerank") or "off") != "off":
+            parts.append(f"zdrr-{experiment['event_rerank']}")
+    if (experiment.get("graph_answers") or "off") != "off":
+        parts.append(f"graf-{experiment['graph_answers']}")
+    if (experiment.get("context_order") or "rank") != "rank":
+        parts.append(f"ctx-{experiment['context_order']}")
+    if (experiment.get("refusal_retry") or "off") != "off":
+        parts.append(f"retry-{experiment['refusal_retry']}")
+    if (experiment.get("split_questions") or "off") != "off":
+        parts.append(f"split-{experiment['split_questions']}")
+    if (experiment.get("agent_hints") or "off") != "off":
+        parts.append("hints")
+    if experiment.get("ids"):  # pomiar częściowy (`rag eval --ids`) – nie myli się z pełnym
+        parts.append("wybrane")
     return "_".join(slug(p) for p in parts)
 
 
@@ -612,10 +781,34 @@ def experiment_markdown(experiment: dict[str, Any]) -> str:
         "embed_query_instruction": "query instruction",
         "index_embed_model": "embeddingi w kolekcji",
         "top_k": "top-k (kontekst)",
+        "retrieval": "retrieval (RETRIEVAL)",
+        "scene_filter": "filtr scen (SCENE_FILTER)",
+        "rerank": "reranking (RERANK)",
+        "rerank_model": "model rerankingu",
+        "rerank_candidates": "kandydaci do rerankingu",
+        "query_rewrite": "query rewriting (QUERY_REWRITE)",
+        "query_rewrite_model": "LLM do query rewriting",
         "llm_model": "LLM",
         "llm_temperature": "temperature",
         "llm_reasoning_effort": "reasoning effort",
         "structured_output": "structured output",
+        "prompt": "prompt (PROMPT)",
+        "agent": "agent – narzędzia",
+        "scene_count": "liczenie scen (SCENE_COUNT)",
+        "list_mode": "listy scen (LIST_MODE)",
+        "list_candidates": "kandydaci dla LIST_MODE",
+        "graph_answers": "odpowiedzi z grafu (GRAPH_ANSWERS)",
+        "graph_events": "retrieval po zdarzeniach (GRAPH_EVENTS)",
+        "event_top": "zdarzenia w EVENT_TOP",
+        "event_rerank": "opis zdarzeń dla cross-encodera (EVENT_RERANK)",
+        "context_order": "kolejność kontekstu (CONTEXT_ORDER)",
+        "refusal_retry": "druga próba po odmowie (REFUSAL_RETRY)",
+        "refusal_retry_min_score": "próg score dla REFUSAL_RETRY",
+        "refusal_retry_hits": "sceny w drugiej próbie",
+        "split_questions": "rozbijanie pytań (SPLIT_QUESTIONS)",
+        "agent_hints": "podpowiedzi agenta (AGENT_HINTS)",
+        "ids": "tylko pytania (--ids)",
+        "judge_model": "model sędziego (Ragas)",
         "structured_modes": "użyte tryby structured output",
         "git_commit": "commit",
     }

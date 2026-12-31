@@ -38,7 +38,8 @@ PROBOSZCZ, MATKA FILIPA, FILIP Filip z Matką…”. Przyczyna: `best_quote`
 (`src/rag/generate.py`) dzieli tekst na zdania po kropce, a w nagłówku `scenariusz, s. 46` kropka
 po „s.” kończy „zdanie”, więc reszta nagłówka i linia `Postacie:` doklejają się do pierwszego
 zdania treści. Wpływa tylko na wyświetlanie cytatu, nie na retrieval.
-Poprawka: przy wyborze cytatu pomijać nagłówek sceny i linię `Postacie:` (+ test).
+Poprawka (zrobiona 2026-12-06): `best_quote` pomija nagłówek sceny, linię `Postacie:`
+i śródtytuły („POKÓJ--”) – test `test_best_quote_skips_scene_header_and_cast`.
 
 ### Do złotego zbioru
 

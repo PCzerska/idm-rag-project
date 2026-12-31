@@ -2,8 +2,10 @@
 
 import json
 
-from rag.chunking import Chunk
+from langchain_core.documents import Document
+
 from rag.prepared import load_prepared, source_ids_for_prepared
+from rag.store import point_id
 
 
 def _write(tmp_path, records):
@@ -40,7 +42,7 @@ def test_source_ids_are_scene_based():
 
 def test_load_prepared_metadata_and_label(tmp_path):
     (chunk,) = load_prepared(_write(tmp_path, [SCENE_12]))
-    assert isinstance(chunk, Chunk)
+    assert isinstance(chunk, Document)
     assert chunk.metadata["source"] == "scenariusz"
     assert chunk.metadata["source_ids"] == ["scenariusz#s12"]
     assert chunk.metadata["page"] == 14 and chunk.metadata["section"] == "scena 12"
@@ -50,9 +52,11 @@ def test_load_prepared_metadata_and_label(tmp_path):
 
 def test_ids_are_unique_and_stable(tmp_path):
     path = _write(tmp_path, [SCENE_12, *SCENE_40A_PARTS])
-    first = [c.id for c in load_prepared(path)]
+    first = [point_id(c.metadata) for c in load_prepared(path)]
     assert len(set(first)) == len(first)  # części tej samej sceny to osobne punkty w Qdrancie
-    assert first == [c.id for c in load_prepared(path)]  # ponowny ingest → te same id
+    assert first == [
+        point_id(c.metadata) for c in load_prepared(path)
+    ]  # ponowny ingest → te same id
 
 
 def test_skips_blank_lines(tmp_path):

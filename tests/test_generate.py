@@ -1,6 +1,14 @@
 import pytest
 
-from rag.generate import Answer, RagResult, best_quote, inline_markers, is_refusal
+from rag.generate import (
+    SYSTEM_PROMPT,
+    Answer,
+    RagResult,
+    best_quote,
+    build_messages,
+    inline_markers,
+    is_refusal,
+)
 from rag.retrieve import Hit
 
 
@@ -74,6 +82,20 @@ def test_refusal_is_empty_citations():
         ),
         ("Filip nie podaje ręki Proboszczowi [2].", False),
         ("Kontekst nie wspomina o tym, kto zamyka kościół [1].", True),
+        # E5 (prompt `premise`): odmowy bez słowa „informacja”
+        (
+            "W scenie 117 nie ma podanej liczby statystów; jest tylko szpaler ministrantów [1].",
+            True,
+        ),
+        (
+            "Gucci wybiera ornaty w odpowiednim kolorze, ale tekst nie precyzuje koloru [2].",
+            True,
+        ),
+        ("Fragmenty nie wymieniają nazwiska Proboszcza [1].", True),
+        # te same czasowniki bez słowa o źródle = opis sceny
+        ("Ksiądz nie precyzuje, o którą godzinę chodzi [3].", False),
+        ("Matka nie mówi nic, tylko zapala papierosa [2].", False),
+        ("W scenie 50 Filip nie określa, ile pieniędzy wziął [1].", False),
     ],
 )
 def test_is_refusal(text, refusal):
@@ -99,3 +121,86 @@ def test_best_quote_joins_broken_lines_and_skips_headings():
     assert best_quote(text, "fixed-size tnie tekst na kawałki [1]") == (
         "Chunking fixed-size tnie tekst na kawałki o stałej liczbie znaków."
     )
+
+
+SCENE_CHUNK = (
+    "Scena 46 | WN. MIESZKANIE FILIPA. NOC | scenariusz, s. 102-103\n"
+    "Postacie: PROBOSZCZ, MATKA FILIPA, FILIP\n"
+    "POKÓJ--\n"
+    "Filip kończy odbieranie pliku. Matka stoi w drzwiach.\n"
+    "MATKA FILIPA: Co ty tam robisz?"
+)
+
+
+@pytest.mark.parametrize(
+    "answer, quote",
+    [
+        ("Filip kończy odbieranie pliku [1].", "Filip kończy odbieranie pliku."),
+        # słowa z nagłówka i listy postaci nie wciągają ich do cytatu
+        ("W scenie 46 Matka Filipa stoi w drzwiach [1].", "Matka stoi w drzwiach."),
+    ],
+)
+def test_best_quote_skips_scene_header_and_cast(answer, quote):
+    assert best_quote(SCENE_CHUNK, answer) == quote
+
+
+def test_build_messages_base_prompt_is_starter_prompt():
+    msgs = build_messages("Pytanie?", [Hit(text="tekst", score=1.0, metadata={"source": "a"})])
+    assert msgs[0]["content"] == SYSTEM_PROMPT  # E1–E4 liczone na tym prompcie
+    assert "[1] (a)\ntekst" in msgs[1]["content"]
+
+
+def test_build_messages_strict_adds_rules_and_known_refusal():
+    msgs = build_messages("Pytanie?", [], variant="strict")
+    system = msgs[0]["content"]
+    assert system.startswith(SYSTEM_PROMPT) and "konkretnego szczegółu" in system
+    # formuła odmowy z promptu musi być rozpoznawana przez kod
+    assert is_refusal("W dokumentach nie ma tej informacji.")
+
+
+def test_prompt_variants_match_config_and_add_one_rule_each():
+    from rag.config import PROMPT_VARIANTS as CONFIG_VARIANTS
+    from rag.generate import PROMPT_VARIANTS, RULE_DETAIL, RULE_PARTIAL, RULE_PREMISE
+
+    assert tuple(PROMPT_VARIANTS) == CONFIG_VARIANTS
+    for name, rule in (
+        ("detail", RULE_DETAIL),
+        ("premise", RULE_PREMISE),
+        ("partial", RULE_PARTIAL),
+    ):
+        assert PROMPT_VARIANTS[name] == SYSTEM_PROMPT + rule
+
+
+def test_notes_come_before_answer_and_are_kept(monkeypatch):
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from rag import generate
+    from rag.config import load_settings
+
+    assert list(generate.NotedAnswer.model_json_schema()["properties"])[0] == "notes"
+    prompt = generate.PROMPT_VARIANTS["notes"]
+    assert prompt == SYSTEM_PROMPT + generate.RULE_PREMISE + generate.RULE_NOTES
+
+    reply = '{"notes": ["[1] pasuje", "[2] nie"], "answer": "Tak [1].", "citations": "[1]"}'
+    llm = SimpleNamespace(invoke=lambda messages: SimpleNamespace(text=reply))
+    monkeypatch.setattr(generate, "chat_model", lambda settings, max_tokens=None: llm)
+    monkeypatch.setattr(generate, "retrieve", lambda *a, **k: [Hit(text="a", score=1, metadata={})])
+    settings = replace(load_settings(env_file=None), prompt="notes", structured_output="prompt")
+    result = generate.answer_question("Pytanie?", settings)
+    assert result.notes == ["[1] pasuje", "[2] nie"]
+    assert result.answer == Answer(answer="Tak [1].", citations=[1])
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("[1] tak\n[2] nie", ["[1] tak", "[2] nie"]),
+        ({"1": "tak"}, ["1: tak"]),
+        ([{"nr": 1}], ["{'nr': 1}"]),
+    ],
+)
+def test_repair_notes(raw, expected):
+    from rag.generate import NotedAnswer
+
+    assert NotedAnswer(notes=raw, answer="x").notes == expected

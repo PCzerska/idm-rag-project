@@ -7,6 +7,7 @@ import logging
 import sys
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from rich.console import Console
 from rich.logging import RichHandler
@@ -14,7 +15,10 @@ from rich.markdown import Markdown
 from rich.markup import escape
 from rich.table import Table
 
-from rag.config import CHUNKING_STRATEGIES, get_settings
+from rag.config import get_settings
+
+if TYPE_CHECKING:
+    import networkx as nx
 
 console = Console()
 
@@ -25,7 +29,6 @@ def cmd_ingest(args: argparse.Namespace) -> None:
     stats = ingest(
         [Path(p) for p in (args.paths or [get_settings().data_dir])],
         get_settings(),
-        strategy=args.chunking,
         collection=args.collection,
         recreate=args.recreate,
     )
@@ -37,9 +40,17 @@ def cmd_ingest(args: argparse.Namespace) -> None:
 
 
 def cmd_ask(args: argparse.Namespace) -> None:
+    from rag.filters import parse_filters
     from rag.generate import answer_question, best_quote
 
-    result = answer_question(args.question, get_settings(), k=args.k, collection=args.collection)
+    filters = parse_filters(args.filter)
+    result = answer_question(
+        args.question, get_settings(), k=args.k, collection=args.collection, filters=filters
+    )
+    if filters and not result.hits:
+        console.print(
+            f"[yellow]Żaden chunk nie spełnia filtra {filters} – sprawdź pole i wartość.[/]"
+        )
     console.print(Markdown(result.answer.answer))
     if result.answered_from_context:
         console.print("\n[bold]Źródła cytowane:[/]")
@@ -49,7 +60,7 @@ def cmd_ask(args: argparse.Namespace) -> None:
             console.print(f"  [{n}] {hit.label()}  [dim](score {hit.score:.3f})[/]")
             console.print(f"      [italic]„{quote}”[/]")
         if not result.has_inline_citations:
-            console.print("[yellow]Uwaga: brak znaczników [n] w tekście odpowiedzi.[/]")
+            console.print("[yellow]Uwaga: brak znaczników \\[n] w tekście odpowiedzi.[/]")
     else:
         console.print(
             "\n[yellow]Model nie zacytował żadnego fragmentu – kontekst nie zawiera odpowiedzi.[/]"
@@ -73,8 +84,8 @@ def cmd_agent(args: argparse.Namespace) -> None:
 
     def show(step: AgentStep) -> None:
         if step.kind == "tool_call":
-            console.print(f"[cyan]🔧 {step.arguments}[/]")
-            console.print(f"[dim]{step.content[:300]}…[/]")
+            console.print(f"[cyan]🔧 {escape(str(step.arguments))}[/]")
+            console.print(f"[dim]{escape(step.content[:300])}…[/]")
         else:
             console.print(Markdown(step.content))
 
@@ -102,13 +113,15 @@ SHORT_HEADERS = {
     "list_r": "L-R",
     "list_f1": "L-F1",
     "gen_error": "bł.gen.",
+    "answer_correctness": "popr.",
+    "faithfulness": "wiern.",
     "latency_s": "t[s]",
 }
 # Tabela per pytanie ma tylko podstawowe kolumny; reszta jest w tabelach grup i w pliku .md.
 ROW_METRICS = ("mrr", "ctx_chars", "refusal_ok", "citation_hit", "inline_cited", "latency_s")
 GROUP_METRICS = (
     "mrr", "refusal_ok", "false_refusal", "correct_refusal", "citation_hit", "cited_recall",
-    "count_ok", "list_f1", "gen_error", "latency_s",
+    "count_ok", "list_f1", "gen_error", "answer_correctness", "faithfulness", "latency_s",
 )  # fmt: skip
 
 
@@ -153,18 +166,39 @@ def cmd_eval(args: argparse.Namespace) -> None:
     )
     from rag.store import describe_collection, get_client
 
+    if args.agent:
+        args.generate = True  # agent zawsze generuje odpowiedzi
+    if args.judge and not args.generate:
+        raise ValueError("--judge ocenia odpowiedzi modelu, więc wymaga też --generate.")
     settings = get_settings()
     if args.collection:
         settings = replace(settings, collection=args.collection)
     items = load_golden(Path(args.golden), split=args.split)
     index = describe_collection(get_client(settings.qdrant_url), settings.collection)
     experiment = describe_experiment(
-        settings, index, args.golden, split=args.split, generate=args.generate
+        settings,
+        index,
+        args.golden,
+        split=args.split,
+        generate=args.generate,
+        agent=args.agent,
     )
     console.print(
         f"[dim]Kolekcja {settings.collection}: {index['points']} chunków · "
         f"chunking {experiment['chunking']} · embeddingi {experiment['index_embed_model']}[/]"
     )
+    if args.ids:
+        wanted = [i.strip() for i in args.ids.split(",") if i.strip()]
+        missing = sorted(set(wanted) - {item.id for item in items})
+        if missing:
+            raise ValueError(
+                f"Brak pytań {', '.join(missing)} w {args.golden}"
+                + (f" (split={args.split})" if args.split else "")
+                + " – sprawdź identyfikatory albo --split."
+            )
+        items = [item for item in items if item.id in set(wanted)]
+        experiment["ids"] = ",".join(item.id for item in items)
+        console.print(f"[yellow]Tylko wybrane pytania: {len(items)} (nie pełny pomiar).[/]")
     if args.sample and args.sample < len(items):
         # równomiernie rozłożona próbka (zbiór jest uporządkowany od łatwych do trudnych)
         step = len(items) / args.sample
@@ -195,6 +229,7 @@ def cmd_eval(args: argparse.Namespace) -> None:
             generate=args.generate,
             collection=args.collection,
             on_row=progress,
+            agent=args.agent,
         )
     except (KeyboardInterrupt, Exception) as err:
         # Ctrl+C albo awaria (np. Ollama przestała odpowiadać): zapisz to, co już policzone.
@@ -259,6 +294,9 @@ def cmd_eval(args: argparse.Namespace) -> None:
         label += "_czesciowe"
     path = save_results(results, settings, Path("eval/results"), label, experiment)
     console.print(f"[dim]Zapisano: {path}[/]")
+    if args.judge and not interrupted:
+        # dopiero po zapisie: awaria sędziego nie kasuje odpowiedzi (można wznowić: rag rejudge)
+        judge_file(path, Path(args.golden))
     if args.generate:
         console.print(
             f"[dim]Arkusz do oceny ręcznej: {path.with_name(path.stem + '_ocena.csv')} "
@@ -298,6 +336,84 @@ def cmd_rescore(args: argparse.Namespace) -> None:
     print_group_table("Per kategoria", new["by_category"])
     print_group_table("Per trudność", new["by_difficulty"])
     console.print(f"[dim]Zapisano: {out}\nNowy arkusz do oceny: {sheet}[/]")
+
+
+def judge_file(path: Path, golden: Path, limit: int | None = None) -> None:
+    """Ocenia odpowiedzi z zapisanego przebiegu sędzią (Ragas) i zapisuje `<wynik>_judged.json`."""
+    import json
+
+    from rag.eval import format_cell, load_golden, results_from_rows, to_markdown
+    from rag.grade import load_sheet
+    from rag.judge import append_progress, calibrate, judge_rows, load_progress
+
+    settings = get_settings()
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rows = data["rows"][:limit]
+    # wzorce z bieżącego złotego zbioru: w starym wyniku mogą być sprzed poprawki (np. q064)
+    expected = {item.id: item.answer for item in load_golden(golden)}
+    for row in rows:
+        row["expected"] = expected.get(row["id"], row["expected"])
+    judge_model = settings.judge_model or settings.llm_model
+    stem = path.stem.removesuffix("_judged")
+    # próbka ma osobny plik, żeby nie nadpisać pełnej oceny
+    suffix = f"_judged_probka{len(rows)}" if limit else "_judged"
+    out = path.with_name(f"{stem}{suffix}.json")
+    # oceny po każdym pytaniu: przerwany przebieg wznawia to samo polecenie
+    progress_file = out.with_name(f"{out.stem}_postep.jsonl")
+    done = load_progress(progress_file, judge_model)
+    console.print(f"[dim]Sędzia: {judge_model} · {len(rows)} pytań[/]")
+    if done:
+        console.print(f"[dim]Wznawiam: {len(done)} pytań już ocenionych ({progress_file.name}).[/]")
+
+    def progress(position: int, total: int, row: dict) -> None:
+        if row["id"] not in done:
+            append_progress(progress_file, row, judge_model)
+        scores = " · ".join(
+            f"{SHORT_HEADERS[key]} {format_cell(row.get(key))}"
+            for key in ("answer_correctness", "faithfulness")
+        )
+        console.print(f"[dim]{position}/{total}[/] {row['id']} · {scores}")
+
+    try:
+        judge_rows(rows, settings, on_row=progress, done=done)
+    except KeyboardInterrupt:
+        console.print(
+            f"[yellow]Przerwano. Oceny zapisane w {progress_file} – uruchom to samo polecenie, "
+            "żeby wznowić.[/]"
+        )
+        raise SystemExit(130) from None
+    new = results_from_rows(rows)
+    experiment = {**data.get("experiment", {}), "judge_model": judge_model}
+    out.write_text(
+        json.dumps(
+            {"experiment": experiment, "config": data.get("config", {}), **new},
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    out.with_suffix(".md").write_text(to_markdown(new, out.stem, experiment), encoding="utf-8")
+    progress_file.unlink(missing_ok=True)  # pełny wynik zapisany – postęp już niepotrzebny
+    print_group_table("Per kategoria", new["by_category"])
+    summary = new["summary"]
+    console.print(
+        f"Poprawność (answer_correctness): {format_cell(summary['answer_correctness'])} · "
+        f"wierność cytatom (faithfulness): {format_cell(summary['faithfulness'])}"
+    )
+    sheet = path.with_name(f"{stem}_ocena.csv")
+    if sheet.exists() and (result := calibrate(rows, load_sheet(sheet))):
+        console.print(
+            f"Zgodność z oceną ręczną ({sheet.name}): {format_cell(result['agreement'])} "
+            f"na {result['n']} odpowiedziach"
+        )
+        for (human, judge), count in sorted(result["matrix"].items()):
+            console.print(f"  człowiek: {human}, sędzia: {judge} – {count}")
+    console.print(f"[dim]Zapisano: {out}[/]")
+
+
+def cmd_rejudge(args: argparse.Namespace) -> None:
+    """Ocena sędzią na zapisanym przebiegu, bez ponownej generacji odpowiedzi."""
+    judge_file(Path(args.results), Path(args.golden), args.limit)
 
 
 def cmd_grade(args: argparse.Namespace) -> None:
@@ -340,6 +456,173 @@ def cmd_check(_: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def cmd_graph(args: argparse.Namespace) -> None:
+    """Graf scenariusza (GraphRAG): statystyki, proste zapytania i kontrola adnotacji scen."""
+    from rag.characters import canonical_name
+    from rag.events import causes, event_node, event_order, events_of
+    from rag.graph import (
+        MOWI_W,
+        OBECNA_W,
+        WSPOMNIANA_W,
+        character_places,
+        character_scenes,
+        co_occurrence,
+        export_graphml,
+        find_character,
+        find_item,
+        graph_stats,
+        item_scenes,
+        load_graph,
+        place_scenes,
+    )
+    from rag.graph_text import character_lines, scene_text
+
+    if args.sprawdz:
+        check_annotation()
+        return
+    g = load_graph(get_settings())
+    if args.eksport:
+        path = export_graphml(g, Path(args.eksport))
+        console.print(f"Zapisano graf: {path} (GraphML – np. Gephi, yEd)")
+        return
+    if args.przyczyny:
+        chain = [*causes(g, args.przyczyny), event_node(args.przyczyny)]
+        console.print(
+            f"[bold]Łańcuch przyczyn {args.przyczyny}[/] ({len(chain) - 1} wcześniejszych):"
+        )
+        print_events(g, chain)
+        return
+    if args.zdarzenia is not None:
+        if args.zdarzenia:
+            try:
+                entity = find_character(g, args.zdarzenia)
+            except ValueError:
+                entity = find_item(g, args.zdarzenia)
+            nodes = events_of(g, entity)
+        elif args.scena:
+            nodes = [n for n, d in g.nodes(data=True) if d["typ"] == "zdarzenie"]
+            nodes = sorted(
+                (n for n in nodes if g.nodes[n]["scena"] == args.scena),
+                key=lambda n: event_order(g, n),
+            )
+        else:
+            raise ValueError(
+                "Podaj postać albo przedmiot (--zdarzenia FILIP) albo scenę (--scena 42)."
+            )
+        console.print(f"[bold]{args.zdarzenia or 's' + args.scena}[/]: {len(nodes)} zdarzeń")
+        print_events(g, nodes)
+        return
+    if args.scena:
+        if f"scena:{args.scena}" not in g:
+            raise ValueError(f"Nie ma sceny {args.scena!r} w grafie. Podaj numer, np. 42 albo 13A.")
+        console.print(scene_text(g, args.scena), markup=False, highlight=False)
+        return
+    if args.kwestie:
+        scenes = None
+        if args.przedmiot:
+            scenes = item_scenes(g, args.przedmiot)
+        elif args.miejsce:
+            scenes = place_scenes(g, args.miejsce)
+        lines = character_lines(g, args.kwestie, scenes)
+        where = f" w scenach z {args.przedmiot or args.miejsce}" if scenes is not None else ""
+        console.print(f"[bold]{canonical_name(args.kwestie)}[/]: {len(lines)} kwestii{where}")
+        for scene, text in lines:
+            console.print(f"  s{scene}: {text}", markup=False, highlight=False)
+        return
+    if args.postac:
+        scenes = character_scenes(g, args.postac)
+        console.print(
+            f"[bold]{canonical_name(args.postac)}[/] mówi w {len(scenes)} scenach: {', '.join(scenes)}"
+        )
+        places = ", ".join(f"{p} ({n})" for p, n in character_places(g, args.postac).most_common())
+        console.print(f"Miejsca: {places}")
+        for rel, label in ((OBECNA_W, "obecna bez kwestii"), (WSPOMNIANA_W, "tylko wspomniana")):
+            extra = character_scenes(g, args.postac, rels=(rel,))
+            if extra:
+                console.print(f"{label} (adnotacja): {len(extra)} scen: {', '.join(extra)}")
+        both = character_scenes(g, args.postac, rels=(MOWI_W, OBECNA_W))
+        console.print(f"Razem jest w {len(both)} scenach.")
+        return
+    if args.przedmiot:
+        scenes = item_scenes(g, args.przedmiot)
+        console.print(f"[bold]{args.przedmiot}[/]: {len(scenes)} scen: {', '.join(scenes)}")
+        return
+    if args.miejsce:
+        scenes = place_scenes(g, args.miejsce)
+        console.print(f"[bold]{args.miejsce.upper()}[/]: {len(scenes)} scen: {', '.join(scenes)}")
+        return
+    stats = graph_stats(g)
+    console.print(
+        f"Węzły: {stats['sceny']} scen, {stats['postacie']} postaci, {stats['miejsca']} miejsc · "
+        f"krawędzie: {', '.join(f'{k} {v}' for k, v in stats['krawedzie'].items())}"
+    )
+    top = ", ".join(f"{name} ({n})" for name, n in stats["najwiecej_scen"])
+    console.print(f"Najwięcej scen z kwestiami: {top}")
+    console.print(
+        f"Przedmioty: {stats['przedmioty']} · sceny bez kwestii: {len(stats['sceny_bez_kwestii'])}"
+        f" · sceny bez żadnej obecnej postaci: {len(stats['sceny_bez_postaci'])}"
+    )
+    console.print(
+        f"Treść: {stats['kwestie']} kwestii, {stats['akcje']} opisów akcji · "
+        f"zdarzenia: {stats['zdarzenia']}"
+    )
+    if not stats["przedmioty"]:
+        console.print("[dim]Bez adnotacji scen (etap 2): brak pliku graph/encje_sceny.jsonl[/]")
+    pairs = ", ".join(f"{a}–{b} ({n})" for (a, b), n in co_occurrence(g).most_common(args.pary))
+    console.print(f"Pary postaci dzielące najwięcej scen: {pairs}")
+
+
+def print_events(g: nx.MultiDiGraph, nodes: list[str]) -> None:
+    """Zdarzenia jako lista: id, opis, powód i bezpośrednie przyczyny."""
+    from rag.events import POWODUJE
+
+    for node in nodes:
+        d = g.nodes[node]
+        why = f" [dim]– dlaczego: {d['dlaczego']}[/]" if d.get("dlaczego") else ""
+        cause = [u.split(":", 1)[1] for u, _, k in g.in_edges(node, keys=True) if k == POWODUJE]
+        after = f" [dim](po {', '.join(cause)})[/]" if cause else ""
+        console.print(f"  {node.split(':', 1)[1]}: {d['opis']}{why}{after}")
+
+
+def check_annotation() -> None:
+    """Kontrola adnotacji scen (`entities.check_entities`) i treści w grafie (`text_check`).
+
+    Błędy kończą komendę kodem 1.
+    """
+    from rag.entities import ENTITIES_PATH, check_entities, load_entities
+    from rag.events import EVENTS_PATH, check_events, load_events
+    from rag.graph import build_graph, load_scenes, scene_characters
+    from rag.graph_text import text_check
+
+    entities = load_entities(merge_items=False)  # nazwy jak w adnotacji – porównujemy z tekstem
+    if not entities:
+        raise RuntimeError(f"Brak adnotacji scen: {ENTITIES_PATH}. Uruchom z katalogu repo.")
+    scenes = load_scenes(get_settings())
+    g = build_graph(scenes)
+    speakers = {s["scena"]: scene_characters(g, s["scena"]) for s in scenes}
+    result = check_entities(scenes, entities, speakers)
+    console.print(f"Adnotacja: {ENTITIES_PATH} ({len(entities)} scen, chunków: {len(scenes)})")
+    for line in result["do_przejrzenia"]:
+        console.print(f"[yellow]do przejrzenia[/] {line}")
+    for line in result["bledy"]:
+        console.print(f"[red]błąd[/] {line}")
+    broken = text_check(g, scenes)
+    for scene in broken:
+        console.print(f"[red]błąd[/] s{scene}: tekst odtworzony z grafu różni się od chunka")
+    console.print(f"Treść w grafie: {len(scenes) - len(broken)}/{len(scenes)} scen odtwarzalnych")
+    events = load_events()
+    ev = check_events(build_graph(scenes, load_entities()), events, entities)
+    covered = len({e["scena"] for e in events})
+    console.print(f"Zdarzenia: {EVENTS_PATH} ({len(events)} zdarzeń, {covered} scen)")
+    for line in ev["do_przejrzenia"]:
+        console.print(f"[yellow]do przejrzenia[/] {line}")
+    for line in ev["bledy"]:
+        console.print(f"[red]błąd[/] {line}")
+    if result["bledy"] or broken or ev["bledy"]:
+        raise SystemExit(1)
+    console.print("[green]Bez błędów.[/]")
+
+
 def cmd_reset_cache(_: argparse.Namespace) -> None:
     from rag.structured import CACHE_PATH, reset_cache
 
@@ -350,13 +633,14 @@ def cmd_reset_cache(_: argparse.Namespace) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="rag", description="Starter RAG – kurs IDM (WEiTI PW)")
+    parser = argparse.ArgumentParser(
+        prog="rag", description="RAG „Ministranci” – kurs IDM (WEiTI PW)"
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="więcej logów")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("ingest", help="zaindeksuj dokumenty")
+    p = sub.add_parser("ingest", help="zaindeksuj chunki scen (.jsonl)")
     p.add_argument("paths", nargs="*", help="pliki lub katalogi (domyślnie DATA_DIR z .env)")
-    p.add_argument("--chunking", choices=CHUNKING_STRATEGIES, help="strategia chunkingu")
     p.add_argument("--collection", help="nazwa kolekcji (domyślnie COLLECTION z .env)")
     p.add_argument("--recreate", action="store_true", help="usuń i utwórz kolekcję od nowa")
     p.set_defaults(func=cmd_ingest)
@@ -366,9 +650,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-k", type=int, help="liczba chunków w kontekście (domyślnie TOP_K)")
     p.add_argument("--collection")
     p.add_argument("--show-context", action="store_true", help="pokaż pełny tekst chunków")
+    p.add_argument(
+        "--filter",
+        action="append",
+        metavar="POLE=WARTOŚĆ",
+        help="filtr metadanych (można kilka): scena=54, scena=43,44, postacie=Filip, "
+        "strona=40..60, source=scenariusz",
+    )
     p.set_defaults(func=cmd_ask)
 
-    p = sub.add_parser("agent", help="agent z narzędziem search_docs")
+    p = sub.add_parser("agent", help="agent z narzędziami search_docs, get_scene, find_scenes")
     p.add_argument("question", nargs="?")
     p.set_defaults(func=cmd_agent)
 
@@ -376,7 +667,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--golden", default="eval/pytania.jsonl", help="złoty zbiór (JSONL)")
     p.add_argument("--split", help="tylko pytania z tej części zbioru (np. dev, test)")
     p.add_argument("--generate", action="store_true", help="oceniaj też odpowiedzi (wolniej)")
+    p.add_argument(
+        "--agent", action="store_true", help="odpowiedzi daje agent z narzędziami (E3, wolniej)"
+    )
+    p.add_argument(
+        "--judge",
+        action="store_true",
+        help="oceń treść odpowiedzi sędzią LLM (Ragas; z --generate)",
+    )
     p.add_argument("--sample", type=int, help="tylko N pytań (równomiernie), do szybkiej próby")
+    p.add_argument("--ids", help="tylko pytania o podanych id, np. q031,q057 (pomiar częściowy)")
     p.add_argument("--collection")
     p.set_defaults(func=cmd_eval)
 
@@ -384,6 +684,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("results", help="plik eval/results/*.json z przebiegu z --generate")
     p.add_argument("--golden", default="eval/pytania.jsonl")
     p.set_defaults(func=cmd_rescore)
+
+    p = sub.add_parser("rejudge", help="oceń sędzią LLM (Ragas) odpowiedzi z zapisanego przebiegu")
+    p.add_argument("results", help="plik eval/results/*.json z przebiegu z --generate")
+    p.add_argument("--golden", default="eval/pytania.jsonl", help="złoty zbiór (wzorce odpowiedzi)")
+    p.add_argument("--limit", type=int, help="tylko pierwsze N pytań (szybka próba)")
+    p.set_defaults(func=cmd_rejudge)
 
     p = sub.add_parser(
         "grade", help="podsumuj ręczną ocenę z arkusza CSV (eval/results/*_ocena.csv)"
@@ -396,6 +702,31 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("check", help="smoke test środowiska")
     p.set_defaults(func=cmd_check)
+
+    p = sub.add_parser("graph", help="graf scenariusza: encje i treść scen (GraphRAG)")
+    p.add_argument("--postac", help='sceny i miejsca postaci (np. FILIP, "ksiądz proboszcz")')
+    p.add_argument("--miejsce", help="sceny w miejscu (np. KOŚCIÓŁ)")
+    p.add_argument("--pary", type=int, default=10, help="ile par postaci pokazać (domyślnie 10)")
+    p.add_argument("--eksport", metavar="PLIK", help="zapisz graf jako GraphML (np. graf.graphml)")
+    p.add_argument("--przedmiot", help="sceny z przedmiotem (z adnotacji, np. kominiarka)")
+    p.add_argument(
+        "--sprawdz", action="store_true", help="kontrola spójności adnotacji scen (etap 2)"
+    )
+    p.add_argument("--scena", help="tekst sceny odtworzony z węzłów grafu (np. 42)")
+    p.add_argument(
+        "--zdarzenia",
+        metavar="ENCJA",
+        help="zdarzenia postaci albo przedmiotu (etap 5); z --scena: zdarzenia sceny",
+        nargs="?",
+        const="",
+    )
+    p.add_argument("--przyczyny", metavar="ID", help="łańcuch przyczyn zdarzenia (np. 13A.4)")
+    p.add_argument(
+        "--kwestie",
+        metavar="POSTAC",
+        help="kwestie postaci z grafu; z --przedmiot / --miejsce tylko w tych scenach",
+    )
+    p.set_defaults(func=cmd_graph)
 
     p = sub.add_parser("reset-cache", help="usuń cache wykrytego trybu structured output")
     p.set_defaults(func=cmd_reset_cache)

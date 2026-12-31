@@ -1,8 +1,7 @@
-"""Gotowe chunki z `prepare_data.py` (JSONL) – bez parsowania i chunkingu w starterze.
+"""Wczytanie chunków z `prepare_data.py` (JSONL) jako dokumentów LangChain (`Document`).
 
 Format rekordu: {"id", "dokument", "zrodlo", "tekst", "meta": {...}}. Każdy rekord to jeden
-gotowy chunk (jedna scena albo część długiej sceny), więc pomijamy `normalize_blocks`
-i `chunk_blocks`.
+gotowy chunk (jedna scena albo część długiej sceny).
 
 Jedynym źródłem wiedzy RAG jest SCENARIUSZ. Pozostałe dokumenty (tabela inscenizacyjna,
 rekwizyty, grafiki, spis obiektów) nie są chunkowane – służą tylko do budowy złotego zbioru.
@@ -17,7 +16,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from rag.chunking import Chunk
+from langchain_core.documents import Document
 
 
 def source_ids_for_prepared(rec: dict[str, Any]) -> list[str]:
@@ -31,9 +30,9 @@ def _label_fields(rec: dict[str, Any]) -> dict[str, Any]:
     return {"page": meta.get("strona"), "section": f"scena {meta['scena']}"}
 
 
-def load_prepared(path: Path) -> list[Chunk]:
-    """Wczytuje JSONL z `prepare_data.py` (chunki scenariusza) jako gotowe `Chunk`-i."""
-    chunks: list[Chunk] = []
+def load_prepared(path: Path) -> list[Document]:
+    """Wczytuje JSONL z `prepare_data.py` (chunki scenariusza) jako listę `Document`."""
+    chunks: list[Document] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
@@ -44,9 +43,9 @@ def load_prepared(path: Path) -> list[Chunk]:
             source=rec["dokument"],
             source_ids=source_ids_for_prepared(rec),
             chunking="prepared",
-            # `Chunk.id` = uuid5(source|chunking|chunk_index) → stabilne id rekordu zamiast
+            # `store.point_id` = uuid5(source|chunking|chunk_index) → stabilne id rekordu zamiast
             # pozycji w pliku (ponowny ingest nadpisuje punkty, a dwa pliki nie kolidują).
             chunk_index=rec["id"],
         )
-        chunks.append(Chunk(text=rec["tekst"], metadata=meta))
+        chunks.append(Document(page_content=rec["tekst"], metadata=meta))
     return chunks

@@ -3,7 +3,9 @@
 Testy pomijają się, gdy plików nie ma (np. na czystym klonie repo).
 """
 
+import importlib.util
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -11,6 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 QUESTIONS = ROOT / "eval" / "pytania.jsonl"
+SOURCE = ROOT / "eval" / "pytania_ministranci.jsonl"
 INDEX = ROOT / "data" / "processed" / "chunks.jsonl"
 REFUSAL_CATEGORIES = {"spoza_zakresu", "brak_w_dokumentach"}
 
@@ -119,3 +122,23 @@ def test_sources_exist_in_index(items):
             assert q["needs_review"], (
                 f"{q['id']}: źródła {missing} spoza indeksu, a needs_review=false"
             )
+
+
+@pytest.mark.skipif(not SOURCE.exists(), reason="brak eval/pytania_ministranci.jsonl")
+def test_no_personal_data():
+    """Te same wzorce co audyt indeksu w `prepare_data.py` (e-mail, telefon, adres, link…).
+
+    Złoty zbiór pisany jest na podstawie scenariusza – dane z dokumentów produkcji (nazwiska
+    statystów, adresy obiektów) nie mogą do niego trafić. Sprawdzamy plik źródłowy: wszystkie pola.
+    """
+    spec = importlib.util.spec_from_file_location("prepare_data", ROOT / "prepare_data.py")
+    prepare_data = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(prepare_data)
+    patterns = {k: re.compile(v) for k, v in prepare_data.AUDIT_PATTERNS.items()}
+    hits = [
+        (q["id"], kind, m.group(0))
+        for q in read_jsonl(SOURCE)
+        for kind, rx in patterns.items()
+        for m in rx.finditer(json.dumps(q, ensure_ascii=False))
+    ]
+    assert hits == []

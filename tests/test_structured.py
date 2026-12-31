@@ -1,10 +1,12 @@
-"""Łańcuch trybów structured output i cache na dysku – na atrapie klienta OpenAI (bez sieci)."""
+"""Łańcuch trybów structured output i cache na dysku – na atrapie modelu LangChain (bez sieci)."""
 
 from dataclasses import replace
-from types import SimpleNamespace
 
 import httpx
 import pytest
+from langchain_core.exceptions import OutputParserException
+from langchain_core.messages import AIMessage
+from langchain_core.runnables import RunnableLambda
 from openai import APIConnectionError, InternalServerError
 from pydantic import BaseModel
 
@@ -17,45 +19,33 @@ class Out(BaseModel):
     answer: str
 
 
-def _message(content=None, tool_calls=None):
-    msg = SimpleNamespace(content=content, tool_calls=tool_calls)
-    return SimpleNamespace(choices=[SimpleNamespace(message=msg)])
+class FakeLLM:
+    """Atrapa modelu LangChain: native → błąd `native` albo wynik, prompt → `prompt_replies`."""
 
-
-def _tool_call(name, arguments):
-    return SimpleNamespace(function=SimpleNamespace(name=name, arguments=arguments))
-
-
-GOOD_TOOL = _message(tool_calls=[_tool_call("submit_answer", '{"answer": "ok"}')])
-IGNORED_TOOL = _message(content="Odpowiedź tekstem, bez narzędzia")
-
-
-class FakeClient:
-    """Atrapa: native → 501 (albo `native_reply`), tool → `tool_reply`, prompt → `prompt_replies`."""
-
-    def __init__(self, tool_reply, prompt_replies=('{"answer": "42"}',) * 5):
-        self.tool_reply = tool_reply
+    def __init__(self, prompt_replies=('{"answer": "42"}',) * 5, native=None):
         self.prompt_replies = list(prompt_replies)
-        self.native_reply = None  # None = serwer nie obsługuje native (HTTP 501)
+        self.native = native or unsupported()
         self.calls: list[str] = []
-        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
 
-    def _create(self, **kwargs):
-        if "response_format" in kwargs:
-            self.calls.append("native")
-            if self.native_reply is not None:
-                return self.native_reply
-            request = httpx.Request("POST", "http://x")
-            raise InternalServerError(
-                "structured output is unavailable",
-                response=httpx.Response(501, request=request),
-                body=None,
-            )
-        if "tools" in kwargs:
-            self.calls.append("tool")
-            return self.tool_reply
+    def with_structured_output(self, schema, method):
+        assert method == "json_schema"
+        return RunnableLambda(self._native)
+
+    def _native(self, messages):
+        self.calls.append("native")
+        if isinstance(self.native, Exception):
+            raise self.native
+        return self.native
+
+    def invoke(self, messages):
         self.calls.append("prompt")
-        return _message(content=self.prompt_replies.pop(0))
+        return AIMessage(self.prompt_replies.pop(0))
+
+
+def unsupported() -> InternalServerError:
+    """Odpowiedź serwera bez obsługi native (Ollama z runnerem MLX)."""
+    response = httpx.Response(501, request=httpx.Request("POST", "http://x"))
+    return InternalServerError("structured output is unavailable", response=response, body=None)
 
 
 @pytest.fixture
@@ -66,60 +56,52 @@ def settings(monkeypatch, tmp_path):
 
 
 def test_native_unavailable_falls_back_to_prompt_and_caches_it(settings):
-    client = FakeClient(GOOD_TOOL)
-    result, mode = complete_structured(client, settings, [], Out)
+    llm = FakeLLM()
+    result, mode = complete_structured(llm, settings, [], Out)
     assert (result.answer, mode) == ("42", "prompt")
-    assert client.calls == ["native", "prompt"]  # auto nie próbuje trybu tool
+    assert llm.calls == ["native", "prompt"]
     assert cached_mode(settings) == "prompt"
 
 
 def test_cache_skips_unavailable_native_in_next_process(settings):
-    complete_structured(FakeClient(GOOD_TOOL), settings, [], Out)
-    client = FakeClient(GOOD_TOOL)  # „nowy proces”: nowa atrapa, ten sam plik cache
-    complete_structured(client, settings, [], Out)
-    assert client.calls == ["prompt"]
+    complete_structured(FakeLLM(), settings, [], Out)
+    llm = FakeLLM()  # „nowy proces”: nowa atrapa, ten sam plik cache
+    complete_structured(llm, settings, [], Out)
+    assert llm.calls == ["prompt"]
 
 
 def test_invalid_native_answer_falls_back_but_keeps_native_in_cache(settings):
-    client = FakeClient(GOOD_TOOL)
-    client.native_reply = _message(content="to nie JSON")
-    _, mode = complete_structured(client, settings, [], Out)
+    llm = FakeLLM(native=OutputParserException("to nie JSON"))
+    _, mode = complete_structured(llm, settings, [], Out)
     assert mode == "prompt"
     assert cached_mode(settings) == "native"  # serwer obsługuje native, zawiodła jedna odpowiedź
 
 
-def test_explicit_tool_mode(settings):
-    tool_only = replace(settings, structured_output="tool")
-    result, mode = complete_structured(FakeClient(GOOD_TOOL), tool_only, [], Out)
-    assert (result.answer, mode) == ("ok", "tool")
-    with pytest.raises(StructuredOutputError, match="submit_answer"):
-        complete_structured(FakeClient(IGNORED_TOOL), tool_only, [], Out)
+def test_native_result_is_returned(settings):
+    llm = FakeLLM(native=Out(answer="ok"))
+    result, mode = complete_structured(llm, settings, [], Out)
+    assert (result.answer, mode, llm.calls) == ("ok", "native", ["native"])
 
 
 def test_connection_error_is_not_treated_as_unsupported(settings):
-    client = FakeClient(GOOD_TOOL)
-
-    def down(**kwargs):
-        raise APIConnectionError(request=httpx.Request("POST", "http://x"))
-
-    client.chat.completions.create = down
+    llm = FakeLLM(native=APIConnectionError(request=httpx.Request("POST", "http://x")))
     with pytest.raises(APIConnectionError):
-        complete_structured(client, settings, [], Out)
+        complete_structured(llm, settings, [], Out)
     assert cached_mode(settings) is None
 
 
 def test_prompt_mode_retries_once_on_invalid_json(settings):
     replies = ("nie json", '```json\n{"answer": "a"}\n```')
-    client = FakeClient(IGNORED_TOOL, prompt_replies=replies)
+    llm = FakeLLM(prompt_replies=replies)
     prompt_only = replace(settings, structured_output="prompt")
-    result, mode = complete_structured(client, prompt_only, [], Out)
+    result, mode = complete_structured(llm, prompt_only, [], Out)
     assert (result.answer, mode) == ("a", "prompt")
-    assert client.calls == ["prompt", "prompt"]
+    assert llm.calls == ["prompt", "prompt"]
     assert cached_mode(settings) is None  # tryb wymuszony w .env nie trafia do cache
 
 
 def test_reset_cache(settings):
-    complete_structured(FakeClient(GOOD_TOOL), settings, [], Out)
+    complete_structured(FakeLLM(), settings, [], Out)
     assert structured.reset_cache() is True
     assert cached_mode(settings) is None
     assert structured.reset_cache() is False
@@ -151,11 +133,11 @@ def test_repair_quotes(raw, expected):
 
 
 def test_prompt_mode_repairs_quotes_without_second_call(settings):
-    client = FakeClient(IGNORED_TOOL, prompt_replies=(BROKEN_QUOTE,))
+    llm = FakeLLM(prompt_replies=(BROKEN_QUOTE,))
     prompt_only = replace(settings, structured_output="prompt")
-    result, mode = complete_structured(client, prompt_only, [], Out)
+    result, mode = complete_structured(llm, prompt_only, [], Out)
     assert result.answer == "Zdanie „to nie jest nasza sprawa” mówi Filip [3]."
-    assert client.calls == ["prompt"]  # naprawa lokalna, bez ponownego pytania modelu
+    assert llm.calls == ["prompt"]  # naprawa lokalna, bez ponownego pytania modelu
 
 
 def test_valid_json_with_escaped_quote_is_not_repaired():
@@ -164,7 +146,30 @@ def test_valid_json_with_escaped_quote_is_not_repaired():
 
 
 def test_prompt_mode_error_shows_model_reply(settings):
-    client = FakeClient(IGNORED_TOOL, prompt_replies=("nie json",) * 2)
+    llm = FakeLLM(prompt_replies=("nie json",) * 2)
     prompt_only = replace(settings, structured_output="prompt")
     with pytest.raises(StructuredOutputError, match="odpowiedź modelu: 'nie json'"):
-        complete_structured(client, prompt_only, [], Out)
+        complete_structured(llm, prompt_only, [], Out)
+
+
+class Items(BaseModel):
+    items: list[dict]
+
+
+@pytest.mark.parametrize("raw", ['[{"a": 1}, {"a": 2}]', '```json\n[{"a": 1}, {"a": 2}]\n```'])
+def test_bare_list_is_wrapped_for_single_field_schema(raw):
+    """qwen3.5 w metrykach Ragas zwraca samą listę zamiast obiektu z jednym polem."""
+    assert structured.parse_json_reply(raw, Items).items == [{"a": 1}, {"a": 2}]
+
+
+def test_object_reply_with_list_inside_is_not_wrapped():
+    assert structured.parse_json_reply('{"items": [{"a": 1}]}', Items).items == [{"a": 1}]
+
+
+def test_schema_is_not_repeated_when_already_in_messages(settings, monkeypatch):
+    sent = []
+    llm = FakeLLM()
+    monkeypatch.setattr(llm, "invoke", lambda m: sent.append(m) or AIMessage('{"answer": "a"}'))
+    prompt_only = replace(settings, structured_output="prompt")
+    complete_structured(llm, prompt_only, [{"role": "user", "content": "x"}], Out, add_schema=False)
+    assert sent == [[{"role": "user", "content": "x"}]]

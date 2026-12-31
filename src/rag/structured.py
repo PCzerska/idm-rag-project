@@ -1,24 +1,19 @@
 """Structured output: odpowiedź LLM zgodna z JSON Schema (model Pydantic).
 
-Trzy sposoby, od najmocniejszego do najsłabszego:
+Dwa sposoby, od mocniejszego do słabszego:
 
-1. `native` – `response_format={"type": "json_schema", ...}`: serwer ogranicza dekodowanie
+1. `native` – LangChain `with_structured_output(method="json_schema")`: serwer ogranicza dekodowanie
    (constrained decoding / grammar), więc model FIZYCZNIE nie może wygenerować niepoprawnego JSON-a.
-2. `tool`   – schemat jako parametry narzędzia `submit_answer` + wymuszony `tool_choice`.
-   Modele są trenowane do generowania poprawnych argumentów narzędzi, ale serwer może zignorować
-   `tool_choice` – wtedy model odpowie zwykłym tekstem i traktujemy to jako błąd trybu.
-3. `prompt` – schemat wklejony do promptu + walidacja Pydantic + 1 ponowienie z opisem błędu.
+2. `prompt` – schemat wklejony do promptu + walidacja Pydantic + 1 ponowienie z opisem błędu.
    Działa wszędzie, ale to tylko „prośba” – stąd walidacja. Przed ponowieniem próbujemy lokalnej
    naprawy typowego błędu (`repair_quotes`: polski cudzysłów „…" zamknięty zwykłym `"`).
 
-`STRUCTURED_OUTPUT=auto` próbuje native, a gdy serwer go nie obsługuje – prompt. Tryb `tool`
-jest dostępny tylko jawnie (`STRUCTURED_OUTPUT=tool`): na Ollamie z MLX był wolniejszy od `prompt`
-przy tej samej skuteczności. Wykryty tryb zapisujemy na dysku
-(`.cache/structured_output.json`, klucz: base_url + model), więc kolejne uruchomienia CLI nie płacą
-za ponowne próby. Rozróżniamy dwa rodzaje porażek:
+`STRUCTURED_OUTPUT=auto` próbuje native, a gdy serwer go nie obsługuje – prompt. Wykryty tryb
+zapisujemy na dysku (`.cache/structured_output.json`, klucz: base_url + model), więc kolejne
+uruchomienia CLI nie płacą za ponowne próby. Rozróżniamy dwa rodzaje porażek:
 - tryb NIEDOSTĘPNY (serwer zwraca błąd HTTP, np. 501) – zapisujemy w cache i więcej go nie próbujemy;
-- pojedyncza NIEUDANA odpowiedź (model nie wywołał narzędzia, zły JSON) – schodzimy niżej tylko
-  dla tego pytania, cache się nie zmienia.
+- pojedyncza NIEUDANA odpowiedź (zły JSON) – schodzimy niżej tylko dla tego pytania, cache się
+  nie zmienia.
 Reset cache: `make reset-cache` (np. po aktualizacji Ollamy).
 Na Macu z Ollamą (runner MLX) tryb `native` zwraca błąd 501 „structured output is unavailable”.
 """
@@ -32,18 +27,18 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeVar
 
-from openai import APIStatusError, OpenAI
+from langchain_core.exceptions import OutputParserException
+from langchain_core.language_models import BaseChatModel
+from openai import APIStatusError
 from pydantic import BaseModel, ValidationError
 
 from rag.config import Settings
-from rag.llm import chat_kwargs
 
 log = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 Messages = list[dict[str, Any]]
 
-TOOL_NAME = "submit_answer"
 AUTO_ORDER = ("native", "prompt")
 
 CACHE_PATH = Path(".cache/structured_output.json")
@@ -55,43 +50,11 @@ class StructuredOutputError(RuntimeError):
     """Dany tryb nie dał poprawnej odpowiedzi (przechodzimy do następnego)."""
 
 
-def _native(client: OpenAI, settings: Settings, messages: Messages, schema: type[T]) -> T:
-    response = client.chat.completions.create(
-        **chat_kwargs(settings),
-        messages=messages,
-        response_format={
-            "type": "json_schema",
-            "json_schema": {"name": schema.__name__, "schema": schema.model_json_schema()},
-        },
-    )
-    return schema.model_validate_json(response.choices[0].message.content or "")
-
-
-def _tool(client: OpenAI, settings: Settings, messages: Messages, schema: type[T]) -> T:
-    tool = {
-        "type": "function",
-        "function": {
-            "name": TOOL_NAME,
-            "description": "Zwróć ostateczną odpowiedź w wymaganym formacie.",
-            "parameters": schema.model_json_schema(),
-        },
-    }
-    # Część serwerów (np. Ollama) nie wymusza `tool_choice` – dodatkowa instrukcja w prompcie
-    # wyraźnie zwiększa szansę, że model faktycznie wywoła narzędzie.
-    nudge = {"role": "system", "content": f"Odpowiedz, wywołując narzędzie {TOOL_NAME}."}
-    response = client.chat.completions.create(
-        **chat_kwargs(settings),
-        messages=[*messages, nudge],
-        tools=[tool],
-        tool_choice={"type": "function", "function": {"name": TOOL_NAME}},
-    )
-    calls = response.choices[0].message.tool_calls or []
-    call = next((c for c in calls if c.function.name == TOOL_NAME), None)
-    if call is None:
-        raise StructuredOutputError(
-            f"model nie wywołał {TOOL_NAME} (serwer zignorował tool_choice)"
-        )
-    return schema.model_validate_json(call.function.arguments)
+def _native(llm: BaseChatModel, messages: Messages, schema: type[T], _: bool) -> T:
+    result = llm.with_structured_output(schema, method="json_schema").invoke(messages)
+    if not isinstance(result, schema):
+        raise StructuredOutputError("serwer nie zwrócił obiektu zgodnego ze schematem")
+    return result
 
 
 def extract_json(text: str) -> str:
@@ -124,9 +87,23 @@ def repair_quotes(text: str) -> str:
     return _UNCLOSED_PL_QUOTE.sub("„\\1”", text)
 
 
+def wrap_bare_list(content: str, schema: type[BaseModel]) -> str:
+    """Lista zamiast obiektu z jednym polem: `[…]` → `{"pole": […]}`.
+
+    Małe modele pomijają obiekt, gdy schemat ma tylko jedno pole z listą (schematy metryk Ragas,
+    np. `{"statements": [...]}`). Schematów z kilkoma polami (np. `Answer`) to nie dotyczy.
+    """
+    start, end = content.find("["), content.rfind("]")
+    brace = content.find("{")
+    if len(schema.model_fields) != 1 or start == -1 or end < start or -1 < brace < start:
+        return content
+    (name,) = schema.model_fields
+    return f'{{"{name}": {content[start : end + 1]}}}'
+
+
 def parse_json_reply(content: str, schema: type[T]) -> T:
     """JSON z odpowiedzi tekstowej → obiekt `schema`; przy błędzie jedna próba `repair_quotes`."""
-    text = extract_json(content)
+    text = extract_json(wrap_bare_list(content, schema))
     try:
         return schema.model_validate_json(text)
     except ValidationError as err:
@@ -141,16 +118,17 @@ def parse_json_reply(content: str, schema: type[T]) -> T:
         return result
 
 
-def _prompt(client: OpenAI, settings: Settings, messages: Messages, schema: type[T]) -> T:
+def _prompt(llm: BaseChatModel, messages: Messages, schema: type[T], add_schema: bool) -> T:
     instruction = (
         "Odpowiedz WYŁĄCZNIE jednym obiektem JSON zgodnym z tym JSON Schema "
         "(bez komentarzy i tekstu poza JSON-em):\n"
         + json.dumps(schema.model_json_schema(), ensure_ascii=False)
     )
-    attempt: Messages = [*messages, {"role": "system", "content": instruction}]
+    attempt: Messages = list(messages)
+    if add_schema:
+        attempt.append({"role": "system", "content": instruction})
     for retry in range(2):  # pierwsza próba + 1 ponowienie
-        response = client.chat.completions.create(**chat_kwargs(settings), messages=attempt)
-        content = response.choices[0].message.content or ""
+        content = llm.invoke(attempt).text
         try:
             return parse_json_reply(content, schema)
         except (ValidationError, StructuredOutputError) as err:
@@ -171,9 +149,8 @@ def _prompt(client: OpenAI, settings: Settings, messages: Messages, schema: type
     raise AssertionError("unreachable")
 
 
-_MODES: dict[str, Callable[[OpenAI, Settings, Messages, type[Any]], Any]] = {
+_MODES: dict[str, Callable[[BaseChatModel, Messages, type[Any], bool], Any]] = {
     "native": _native,
-    "tool": _tool,
     "prompt": _prompt,
 }
 
@@ -215,12 +192,16 @@ def reset_cache() -> bool:
 
 
 def complete_structured(
-    client: OpenAI,
+    llm: BaseChatModel,
     settings: Settings,
     messages: Messages,
     schema: type[T],
+    add_schema: bool = True,
 ) -> tuple[T, str]:
-    """Zwraca (obiekt zgodny ze `schema`, nazwa trybu, który zadziałał)."""
+    """Zwraca (obiekt zgodny ze `schema`, nazwa trybu, który zadziałał).
+
+    `add_schema=False`, gdy wiadomości już zawierają JSON Schema (prompty Ragas).
+    """
     if settings.structured_output != "auto":
         order: tuple[str, ...] = (settings.structured_output,)
         start_mode = None
@@ -235,7 +216,7 @@ def complete_structured(
     errors: list[str] = []
     for mode in order:
         try:
-            result = _MODES[mode](client, settings, messages, schema)
+            result = _MODES[mode](llm, messages, schema, add_schema)
         except APIStatusError as err:
             if err.status_code not in UNSUPPORTED_STATUS:
                 raise  # np. 500/503 – awaria serwera, a nie brak funkcji
@@ -244,7 +225,7 @@ def complete_structured(
             errors.append(f"{mode}: HTTP {err.status_code} {err.message[:150]}")
             log.debug("structured output: %s niedostępny: %s", mode, err.message)
             continue
-        except (ValidationError, StructuredOutputError, json.JSONDecodeError) as err:
+        except (ValidationError, StructuredOutputError, OutputParserException) as err:
             chain.append(f"{mode} nieudany")
             errors.append(f"{mode}: {str(err)[:450]}")
             log.debug("structured output: %s – niepoprawna odpowiedź: %s", mode, err)

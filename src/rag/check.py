@@ -9,14 +9,14 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import httpx
+from langchain_core.documents import Document
 from rich.console import Console
 
-from rag.agent import SEARCH_DOCS_TOOL
-from rag.chunking import Chunk
+from rag.agent import search_docs_tool
 from rag.config import Settings
 from rag.embeddings import embed_documents, embed_query
 from rag.generate import answer_question
-from rag.llm import chat_kwargs, llm_client
+from rag.llm import chat_model
 from rag.store import ensure_collection, get_client, upsert_chunks
 from rag.structured import reset_cache
 
@@ -100,9 +100,9 @@ def check_rag(settings: Settings) -> str:
         "Pociąg do Krakowa odjeżdża o 7:15 z Dworca Centralnego.",
     ]
     chunks = [
-        Chunk(
-            t,
-            {
+        Document(
+            page_content=t,
+            metadata={
                 "source": "smoke.txt",
                 "chunk_index": i,
                 "chunking": "check",
@@ -150,18 +150,14 @@ def check_context_window(settings: Settings) -> str:
 
 
 def check_tool_call(settings: Settings) -> str:
-    response = llm_client(settings).chat.completions.create(
-        **chat_kwargs(settings),
-        messages=[{"role": "user", "content": "Wyszukaj w dokumentach informacje o urlopie."}],
-        tools=[SEARCH_DOCS_TOOL],
-    )
-    calls = response.choices[0].message.tool_calls or []
+    llm = chat_model(settings).bind_tools([search_docs_tool(settings)])
+    calls = llm.invoke("Wyszukaj w dokumentach informacje o urlopie.").tool_calls
     if not calls:
         raise CheckFailed(
             "Model nie wywołał narzędzia search_docs",
             "Użyj modelu z obsługą tool callingu (np. qwen3.5) – sprawdź `ollama show <model>`.",
         )
-    return f"{calls[0].function.name}({calls[0].function.arguments})"
+    return f"{calls[0]['name']}({calls[0]['args']})"
 
 
 def run_checks(settings: Settings) -> bool:

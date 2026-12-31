@@ -14,9 +14,7 @@ from rag.store import DENSE, describe_collection
 
 
 @pytest.fixture
-def settings(monkeypatch):
-    for name in ("COLLECTION", "LLM_MODEL", "EMBED_MODEL", "TOP_K"):
-        monkeypatch.delenv(name, raising=False)
+def settings():
     s = load_settings(env_file=None)
     return replace(s, collection="sceny", llm_model="qwen3.5:4b", embed_model="emb:0.6b")
 
@@ -59,6 +57,17 @@ def test_experiment_records_models_chunking_and_label(settings, monkeypatch):
     label = ev.experiment_label(full, "eval/pytania.jsonl")
     assert label == "pytania_dev_sceny_prepared_emb-0.6b_qwen3.5-4b"
     assert "| chunking (z kolekcji) | `prepared` |" in ev.experiment_markdown(full)
+    assert "| retrieval (RETRIEVAL) | `vector` |" in ev.experiment_markdown(full)
+
+
+def test_experiment_label_marks_non_default_retrieval(settings, monkeypatch):
+    monkeypatch.setattr(ev, "git_commit", lambda: "abc1234")
+    index = {"points": 140, "chunking": {"prepared": 140}, "embed_model": {"emb:0.6b": 140}}
+    cfg = replace(settings, retrieval="hybrid", scene_filter="pin")
+    exp = ev.describe_experiment(cfg, index, "eval/pytania.jsonl", split="dev")
+    assert exp["retrieval"] == "hybrid" and exp["scene_filter"] == "pin"
+    label = ev.experiment_label(exp, "eval/pytania.jsonl")
+    assert label == "pytania_dev_sceny_prepared_emb-0.6b_hybrid_scen-pin"
 
 
 def test_rows_keep_retrieval_ranking_and_sheet_shows_context(monkeypatch, tmp_path):
@@ -143,3 +152,38 @@ def test_failed_generation_counts_as_wrong_and_run_continues(monkeypatch, tmp_pa
     sheet = tmp_path / "ocena.csv"
     ev.write_grading_sheet(res, sheet)
     assert load_sheet(sheet)[1]["odpowiedz_systemu"].startswith("[BŁĄD GENERACJI]")
+
+
+def test_experiment_label_marks_rerank(settings, monkeypatch):
+    monkeypatch.setattr(ev, "git_commit", lambda: "abc1234")
+    index = {"points": 140, "chunking": {"prepared": 140}, "embed_model": {"emb:0.6b": 140}}
+    cfg = replace(settings, retrieval="hybrid", scene_filter="pin", rerank="cross")
+    exp = ev.describe_experiment(cfg, index, "eval/pytania.jsonl", split="dev")
+    assert exp["rerank"] == "cross" and exp["rerank_candidates"] == 20
+    label = ev.experiment_label(exp, "eval/pytania.jsonl")
+    assert label == "pytania_dev_sceny_prepared_emb-0.6b_hybrid_scen-pin_rerank-cross"
+
+
+def test_experiment_label_marks_strict_prompt(settings, monkeypatch):
+    monkeypatch.setattr(ev, "git_commit", lambda: "abc1234")
+    index = {"points": 140, "chunking": {"prepared": 140}, "embed_model": {"emb:0.6b": 140}}
+    cfg = replace(settings, prompt="strict")
+    exp = ev.describe_experiment(cfg, index, "eval/pytania.jsonl", split="dev", generate=True)
+    assert exp["prompt"] == "strict"
+    label = ev.experiment_label(exp, "eval/pytania.jsonl")
+    assert label == "pytania_dev_sceny_prepared_emb-0.6b_qwen3.5-4b_prompt-strict"
+    # bez generacji prompt nie ma znaczenia i nie trafia do opisu
+    assert ev.describe_experiment(cfg, index, "eval/pytania.jsonl")["prompt"] is None
+
+
+def test_experiment_label_marks_query_rewrite(settings, monkeypatch):
+    monkeypatch.setattr(ev, "git_commit", lambda: "abc1234")
+    index = {"points": 140, "chunking": {"prepared": 140}, "embed_model": {"emb:0.6b": 140}}
+    cfg = replace(settings, retrieval="hybrid", rerank="cross", query_rewrite="hyde")
+    exp = ev.describe_experiment(cfg, index, "eval/pytania.jsonl", split="dev")
+    # LLM przepisuje pytanie także bez generacji – model zapisany osobno
+    assert exp["query_rewrite"] == "hyde" and exp["query_rewrite_model"] == cfg.llm_model
+    label = ev.experiment_label(exp, "eval/pytania.jsonl")
+    assert label == "pytania_dev_sceny_prepared_emb-0.6b_hybrid_rerank-cross_qr-hyde"
+    plain = ev.describe_experiment(settings, index, "eval/pytania.jsonl")
+    assert plain["query_rewrite"] == "off" and plain["query_rewrite_model"] is None

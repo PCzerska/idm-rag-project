@@ -1,0 +1,140 @@
+{"scena": "1", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "PROWADZĄCY", "PROBOSZCZ"], "wspomniane": [], "przedmioty": ["trybularz", "lekcjonarz", "manekin", "ornat", "kadzidło", "statuetka", "komża", "stuła", "alba"]}
+{"scena": "2", "obecne": ["PROBOSZCZ", "FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["bus", "telefon", "regulamin"]}
+{"scena": "3", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["bus"]}
+{"scena": "4", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["PROBOSZCZ", "OJCIEC KURCZAKÓW", "MATKA KURCZAKÓW"], "przedmioty": ["głośnik", "papieros", "biblia"]}
+{"scena": "5", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": []}
+{"scena": "6", "obecne": ["FILIP", "MATKA FILIPA"], "wspomniane": [], "przedmioty": ["telewizor", "wino", "koc", "pilot"]}
+{"scena": "6A", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": ["klucz"]}
+{"scena": "8", "obecne": ["GUCCI", "MATKA GUCCIEGO", "OJCIEC GUCCIEGO"], "wspomniane": [], "przedmioty": ["ipad", "laptop", "faktura"]}
+{"scena": "9", "obecne": ["KURCZAK", "MAŁY KURCZAK", "MATKA KURCZAKÓW", "OJCIEC KURCZAKÓW"], "wspomniane": [], "przedmioty": ["telewizor"]}
+{"scena": "10", "obecne": ["KURCZAK", "MAŁY KURCZAK", "MATKA KURCZAKÓW", "OJCIEC KURCZAKÓW"], "wspomniane": [], "przedmioty": ["głośnik", "sampler", "łóżko", "piłka"]}
+{"scena": "11", "obecne": ["FILIP", "MATKA FILIPA"], "wspomniane": [], "przedmioty": ["wino", "głośnik"]}
+{"scena": "12", "obecne": ["FILIP", "NAUCZYCIELKA HISTORII"], "wspomniane": [], "przedmioty": ["tablica"]}
+{"scena": "13", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "DŁUGI"], "wspomniane": ["BŁAŻEJEK", "BROLIN"], "przedmioty": ["kartka"]}
+{"scena": "13A", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "BŁAŻEJEK", "BROLIN", "ZANIEŚ", "DŁUGI"], "wspomniane": [], "przedmioty": ["czapka z daszkiem", "słoik", "telefon"]}
+{"scena": "14", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": []}
+{"scena": "15", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "ORGANISTA", "DOMINIKA"], "wspomniane": ["OJCIEC DOMINIKI"], "przedmioty": []}
+{"scena": "15A", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": []}
+{"scena": "16", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["PROBOSZCZ"], "przedmioty": ["krzyż", "stuła", "ambona", "konfesjonał", "cilit"]}
+{"scena": "16A", "obecne": ["FILIP", "GUCCI", "KOBIETA GRZESZNA"], "wspomniane": [], "przedmioty": ["konfesjonał", "kawa"]}
+{"scena": "17", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "WIKARY"], "wspomniane": ["KSIĄDZ REKOLEKCJONISTA", "KOBIETA GRZESZNA"], "przedmioty": []}
+{"scena": "17A", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["KOBIETA GRZESZNA"], "przedmioty": ["biblia"]}
+{"scena": "18", "obecne": ["KSIĄDZ REKOLEKCJONISTA", "FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["PROBOSZCZ"], "przedmioty": []}
+{"scena": "19", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "KSIĄDZ REKOLEKCJONISTA", "BŁAŻEJEK"], "wspomniane": [], "przedmioty": ["koszyk", "pieniądze", "prasa", "taca"]}
+{"scena": "20", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "KSIĄDZ REKOLEKCJONISTA", "PROBOSZCZ"], "wspomniane": [], "przedmioty": []}
+{"scena": "20A", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "OJCIEC DOMINIKI", "DOMINIKA"], "wspomniane": [], "przedmioty": []}
+{"scena": "21", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "PROBOSZCZ", "KSIĄDZ REKOLEKCJONISTA"], "wspomniane": [], "przedmioty": ["koszyk", "pieniądze", "telefon"]}
+{"scena": "21A", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "PROBOSZCZ", "KSIĄDZ REKOLEKCJONISTA"], "wspomniane": [], "przedmioty": ["koszyk", "banknot"]}
+{"scena": "22", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["koszyk", "pieniądze"]}
+{"scena": "23", "obecne": ["GUCCI", "MATKA GUCCIEGO", "OJCIEC GUCCIEGO"], "wspomniane": ["KSIĄDZ REKOLEKCJONISTA", "PROBOSZCZ"], "przedmioty": ["taca", "pieniądze"]}
+{"scena": "24", "obecne": ["FILIP"], "wspomniane": ["GUCCI"], "przedmioty": ["komputer", "ogłoszenie", "biblia", "pieniądze"]}
+{"scena": "24A", "obecne": ["FILIP", "MATKA FILIPA"], "wspomniane": [], "przedmioty": ["ogłoszenie", "telewizor"]}
+{"scena": "25", "obecne": ["MAŁY KURCZAK", "TRENER", "FILIP", "GUCCI", "KURCZAK", "RATOWNIK"], "wspomniane": [], "przedmioty": ["różaniec", "gwizdek", "pieniądze"]}
+{"scena": "25A", "obecne": ["FILIP", "TRENER", "RATOWNIK"], "wspomniane": [], "przedmioty": []}
+{"scena": "26", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": []}
+{"scena": "27", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["PROBOSZCZ"], "przedmioty": ["sejf", "taca", "pieniądze"]}
+{"scena": "28", "obecne": ["FILIP", "KURCZAK", "PROBOSZCZ"], "wspomniane": [], "przedmioty": []}
+{"scena": "29", "obecne": ["MAŁY KURCZAK", "FILIP", "KURCZAK", "PROBOSZCZ", "WIKARY", "ORGANISTA"], "wspomniane": [], "przedmioty": ["klucz", "kurtka", "szafka", "sejf"]}
+{"scena": "30", "obecne": ["MAŁY KURCZAK", "WIKARY"], "wspomniane": [], "przedmioty": ["komża"]}
+{"scena": "31", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "WIKARY"], "wspomniane": [], "przedmioty": ["klucz", "konfesjonał", "pieniądze"]}
+{"scena": "32", "obecne": ["WIKARY", "PROBOSZCZ", "FILIP", "GUCCI", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["patena", "krzyż"]}
+{"scena": "33", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["pieniądze", "klucz", "banknot"]}
+{"scena": "35", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["OJCIEC GUCCIEGO"], "przedmioty": ["kamerka", "akwarium", "mikroskop", "komputer"]}
+{"scena": "36", "obecne": ["FILIP", "GUCCI"], "wspomniane": [], "przedmioty": ["kamerka", "konfesjonał", "komórka"]}
+{"scena": "37", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["konfesjonał"]}
+{"scena": "38", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "KOBIETA 1", "WIKARY"], "wspomniane": ["MATKA FILIPA"], "przedmioty": ["kamerka", "laptop"]}
+{"scena": "40", "obecne": ["FILIP", "MATKA FILIPA"], "wspomniane": [], "przedmioty": []}
+{"scena": "40A", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": ["laptop", "notes", "obrazek"]}
+{"scena": "41", "obecne": ["GUCCI", "OJCIEC GUCCIEGO", "MATKA FILIPA"], "wspomniane": ["FILIP"], "przedmioty": ["laptop"]}
+{"scena": "42", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["BABCIA KURCZAKÓW"], "przedmioty": ["czapka", "plecak", "zdjęcie", "wydruk"]}
+{"scena": "43", "obecne": ["KURCZAK", "PARAFIANKA 1"], "wspomniane": [], "przedmioty": ["kominiarka", "koperta"]}
+{"scena": "44", "obecne": ["GUCCI", "GŁOWACKI"], "wspomniane": [], "przedmioty": ["kominiarka", "koperta", "pasztetowa"]}
+{"scena": "45", "obecne": ["MAŁY KURCZAK", "STARUSZKA"], "wspomniane": [], "przedmioty": ["kominiarka", "koperta", "pieniądze"]}
+{"scena": "46", "obecne": ["FILIP", "BŁAŻEJEK", "OJCIEC BŁAŻEJKA"], "wspomniane": [], "przedmioty": ["samochód", "koperta", "wycieraczka"]}
+{"scena": "47", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["PARAFIANKA 1"], "przedmioty": ["maska"]}
+{"scena": "48", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "WIKARY", "PROBOSZCZ"], "wspomniane": [], "przedmioty": []}
+{"scena": "49", "obecne": ["FILIP", "DOMINIKA"], "wspomniane": [], "przedmioty": ["lekcjonarz"]}
+{"scena": "50", "obecne": ["FILIP", "MATKA FILIPA"], "wspomniane": [], "przedmioty": ["wino", "butelka", "papieros"]}
+{"scena": "51", "obecne": ["FILIP", "GUCCI", "DOMINIKA", "WUEFISTKA"], "wspomniane": [], "przedmioty": ["obuwie"]}
+{"scena": "52", "obecne": ["FILIP", "DOMINIKA"], "wspomniane": ["WUEFISTKA"], "przedmioty": ["buty", "podeszwa", "regulamin"]}
+{"scena": "53", "obecne": ["FILIP", "GUCCI", "MATKA GUCCIEGO", "OJCIEC GUCCIEGO"], "wspomniane": ["MATKA FILIPA"], "przedmioty": []}
+{"scena": "54", "obecne": ["FILIP", "GUCCI", "MATKA GUCCIEGO", "OJCIEC GUCCIEGO"], "wspomniane": [], "przedmioty": []}
+{"scena": "55", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": ["pojazd"]}
+{"scena": "56", "obecne": ["FILIP", "PROBOSZCZ"], "wspomniane": [], "przedmioty": ["konfesjonał"]}
+{"scena": "57", "obecne": ["FILIP", "PROBOSZCZ"], "wspomniane": [], "przedmioty": ["hostia", "kielich", "ampułka", "kurtka", "komża"]}
+{"scena": "58", "obecne": ["FILIP", "GUCCI", "NAUCZYCIELKA HISTORII"], "wspomniane": [], "przedmioty": ["banknot", "pieniądze", "podręcznik"]}
+{"scena": "59", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "ZANIEŚ", "DŁUGI", "BROLIN"], "wspomniane": [], "przedmioty": ["koperta", "pieniądze"]}
+{"scena": "60", "obecne": ["BROLIN", "FILIP", "GUCCI", "ZANIEŚ", "DŁUGI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["koperta", "pieniądze"]}
+{"scena": "61", "obecne": ["FILIP", "BŁAŻEJEK", "OJCIEC BŁAŻEJKA"], "wspomniane": [], "przedmioty": ["koperta"]}
+{"scena": "61A", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": []}
+{"scena": "62", "obecne": ["KURCZAK", "PARAFIANKA 1"], "wspomniane": [], "przedmioty": ["telefon", "kominiarka", "koperta"]}
+{"scena": "62A", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["pieniądze"]}
+{"scena": "63", "obecne": ["GŁOWACKI", "GUCCI"], "wspomniane": [], "przedmioty": ["rower", "lodówka", "kominiarka", "koperta"]}
+{"scena": "64", "obecne": ["MAŁY KURCZAK", "STARUSZKA"], "wspomniane": [], "przedmioty": ["kominiarka", "koperta", "taca", "ciasto", "pieniądze"]}
+{"scena": "65", "obecne": ["MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["kominiarka", "ciasto"]}
+{"scena": "66", "obecne": ["FILIP", "DOMINIKA"], "wspomniane": ["OJCIEC DOMINIKI", "MATKA DOMINIKI"], "przedmioty": ["kominiarka", "kaptur", "koperta", "pieniądze", "buty"]}
+{"scena": "66A", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": []}
+{"scena": "67", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "KSIĄDZ REKOLEKCJONISTA"], "wspomniane": [], "przedmioty": ["butelka", "kombucza", "samochód"]}
+{"scena": "71", "obecne": ["PROBOSZCZ", "WIKARY", "KSIĄDZ REKOLEKCJONISTA", "FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["pieniądze", "kasa"]}
+{"scena": "72", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "KSIĄDZ REKOLEKCJONISTA"], "wspomniane": ["WIKARY", "PROBOSZCZ"], "przedmioty": ["szafka", "sejf", "pieniądze"]}
+{"scena": "73", "obecne": ["FILIP", "KSIĄDZ REKOLEKCJONISTA", "WIKARY", "PROBOSZCZ"], "wspomniane": ["MATKA FILIPA"], "przedmioty": ["papiery", "biurko"]}
+{"scena": "74", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "WIKARY"], "wspomniane": [], "przedmioty": []}
+{"scena": "75", "obecne": ["KSIĄDZ REKOLEKCJONISTA", "FILIP"], "wspomniane": [], "przedmioty": ["samochód", "szyba"]}
+{"scena": "75A", "obecne": ["FILIP", "KSIĄDZ REKOLEKCJONISTA"], "wspomniane": [], "przedmioty": ["samochód", "pieniądze"]}
+{"scena": "76", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": ["samochód", "krzyżyk"]}
+{"scena": "77", "obecne": ["DOMINIKA", "FILIP"], "wspomniane": ["OJCIEC DOMINIKI"], "przedmioty": ["pieniądze", "buty"]}
+{"scena": "78", "obecne": ["FILIP", "MATKA FILIPA"], "wspomniane": ["PROBOSZCZ"], "przedmioty": ["papieros", "tabletka"]}
+{"scena": "78A", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": ["pismo święte"]}
+{"scena": "79", "obecne": ["PROBOSZCZ", "WIKARY", "FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["komża", "peleryna", "ampułka", "wino", "pieniądze"]}
+{"scena": "80", "obecne": ["PROBOSZCZ", "WIKARY", "FILIP", "GUCCI", "OJCIEC DOMINIKI", "MATKA DOMINIKI", "DOMINIKA"], "wspomniane": [], "przedmioty": ["patena"]}
+{"scena": "81", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": ["konfesjonał"]}
+{"scena": "82", "obecne": ["FILIP", "MATKA FILIPA", "OJCIEC DOMINIKI"], "wspomniane": ["GUCCI", "KURCZAK", "MAŁY KURCZAK", "DOMINIKA"], "przedmioty": ["laptop"]}
+{"scena": "83", "obecne": ["FILIP", "DOMINIKA", "OJCIEC DOMINIKI"], "wspomniane": [], "przedmioty": ["kamień", "naczynie"]}
+{"scena": "84", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": ["katechizm"]}
+{"scena": "84B", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": ["kamerka", "konfesjonał"]}
+{"scena": "85", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["PROBOSZCZ"], "przedmioty": ["klucz", "pieniądze"]}
+{"scena": "86", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["kamerka", "konfesjonał", "pieniądze"]}
+{"scena": "87", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["kamera", "statyw", "kominiarka", "głośnik"]}
+{"scena": "88", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "SĄSIAD KIEROWCA", "WIKARY"], "wspomniane": [], "przedmioty": ["skoda"]}
+{"scena": "89", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "SĄSIAD KIEROWCA"], "wspomniane": [], "przedmioty": ["deskorolka", "telefon", "samochód", "portfel", "pieniądze", "radiowóz"]}
+{"scena": "90", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "MATKA KURCZAKÓW", "PORTIERKA", "PROBOSZCZ"], "wspomniane": [], "przedmioty": ["ciasto", "taca", "kurtka"]}
+{"scena": "91", "obecne": ["KURCZAK", "GUCCI", "PORTIERKA"], "wspomniane": [], "przedmioty": ["kurtka", "portfel", "banknot", "numerek", "wieszak"]}
+{"scena": "92", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["PORTIERKA"], "przedmioty": ["okulary"]}
+{"scena": "93", "obecne": ["PORTIERKA", "FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["koszyk", "torba"]}
+{"scena": "94", "obecne": ["PORTIERKA", "OCHRONIARZ", "FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["torba", "bramka"]}
+{"scena": "95", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["HEJTERKA", "MATKA FILIPA"], "przedmioty": ["kanapka", "telefon"]}
+{"scena": "95A", "obecne": [], "wspomniane": ["HEJTERKA"], "przedmioty": []}
+{"scena": "96", "obecne": ["FILIP", "GUCCI", "WUEFISTKA", "HEJTERKA"], "wspomniane": [], "przedmioty": ["piłka", "telefon", "kaptur"]}
+{"scena": "97", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["HEJTERKA"], "przedmioty": ["piłka"]}
+{"scena": "98", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "MATKA FILIPA", "STARUSZEK", "PROBOSZCZ"], "wspomniane": ["PIMPEK", "OJCIEC KURCZAKÓW"], "przedmioty": ["pendrive", "komputer", "koc", "biblia"]}
+{"scena": "99", "obecne": ["FILIP", "MATKA FILIPA", "PIMPEK"], "wspomniane": ["STARUSZEK"], "przedmioty": ["kanapa"]}
+{"scena": "100", "obecne": ["FILIP", "STARUSZEK"], "wspomniane": ["PIMPEK", "MATKA FILIPA"], "przedmioty": ["kanapka"]}
+{"scena": "101", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": ["DOMINIKA", "OJCIEC DOMINIKI"], "przedmioty": ["trzepak", "domofon"]}
+{"scena": "102", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "DOMINIKA", "MATKA DOMINIKI", "OJCIEC DOMINIKI", "POLICJANT 1", "POLICJANT 2"], "wspomniane": [], "przedmioty": ["maska", "kaptur", "domofon", "drzwi", "radiowóz", "śmietnik"]}
+{"scena": "103", "obecne": ["FILIP", "GUCCI"], "wspomniane": ["OJCIEC DOMINIKI", "DOMINIKA"], "przedmioty": ["kamerka", "konfesjonał"]}
+{"scena": "103A", "obecne": [], "wspomniane": [], "przedmioty": []}
+{"scena": "104", "obecne": ["FILIP", "MATKA FILIPA", "DOMINIKA", "OJCIEC DOMINIKI"], "wspomniane": [], "przedmioty": ["szalik"]}
+{"scena": "105", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "WIKARY"], "wspomniane": ["OJCIEC DOMINIKI"], "przedmioty": ["kamerka", "konfesjonał"]}
+{"scena": "106", "obecne": ["FILIP", "MATKA FILIPA", "PROBOSZCZ"], "wspomniane": [], "przedmioty": ["biurko"]}
+{"scena": "107", "obecne": ["FILIP", "MATKA FILIPA"], "wspomniane": [], "przedmioty": []}
+{"scena": "108", "obecne": ["FILIP", "GUCCI", "MATKA FILIPA"], "wspomniane": [], "przedmioty": ["kamerka", "komórka", "telefon", "tabletka"]}
+{"scena": "109", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": []}
+{"scena": "109A", "obecne": ["FILIP", "MATKA FILIPA"], "wspomniane": [], "przedmioty": ["garnek", "kuchenka"]}
+{"scena": "109B", "obecne": ["FILIP", "MATKA FILIPA", "PIMPEK"], "wspomniane": ["STARUSZEK"], "przedmioty": ["kuchenka", "koc"]}
+{"scena": "110", "obecne": ["FILIP", "STARUSZEK", "PIMPEK"], "wspomniane": [], "przedmioty": ["barierka", "patyk"]}
+{"scena": "111", "obecne": ["FILIP", "GŁOWACKI"], "wspomniane": ["MATKA FILIPA"], "przedmioty": ["kartka", "koszyk", "wódka", "pieniądze"]}
+{"scena": "112", "obecne": ["FILIP", "STARUSZEK", "PIMPEK"], "wspomniane": ["GUCCI"], "przedmioty": ["telefon", "smycz"]}
+{"scena": "113", "obecne": ["FILIP", "DOMINIKA"], "wspomniane": [], "przedmioty": []}
+{"scena": "113A", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": []}
+{"scena": "114", "obecne": ["FILIP", "DOMINIKA"], "wspomniane": ["OJCIEC DOMINIKI"], "przedmioty": ["dzwon"]}
+{"scena": "115", "obecne": ["FILIP", "GUCCI", "WIKARY"], "wspomniane": ["OJCIEC DOMINIKI"], "przedmioty": ["kadzidło", "telefon", "chorągiew"]}
+{"scena": "116", "obecne": ["FILIP"], "wspomniane": ["OJCIEC DOMINIKI"], "przedmioty": ["kamień", "dzwon"]}
+{"scena": "117", "obecne": ["GUCCI", "KURCZAK", "MAŁY KURCZAK", "PROBOSZCZ", "FILIP", "OJCIEC DOMINIKI"], "wspomniane": [], "przedmioty": ["figura", "pochodnia", "baldachim", "monstrancja", "telefon", "kamień", "chorągiew"]}
+{"scena": "117*", "obecne": ["PROBOSZCZ", "WIKARY", "GUCCI"], "wspomniane": [], "przedmioty": ["monstrancja", "figura"]}
+{"scena": "117**", "obecne": ["GUCCI", "WIKARY"], "wspomniane": [], "przedmioty": []}
+{"scena": "117A", "obecne": [], "wspomniane": [], "przedmioty": []}
+{"scena": "118", "obecne": ["FILIP", "OJCIEC DOMINIKI", "DOMINIKA", "MATKA FILIPA", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["telefon"]}
+{"scena": "119", "obecne": ["FILIP", "MATKA FILIPA"], "wspomniane": ["GUCCI", "OJCIEC DOMINIKI"], "przedmioty": []}
+{"scena": "120", "obecne": ["FILIP"], "wspomniane": [], "przedmioty": ["dzwon"]}
+{"scena": "121", "obecne": ["FILIP", "PROBOSZCZ", "GUCCI", "KURCZAK", "MAŁY KURCZAK", "WIKARY"], "wspomniane": [], "przedmioty": ["komża"]}
+{"scena": "122", "obecne": ["FILIP", "GUCCI", "KURCZAK", "MAŁY KURCZAK"], "wspomniane": [], "przedmioty": ["komża"]}

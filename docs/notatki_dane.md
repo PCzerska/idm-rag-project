@@ -59,19 +59,24 @@ Przyjęte:
 Na później:
 
 5. **Hybrid search (dense + BM25).** Pytania o scenariusz zawierają dokładne tokeny (numery scen
-   `40A`, `117*`, imiona, rekwizyty), z którymi embeddingi radzą sobie słabo. Szkielet: TODO(hybrid)
-   w `src/rag/retrieve.py` i `src/rag/store.py`. Uwaga na tokenizację `117*`/`117**` (BM25
-   prawdopodobnie odetnie gwiazdki).
+   `40A`, `117*`, imiona, rekwizyty), z którymi embeddingi radzą sobie słabo. Zrobione:
+   `RETRIEVAL=hybrid`, wektor sparse `bm25` w Qdrancie (opis: `przeplyw_danych.md`). Tokenizacja
+   numerów: „scena 117*” → token `scn117` (gwiazdki pomijane – cała sekwencja), numery stron
+   z nagłówka chunka wycięte, żeby strona 63 nie trafiała w pytania o scenę 63.
 6. **Metadata filtering i indeksy payloadu.** Dodać indeksy dla `scena`, `obiekt` (i `postacie`) –
-   teraz są tylko dla `source` i `chunking`. Rozważyć regułę: pytanie z „scena N” → filtr
-   `scena = N` (uwaga: może za mocno zawęzić pytania o sąsiednie sceny). Szkielet:
-   TODO(metadata-filtering) w `src/rag/retrieve.py`.
+   teraz są tylko dla `source` i `chunking`. Reguła „scena N” → filtr `scena = N` zrobiona jako
+   `SCENE_FILTER`: `only` (tylko wskazane sceny – ryzyko za mocnego zawężenia) i `pin` (wskazane
+   sceny na początek, reszta z wyszukiwania). Indeksy payloadu – do zrobienia.
+7. **Reranking.** Zrobione: `RERANK=cross` – cross-encoder `bge-reranker-v2-m3-int8` wybiera
+   top-k z 20 kandydatów hybrid/pin; przypięte sceny zostają na początku. Najwięcej zyskują
+   pytania o kilka scen (ciągłość, agregacja). Opis: `przeplyw_danych.md`.
 
 ## Normalizacja tekstu
 
-README opisuje ścieżkę startera `PDF/MD/TXT → normalizacja → chunking → embedding`. **Chunki
-scenariusza tę normalizację (`src/rag/normalize.py`) omijają** – `ingest.build_chunks` dla plików
-`.jsonl` woła `prepared.load_prepared` i pomija `normalize_blocks` oraz chunking startera.
+README opisuje ścieżkę startera `PDF/MD/TXT → normalizacja → chunking → embedding`. **W projekcie
+tej ścieżki nie ma**: scenariusz dzieli `prepare_data.py`, a ingest wczytuje gotowe chunki
+(`prepared.load_prepared`). Nieużywany kod startera (`normalize.py`, `chunking.py`, loadery) jest
+usunięty 2026-12-16; nazwy funkcji poniżej odnoszą się do historii gita.
 
 Zamiast niej `src/rag/screenplay.py` robi lekką normalizację dopasowaną do scenariusza:
 
